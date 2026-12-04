@@ -9,17 +9,24 @@ import {
   Sparkles,
   Award,
   Swords,
-  MessageSquareHeart
+  MessageSquareHeart,
+  BookOpen,
+  Gamepad2
 } from 'lucide-react';
 import { GithubIcon } from '../common/GithubIcon';
 import { PgnInputCard } from './PgnInputCard';
 import { ChessComImporter } from './ChessComImporter';
 import { LichessImporter } from './LichessImporter';
+import { OpeningsExplorerCard } from './OpeningsExplorerCard';
+import { PlayModesCard } from './PlayModesCard';
+import type { PlayMode } from '../play/PlayArenaView';
 import { DevelopersSection } from '../common/DevelopersSection';
+import { getLastActiveTab, setLastActiveTab, type LandingTab } from '../../lib/searchHistory';
 import type { GameMetadata } from '../../types/chess';
 
 interface LandingPageProps {
   onSelectGame: (pgn: string, metadata: GameMetadata) => void;
+  onOpenPlayMode?: (mode: PlayMode) => void;
   onOpenFeedback?: () => void;
   onOpenWelcome?: () => void;
   onOpenAdminFeedbacks?: () => void;
@@ -27,11 +34,17 @@ interface LandingPageProps {
 
 export const LandingPage: React.FC<LandingPageProps> = ({ 
   onSelectGame, 
+  onOpenPlayMode,
   onOpenFeedback,
   onOpenWelcome,
   onOpenAdminFeedbacks 
 }) => {
-  const [activeTab, setActiveTab] = useState<'pgn' | 'chesscom' | 'lichess'>('pgn');
+  const [activeTab, setActiveTab] = useState<LandingTab>(() => getLastActiveTab());
+
+  const handleTabChange = (tab: LandingTab) => {
+    setActiveTab(tab);
+    setLastActiveTab(tab);
+  };
 
   return (
     <div className="min-h-screen flex flex-col justify-between overflow-x-hidden">
@@ -190,7 +203,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="flex p-1.5 rounded-2xl bg-chess-surface border border-chess-border mb-6 shadow-inner gap-1">
             <button
               type="button"
-              onClick={() => setActiveTab('pgn')}
+              onClick={() => handleTabChange('pgn')}
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
                 activeTab === 'pgn'
                   ? 'bg-chess-card text-white shadow-md border border-chess-border text-chess-accent'
@@ -203,7 +216,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             <button
               type="button"
-              onClick={() => setActiveTab('chesscom')}
+              onClick={() => handleTabChange('chesscom')}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
                 activeTab === 'chesscom'
                   ? 'bg-chess-card text-white shadow-md border border-chess-border text-chess-accent'
@@ -219,7 +232,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             <button
               type="button"
-              onClick={() => setActiveTab('lichess')}
+              onClick={() => handleTabChange('lichess')}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
                 activeTab === 'lichess'
                   ? 'bg-chess-card text-white shadow-md border border-chess-border text-cyan-400'
@@ -232,6 +245,40 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 Açık API
               </span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => handleTabChange('openings')}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                activeTab === 'openings'
+                  ? 'bg-chess-card text-white shadow-md border border-chess-border text-emerald-400'
+                  : 'text-gray-400 hover:text-gray-200 hover:bg-chess-card/40'
+              }`}
+            >
+              <BookOpen className="w-4 h-4 text-emerald-400" />
+              <span>Açılışlar</span>
+              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] bg-emerald-500/20 text-emerald-400 font-bold">
+                Kitap
+              </span>
+            </button>
+
+            {onOpenPlayMode && (
+              <button
+                type="button"
+                onClick={() => handleTabChange('play')}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                  activeTab === 'play'
+                    ? 'bg-chess-card text-white shadow-md border border-chess-border text-amber-400'
+                    : 'text-gray-400 hover:text-gray-200 hover:bg-chess-card/40'
+                }`}
+              >
+                <Gamepad2 className="w-4 h-4 text-amber-400" />
+                <span>Oyna</span>
+                <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] bg-amber-500/20 text-amber-400 font-bold">
+                  Bot
+                </span>
+              </button>
+            )}
           </div>
 
           {/* Active Tab Component */}
@@ -239,8 +286,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <PgnInputCard onSelectGame={onSelectGame} />
           ) : activeTab === 'chesscom' ? (
             <ChessComImporter onSelectGame={onSelectGame} />
-          ) : (
+          ) : activeTab === 'lichess' ? (
             <LichessImporter onSelectGame={onSelectGame} />
+          ) : activeTab === 'openings' ? (
+            <OpeningsExplorerCard onSelectGame={onSelectGame} />
+          ) : (
+            <PlayModesCard onOpenPlayMode={(m) => onOpenPlayMode?.(m)} />
           )}
         </section>
 

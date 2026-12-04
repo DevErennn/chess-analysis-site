@@ -19,6 +19,12 @@ import {
   ChessComApiError 
 } from '../../lib/chessComApi';
 import { parsePgnMetadata } from '../../lib/chessUtils';
+import {
+  UsernameSuggestionDropdown,
+  RecentSearchesRow,
+  AutoRestoredBanner,
+} from './UsernameMemoryUI';
+import { useUsernameMemory, useMountRestore } from '../../lib/useUsernameMemory';
 import type { ChessComGameSummary, GameMetadata } from '../../types/chess';
 
 interface ChessComImporterProps {
@@ -38,19 +44,38 @@ export const ChessComImporter: React.FC<ChessComImporterProps> = ({ onSelectGame
   const [games, setGames] = useState<ChessComGameSummary[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isInputFocused, setIsInputFocused] = useState(false);
   const inputId = useId();
 
-  const handleFetchGames = async (targetUsername?: string) => {
+  const {
+    initialLastUser,
+    history,
+    isAutoRestored,
+    dismissAutoRestored,
+    recordSuccess,
+    removeHistoryItem,
+    clearAllHistory,
+    getSuggestions,
+  } = useUsernameMemory('chesscom');
+
+  const suggestions = getSuggestions(username);
+
+  const handleFetchGames = async (targetUsername?: string, fromAutoRestore = false) => {
     const userToFetch = (targetUsername || username).trim();
     if (!userToFetch) {
       setError('Lütfen bir Chess.com kullanıcı adı girin.');
       return;
     }
 
+    if (!fromAutoRestore) {
+      dismissAutoRestored();
+    }
+
     if (targetUsername) {
       setUsername(targetUsername);
     }
 
+    setIsInputFocused(false);
     setIsLoading(true);
     setError(null);
     setGames([]);
@@ -59,6 +84,7 @@ export const ChessComImporter: React.FC<ChessComImporterProps> = ({ onSelectGame
     try {
       const recentGames = await fetchPlayerRecentGames(userToFetch, 10);
       setGames(recentGames);
+      recordSuccess(userToFetch);
     } catch (err) {
       if (err instanceof ChessComApiError) {
         setError(err.message);
@@ -74,6 +100,10 @@ export const ChessComImporter: React.FC<ChessComImporterProps> = ({ onSelectGame
     e.preventDefault();
     handleFetchGames();
   };
+
+  useMountRestore(initialLastUser, (savedUser) => {
+    void handleFetchGames(savedUser, true);
+  });
 
   const handleSelectGame = (game: ChessComGameSummary) => {
     const meta = parsePgnMetadata(game.pgn);
@@ -158,10 +188,20 @@ export const ChessComImporter: React.FC<ChessComImporterProps> = ({ onSelectGame
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
+              onFocus={() => setIsInputFocused(true)}
+              onBlur={() => setIsInputFocused(false)}
               placeholder="Örn: MagnusCarlsen, Hikaru..."
               className="w-full pl-10 pr-4 py-3 bg-chess-surface border border-chess-border focus:border-chess-accent focus:ring-1 focus:ring-chess-accent/50 rounded-xl text-sm text-gray-100 placeholder-gray-500 outline-none transition-colors duration-200"
               autoComplete="off"
               spellCheck={false}
+            />
+            <UsernameSuggestionDropdown
+              suggestions={suggestions}
+              query={username}
+              isOpen={isInputFocused}
+              accent="amber"
+              onSelect={(selected) => handleFetchGames(selected)}
+              onRemove={removeHistoryItem}
             />
           </div>
 
@@ -184,6 +224,16 @@ export const ChessComImporter: React.FC<ChessComImporterProps> = ({ onSelectGame
           </button>
         </div>
 
+        {/* Recent Searches */}
+        <RecentSearchesRow
+          history={history}
+          activeUser={searchedUser}
+          accent="amber"
+          onSelect={(selected) => handleFetchGames(selected)}
+          onRemove={removeHistoryItem}
+          onClearAll={clearAllHistory}
+        />
+
         {/* Quick picks */}
         <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
           <span className="text-gray-400 flex items-center gap-1 mr-1">
@@ -202,6 +252,15 @@ export const ChessComImporter: React.FC<ChessComImporterProps> = ({ onSelectGame
           ))}
         </div>
       </form>
+
+      {/* Auto-restored welcome banner */}
+      {isAutoRestored && searchedUser && !error && (
+        <AutoRestoredBanner
+          username={searchedUser}
+          accent="amber"
+          onDismiss={dismissAutoRestored}
+        />
+      )}
 
       {/* Error state */}
       {error && (

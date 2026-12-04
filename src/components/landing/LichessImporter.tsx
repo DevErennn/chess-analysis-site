@@ -14,6 +14,12 @@ import {
 import { fetchLichessRecentGames, LichessApiError } from '../../lib/lichessApi';
 import { getTimeClassInfo } from '../../lib/chessComApi';
 import { parsePgnMetadata } from '../../lib/chessUtils';
+import {
+  UsernameSuggestionDropdown,
+  RecentSearchesRow,
+  AutoRestoredBanner,
+} from './UsernameMemoryUI';
+import { useUsernameMemory, useMountRestore } from '../../lib/useUsernameMemory';
 import type { ChessComGameSummary, GameMetadata } from '../../types/chess';
 
 interface LichessImporterProps {
@@ -33,19 +39,38 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
   const [games, setGames] = useState<ChessComGameSummary[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isInputFocused, setIsInputFocused] = useState(false);
   const inputId = useId();
 
-  const handleFetchGames = async (targetUsername?: string) => {
+  const {
+    initialLastUser,
+    history,
+    isAutoRestored,
+    dismissAutoRestored,
+    recordSuccess,
+    removeHistoryItem,
+    clearAllHistory,
+    getSuggestions,
+  } = useUsernameMemory('lichess');
+
+  const suggestions = getSuggestions(username);
+
+  const handleFetchGames = async (targetUsername?: string, fromAutoRestore = false) => {
     const userToFetch = (targetUsername || username).trim();
     if (!userToFetch) {
       setError('Lütfen bir Lichess kullanıcı adı girin.');
       return;
     }
 
+    if (!fromAutoRestore) {
+      dismissAutoRestored();
+    }
+
     if (targetUsername) {
       setUsername(targetUsername);
     }
 
+    setIsInputFocused(false);
     setIsLoading(true);
     setError(null);
     setGames([]);
@@ -54,6 +79,7 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
     try {
       const recentGames = await fetchLichessRecentGames(userToFetch, 10);
       setGames(recentGames);
+      recordSuccess(userToFetch);
     } catch (err) {
       if (err instanceof LichessApiError) {
         setError(err.message);
@@ -69,6 +95,10 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
     e.preventDefault();
     handleFetchGames();
   };
+
+  useMountRestore(initialLastUser, (savedUser) => {
+    void handleFetchGames(savedUser, true);
+  });
 
   const handleGameClick = (game: ChessComGameSummary) => {
     if (!game.pgn) return;
@@ -127,10 +157,20 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
+                onFocus={() => setIsInputFocused(true)}
+                onBlur={() => setIsInputFocused(false)}
                 placeholder="Örn: DrNykterstein, DanielNaroditsky..."
                 className="w-full bg-chess-surface border border-chess-border focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/50 rounded-xl pl-10 pr-4 py-3 text-sm text-gray-100 placeholder-gray-500 outline-none transition-colors"
                 autoComplete="off"
                 spellCheck={false}
+              />
+              <UsernameSuggestionDropdown
+                suggestions={suggestions}
+                query={username}
+                isOpen={isInputFocused}
+                accent="cyan"
+                onSelect={(selected) => handleFetchGames(selected)}
+                onRemove={removeHistoryItem}
               />
             </div>
             <button
@@ -153,6 +193,16 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
           </div>
         </div>
 
+        {/* Recent Searches */}
+        <RecentSearchesRow
+          history={history}
+          activeUser={searchedUser}
+          accent="cyan"
+          onSelect={(selected) => handleFetchGames(selected)}
+          onRemove={removeHistoryItem}
+          onClearAll={clearAllHistory}
+        />
+
         {/* Popular Players Quick Select */}
         <div className="flex items-center gap-2 flex-wrap pt-1">
           <span className="text-[11px] text-gray-400 flex items-center gap-1">
@@ -171,6 +221,15 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
           ))}
         </div>
       </form>
+
+      {/* Auto-restored welcome banner */}
+      {isAutoRestored && searchedUser && !error && (
+        <AutoRestoredBanner
+          username={searchedUser}
+          accent="cyan"
+          onDismiss={dismissAutoRestored}
+        />
+      )}
 
       {/* Error Message */}
       {error && (

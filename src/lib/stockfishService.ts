@@ -485,12 +485,16 @@ export class StockfishService {
     await this.waitClientReady(this.interactiveClient);
 
     if (this.interactiveClient.isSearching) {
+      this.interactiveClient.activeRequestId++;
       this.interactiveClient.worker?.postMessage('stop');
-      await new Promise((r) => setTimeout(r, 20));
+      this.interactiveClient.isSearching = false;
+      await this.waitForReady(this.interactiveClient);
     }
 
     const evaluation = await this.runSearch(this.interactiveClient, fen, depth, 1);
-    this.positionCache.set(cacheKey, evaluation);
+    if (evaluation.bestMoveUci) {
+      this.positionCache.set(cacheKey, evaluation);
+    }
     return evaluation;
   }
 
@@ -508,8 +512,10 @@ export class StockfishService {
     await this.waitClientReady(this.interactiveClient);
 
     if (this.interactiveClient.isSearching) {
+      this.interactiveClient.activeRequestId++;
       this.interactiveClient.worker?.postMessage('stop');
-      await new Promise((r) => setTimeout(r, 20));
+      this.interactiveClient.isSearching = false;
+      await this.waitForReady(this.interactiveClient);
     }
 
     const evaluation = await this.runSearch(this.interactiveClient, fen, depth, count);
@@ -559,7 +565,9 @@ export class StockfishService {
       } else {
         // 2. Search on analysisClient at consistent uniform depth with MultiPV
         evaluation = await this.runSearch(client, fen, targetDepth, targetMultiPv);
-        this.positionCache.set(normKey, evaluation);
+        if (evaluation.bestMoveUci) {
+          this.positionCache.set(normKey, evaluation);
+        }
         await this.waitForReady(client);
       }
 
@@ -590,6 +598,113 @@ export class StockfishService {
     this.analysisClient.worker?.terminate();
     this.interactiveClient.worker?.terminate();
   }
+
+  /**
+   * Generates a bot move calibrated to the requested ELO (100 - 3200).
+   * Runs on interactiveClient so it never blocks full-game analysis.
+   */
+  public async getBotMove(
+    fen: string,
+    elo: number
+  ): Promise<{ uci: string; from: string; to: string; promotion?: string } | null> {
+    const chess = new Chess(fen);
+    if (chess.isGameOver()) return null;
+
+    const config = getBotSearchConfig(elo);
+    const lines = await this.evaluatePositionMultiPv(fen, config.depth, config.multiPv);
+    return selectBotMoveFromCandidates(fen, lines, elo);
+  }
+}
+
+export interface BotSearchConfig {
+  depth: number;
+  multiPv: number;
+  blunderRate: number;
+  maxCandidates: number;
+  topMoveWeight: number;
+}
+
+export function getBotSearchConfig(elo: number): BotSearchConfig {
+  const clamped = Math.max(100, Math.min(3200, elo));
+  if (clamped <= 300) {
+    return { depth: 2, multiPv: 5, blunderRate: 0.55, maxCandidates: 5, topMoveWeight: 0.25 };
+  }
+  if (clamped <= 700) {
+    return { depth: 3, multiPv: 5, blunderRate: 0.30, maxCandidates: 5, topMoveWeight: 0.40 };
+  }
+  if (clamped <= 1100) {
+    return { depth: 5, multiPv: 5, blunderRate: 0.14, maxCandidates: 4, topMoveWeight: 0.55 };
+  }
+  if (clamped <= 1500) {
+    return { depth: 7, multiPv: 4, blunderRate: 0.05, maxCandidates: 3, topMoveWeight: 0.70 };
+  }
+  if (clamped <= 1900) {
+    return { depth: 9, multiPv: 3, blunderRate: 0.01, maxCandidates: 2, topMoveWeight: 0.82 };
+  }
+  if (clamped <= 2400) {
+    return { depth: 11, multiPv: 2, blunderRate: 0, maxCandidates: 2, topMoveWeight: 0.90 };
+  }
+  if (clamped <= 2800) {
+    return { depth: 13, multiPv: 1, blunderRate: 0, maxCandidates: 1, topMoveWeight: 1 };
+  }
+  return { depth: 15, multiPv: 1, blunderRate: 0, maxCandidates: 1, topMoveWeight: 1 };
+}
+
+function parseUciMove(uci: string): { uci: string; from: string; to: string; promotion?: string } | null {
+  if (!uci || uci.length < 4) return null;
+  return {
+    uci,
+    from: uci.slice(0, 2),
+    to: uci.slice(2, 4),
+    promotion: uci.length > 4 ? uci[4] : undefined,
+  };
+}
+
+export function selectBotMoveFromCandidates(
+  fen: string,
+  candidates: MultiPvCandidate[],
+  elo: number,
+  randomFn: () => number = Math.random
+): { uci: string; from: string; to: string; promotion?: string } | null {
+  const chess = new Chess(fen);
+  const legalMoves = chess.moves({ verbose: true });
+  if (legalMoves.length === 0) return null;
+
+  const config = getBotSearchConfig(elo);
+
+  // Beginner / casual blunder simulation
+  if (config.blunderRate > 0 && randomFn() < config.blunderRate && legalMoves.length > 1) {
+    const idx = Math.floor(randomFn() * legalMoves.length);
+    const chosen = legalMoves[idx];
+    return {
+      uci: `${chosen.from}${chosen.to}${chosen.promotion || ''}`,
+      from: chosen.from,
+      to: chosen.to,
+      promotion: chosen.promotion,
+    };
+  }
+
+  const validCandidates = candidates
+    .slice(0, config.maxCandidates)
+    .map((c) => parseUciMove(c.bestMoveUci))
+    .filter((m): m is NonNullable<typeof m> => m !== null);
+
+  if (validCandidates.length > 0) {
+    if (validCandidates.length === 1 || randomFn() < config.topMoveWeight) {
+      return validCandidates[0];
+    }
+    const altIdx = 1 + Math.floor(randomFn() * (validCandidates.length - 1));
+    return validCandidates[altIdx];
+  }
+
+  // Fallback to random legal move if engine returned no candidates
+  const fallback = legalMoves[Math.floor(randomFn() * legalMoves.length)];
+  return {
+    uci: `${fallback.from}${fallback.to}${fallback.promotion || ''}`,
+    from: fallback.from,
+    to: fallback.to,
+    promotion: fallback.promotion,
+  };
 }
 
 // Singleton instance

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { GameMetadata } from './types/chess';
 import { LandingPage } from './components/landing/LandingPage';
 import { AnalysisView } from './components/analysis/AnalysisView';
+import { PlayArenaView, type PlayMode } from './components/play/PlayArenaView';
 import { MaintenancePage } from './components/maintenance/MaintenancePage';
 import { FeedbackModal } from './components/common/FeedbackModal';
 import { WelcomeModal } from './components/common/WelcomeModal';
@@ -11,7 +12,26 @@ import { AdminFeedbacksModal } from './components/common/AdminFeedbacksModal';
 function App() {
   const [currentPgn, setCurrentPgn] = useState<string | null>(null);
   const [gameMetadata, setGameMetadata] = useState<GameMetadata | null>(null);
-  const [viewMode, setViewMode] = useState<'landing' | 'analysis'>('landing');
+  const [viewMode, setViewMode] = useState<'landing' | 'analysis' | 'play'>('landing');
+  const [playInitialMode, setPlayInitialMode] = useState<PlayMode>('vs_stockfish');
+  const landingScrollYRef = useRef<number>(0);
+
+  // Sync browser Back/Forward buttons with in-app viewMode
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      const stateView = event.state?.viewMode as 'landing' | 'analysis' | 'play' | undefined;
+      const nextView = stateView || 'landing';
+      setViewMode(nextView);
+      if (nextView === 'landing') {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: landingScrollYRef.current, behavior: 'instant' as ScrollBehavior });
+        });
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isAdminFeedbacksOpen, setIsAdminFeedbacksOpen] = useState(false);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
@@ -38,13 +58,35 @@ function App() {
   }
 
   const handleSelectGame = (pgn: string, metadata: GameMetadata) => {
+    if (viewMode === 'landing') {
+      landingScrollYRef.current = window.scrollY;
+    }
     setCurrentPgn(pgn);
     setGameMetadata(metadata);
     setViewMode('analysis');
+    window.history.pushState({ viewMode: 'analysis' }, '');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
   const handleBackToLanding = () => {
+    if (window.history.state?.viewMode === 'analysis' || window.history.state?.viewMode === 'play') {
+      window.history.back();
+      return;
+    }
     setViewMode('landing');
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: landingScrollYRef.current, behavior: 'instant' as ScrollBehavior });
+    });
+  };
+
+  const handleOpenPlayMode = (mode: PlayMode) => {
+    if (viewMode === 'landing') {
+      landingScrollYRef.current = window.scrollY;
+    }
+    setPlayInitialMode(mode);
+    setViewMode('play');
+    window.history.pushState({ viewMode: 'play' }, '');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
   return (
@@ -54,22 +96,32 @@ function App() {
         <SplashScreen onFinish={handleSplashFinish} minDuration={2200} />
       )}
 
-      {viewMode === 'landing' ? (
+      {/* Keep LandingPage mounted so searched username, fetched games list, and scroll position are preserved */}
+      <div className={viewMode === 'landing' ? 'block' : 'hidden'}>
         <LandingPage 
           onSelectGame={handleSelectGame} 
+          onOpenPlayMode={handleOpenPlayMode}
           onOpenFeedback={() => setIsFeedbackOpen(true)} 
           onOpenWelcome={() => setIsWelcomeOpen(true)}
           onOpenAdminFeedbacks={() => setIsAdminFeedbacksOpen(true)}
         />
-      ) : (
-        currentPgn && gameMetadata && (
-          <AnalysisView
-            pgn={currentPgn}
-            metadata={gameMetadata}
-            onBack={handleBackToLanding}
-            onOpenFeedback={() => setIsFeedbackOpen(true)}
-          />
-        )
+      </div>
+
+      {viewMode === 'play' && (
+        <PlayArenaView
+          initialMode={playInitialMode}
+          onBack={handleBackToLanding}
+          onAnalyzeGame={handleSelectGame}
+        />
+      )}
+
+      {viewMode === 'analysis' && currentPgn && gameMetadata && (
+        <AnalysisView
+          pgn={currentPgn}
+          metadata={gameMetadata}
+          onBack={handleBackToLanding}
+          onOpenFeedback={() => setIsFeedbackOpen(true)}
+        />
       )}
 
       {/* Hoş Geldiniz & Bilgilendirme Modalı */}

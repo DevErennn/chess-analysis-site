@@ -1,0 +1,1023 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Chess, type Square } from 'chess.js';
+import { Chessboard, type Arrow } from 'react-chessboard';
+import {
+  ArrowLeft,
+  Bot,
+  Users,
+  Compass,
+  Clock,
+  RotateCw,
+  Undo2,
+  Flag,
+  Cpu,
+  Play,
+  RefreshCw,
+  Sparkles,
+  Trophy,
+  SlidersHorizontal,
+} from 'lucide-react';
+import {
+  BOT_PRESETS,
+  TIME_CONTROL_OPTIONS,
+  getBotLabelForElo,
+  type TimeControlOption,
+} from '../../lib/botProfiles';
+import { getStockfishService } from '../../lib/stockfishService';
+import type { GameMetadata, MultiPvCandidate } from '../../types/chess';
+
+export type PlayMode = 'vs_stockfish' | 'otb' | 'solo_study';
+
+interface PlayArenaViewProps {
+  initialMode?: PlayMode;
+  onBack: () => void;
+  onAnalyzeGame: (pgn: string, metadata: GameMetadata) => void;
+}
+
+function formatClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+function formatEvalScore(line?: MultiPvCandidate): string {
+  if (!line) return '0.00';
+  if (line.mate !== null && line.mate !== undefined) {
+    return line.mate > 0 ? `+M${line.mate}` : `-M${Math.abs(line.mate)}`;
+  }
+  const cp = line.cp ?? 0;
+  const pawns = (cp / 100).toFixed(2);
+  return cp > 0 ? `+${pawns}` : pawns;
+}
+
+export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
+  initialMode = 'vs_stockfish',
+  onBack,
+  onAnalyzeGame,
+}) => {
+  const [mode, setMode] = useState<PlayMode>(initialMode);
+
+  // Setup & configuration states
+  const [botElo, setBotElo] = useState<number>(1200);
+  const [humanColorPref, setHumanColorPref] = useState<'white' | 'black' | 'random'>('white');
+  const [humanColor, setHumanColor] = useState<'w' | 'b'>('w');
+  const [whiteName, setWhiteName] = useState<string>('Beyaz Oyuncu');
+  const [blackName, setBlackName] = useState<string>('Siyah Oyuncu');
+  const [selectedTimeId, setSelectedTimeId] = useState<string>('5+0');
+  const [autoFlipOtb, setAutoFlipOtb] = useState<boolean>(false);
+
+  // Chess game state
+  const chessRef = useRef<Chess>(new Chess());
+  const [fen, setFen] = useState<string>(() => chessRef.current.fen());
+  const [moveHistory, setMoveHistory] = useState<string[]>([]);
+  const [lastMoveSquares, setLastMoveSquares] = useState<{ from: string; to: string } | null>(null);
+  const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
+  const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const [gameResultText, setGameResultText] = useState<string | null>(null);
+  const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
+
+  // Clock state (in seconds)
+  const activeTimeControl: TimeControlOption =
+    TIME_CONTROL_OPTIONS.find((t) => t.id === selectedTimeId) ?? TIME_CONTROL_OPTIONS[0];
+  const [whiteTime, setWhiteTime] = useState<number>(activeTimeControl.initialSeconds);
+  const [blackTime, setBlackTime] = useState<number>(activeTimeControl.initialSeconds);
+  const [clockRunning, setClockRunning] = useState<boolean>(false);
+
+  // Solo study live engine state
+  const [studyLines, setStudyLines] = useState<MultiPvCandidate[]>([]);
+  const [isStudyEvaluating, setIsStudyEvaluating] = useState<boolean>(false);
+
+  const isTimedMode = mode !== 'solo_study' && activeTimeControl.initialSeconds > 0;
+  const currentTurn = chessRef.current.turn(); // 'w' | 'b'
+  const isGameOver = Boolean(gameResultText) || chessRef.current.isGameOver();
+
+  // Evaluate position in Solo Study mode whenever FEN changes
+  useEffect(() => {
+    if (mode !== 'solo_study') return;
+
+    let cancelled = false;
+    setIsStudyEvaluating(true);
+
+    getStockfishService()
+      .evaluatePositionMultiPv(fen, 12, 3)
+      .then((lines) => {
+        if (!cancelled) {
+          setStudyLines(lines);
+          setIsStudyEvaluating(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setIsStudyEvaluating(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fen, mode]);
+
+  // Check game over conditions from chess.js
+  const evaluateGameEnd = useCallback((game: Chess) => {
+    if (game.isCheckmate()) {
+      const winner = game.turn() === 'w' ? 'Siyah' : 'Beyaz';
+      setGameResultText(`Şah Mat! ${winner} kazandı.`);
+      setClockRunning(false);
+      return true;
+    }
+    if (game.isStalemate()) {
+      setGameResultText('Pat! Oyun berabere.');
+      setClockRunning(false);
+      return true;
+    }
+    if (game.isThreefoldRepetition()) {
+      setGameResultText('Üçlü tekrar! Oyun berabere.');
+      setClockRunning(false);
+      return true;
+    }
+    if (game.isInsufficientMaterial()) {
+      setGameResultText('Yetersiz materyal! Oyun berabere.');
+      setClockRunning(false);
+      return true;
+    }
+    if (game.isDraw()) {
+      setGameResultText('Beraberlik!');
+      setClockRunning(false);
+      return true;
+    }
+    return false;
+  }, []);
+
+  // Ticking chess clock
+  useEffect(() => {
+    if (!isTimedMode || !clockRunning || isGameOver) return;
+
+    const timer = window.setInterval(() => {
+      if (chessRef.current.turn() === 'w') {
+        setWhiteTime((prev) => {
+          if (prev <= 1) {
+            setClockRunning(false);
+            setGameResultText('Beyazın süresi bitti! Siyah kazandı.');
+            return 0;
+          }
+          return prev - 1;
+        });
+      } else {
+        setBlackTime((prev) => {
+          if (prev <= 1) {
+            setClockRunning(false);
+            setGameResultText('Siyahın süresi bitti! Beyaz kazandı.');
+            return 0;
+          }
+          return prev - 1;
+        });
+      }
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [isTimedMode, clockRunning, isGameOver]);
+
+  // Start / reset a game
+  const startNewGame = useCallback(
+    (nextMode: PlayMode = mode) => {
+      const fresh = new Chess();
+      chessRef.current = fresh;
+      setFen(fresh.fen());
+      setMoveHistory([]);
+      setLastMoveSquares(null);
+      setSelectedSquare(null);
+      setGameResultText(null);
+      setIsBotThinking(false);
+      setStudyLines([]);
+
+      const tc =
+        TIME_CONTROL_OPTIONS.find((t) => t.id === selectedTimeId) ?? TIME_CONTROL_OPTIONS[0];
+      setWhiteTime(tc.initialSeconds);
+      setBlackTime(tc.initialSeconds);
+      setClockRunning(false);
+
+      if (nextMode === 'vs_stockfish') {
+        const resolvedColor: 'w' | 'b' =
+          humanColorPref === 'random'
+            ? Math.random() < 0.5
+              ? 'w'
+              : 'b'
+            : humanColorPref === 'white'
+            ? 'w'
+            : 'b';
+        setHumanColor(resolvedColor);
+        setOrientation(resolvedColor === 'w' ? 'white' : 'black');
+      } else {
+        setOrientation('white');
+      }
+    },
+    [mode, selectedTimeId, humanColorPref]
+  );
+
+  // Switch mode cleanly
+  const handleModeChange = (nextMode: PlayMode) => {
+    setMode(nextMode);
+    startNewGame(nextMode);
+  };
+
+  // Trigger Stockfish move when it is the bot's turn
+  useEffect(() => {
+    if (mode !== 'vs_stockfish' || isGameOver) return;
+    if (chessRef.current.turn() === humanColor) return;
+
+    let cancelled = false;
+    setIsBotThinking(true);
+
+    const thinkTimer = window.setTimeout(async () => {
+      try {
+        const botMove = await getStockfishService().getBotMove(chessRef.current.fen(), botElo);
+        if (cancelled || !botMove) {
+          if (!cancelled) setIsBotThinking(false);
+          return;
+        }
+
+        const game = chessRef.current;
+        const moverTurn = game.turn();
+        const played = game.move({
+          from: botMove.from,
+          to: botMove.to,
+          promotion: botMove.promotion || 'q',
+        });
+
+        if (played) {
+          setFen(game.fen());
+          setMoveHistory(game.history());
+          setLastMoveSquares({ from: played.from, to: played.to });
+          setSelectedSquare(null);
+
+          if (isTimedMode) {
+            setClockRunning(true);
+            if (moverTurn === 'w') {
+              setWhiteTime((t) => t + activeTimeControl.incrementSeconds);
+            } else {
+              setBlackTime((t) => t + activeTimeControl.incrementSeconds);
+            }
+          }
+
+          evaluateGameEnd(game);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsBotThinking(false);
+        }
+      }
+    }, 280);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(thinkTimer);
+    };
+  }, [
+    fen,
+    mode,
+    humanColor,
+    botElo,
+    isGameOver,
+    isTimedMode,
+    activeTimeControl.incrementSeconds,
+    evaluateGameEnd,
+  ]);
+
+  // Execute a human move on the board
+  const makeHumanMove = useCallback(
+    (sourceSquare: string, targetSquare: string): boolean => {
+      if (isGameOver) return false;
+      if (mode === 'vs_stockfish' && (isBotThinking || chessRef.current.turn() !== humanColor)) {
+        return false;
+      }
+
+      const game = chessRef.current;
+      const moverTurn = game.turn();
+      try {
+        const move = game.move({
+          from: sourceSquare,
+          to: targetSquare,
+          promotion: 'q',
+        });
+        if (!move) return false;
+
+        setFen(game.fen());
+        setMoveHistory(game.history());
+        setLastMoveSquares({ from: move.from, to: move.to });
+        setSelectedSquare(null);
+
+        if (isTimedMode) {
+          setClockRunning(true);
+          if (moverTurn === 'w') {
+            setWhiteTime((t) => t + activeTimeControl.incrementSeconds);
+          } else {
+            setBlackTime((t) => t + activeTimeControl.incrementSeconds);
+          }
+        }
+
+        if (mode === 'otb' && autoFlipOtb) {
+          setOrientation(game.turn() === 'w' ? 'white' : 'black');
+        }
+
+        evaluateGameEnd(game);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [
+      isGameOver,
+      mode,
+      isBotThinking,
+      humanColor,
+      isTimedMode,
+      activeTimeControl.incrementSeconds,
+      autoFlipOtb,
+      evaluateGameEnd,
+    ]
+  );
+
+  // Click-to-move handler
+  const handleSquareClick = ({ square }: { piece: unknown; square: string }) => {
+    if (isGameOver) return;
+    if (mode === 'vs_stockfish' && (isBotThinking || chessRef.current.turn() !== humanColor)) {
+      return;
+    }
+
+    const sq = square as Square;
+    if (selectedSquare) {
+      if (selectedSquare === sq) {
+        setSelectedSquare(null);
+        return;
+      }
+      const moved = makeHumanMove(selectedSquare, sq);
+      if (moved) return;
+    }
+
+    const piece = chessRef.current.get(sq);
+    if (piece && piece.color === chessRef.current.turn()) {
+      setSelectedSquare(sq);
+    } else {
+      setSelectedSquare(null);
+    }
+  };
+
+  const handleUndo = () => {
+    if (isBotThinking) return;
+    const game = chessRef.current;
+    if (game.history().length === 0) return;
+
+    if (mode === 'vs_stockfish') {
+      // Undo both bot's reply and human's last move
+      if (game.turn() === humanColor && game.history().length >= 2) {
+        game.undo();
+        game.undo();
+      } else {
+        game.undo();
+      }
+    } else {
+      game.undo();
+    }
+
+    setFen(game.fen());
+    setMoveHistory(game.history());
+    setLastMoveSquares(null);
+    setSelectedSquare(null);
+    setGameResultText(null);
+  };
+
+  const handleResign = () => {
+    if (isGameOver) return;
+    setClockRunning(false);
+    if (mode === 'vs_stockfish') {
+      const winner = humanColor === 'w' ? 'Stockfish (Siyah)' : 'Stockfish (Beyaz)';
+      setGameResultText(`Terk ettiniz. ${winner} kazandı.`);
+    } else {
+      const winner = currentTurn === 'w' ? blackName || 'Siyah' : whiteName || 'Beyaz';
+      setGameResultText(`Oyun terk edildi. ${winner} kazandı.`);
+    }
+  };
+
+  const handlePlayBestStudyMove = () => {
+    const best = studyLines[0]?.bestMoveUci;
+    if (!best || best.length < 4) return;
+    makeHumanMove(best.slice(0, 2), best.slice(2, 4));
+  };
+
+  const handleLaunchAnalysis = () => {
+    const game = chessRef.current;
+    const history = game.history();
+    if (history.length === 0) return;
+
+    const wName =
+      mode === 'vs_stockfish'
+        ? humanColor === 'w'
+          ? 'Siz'
+          : `Stockfish (${botElo} ELO)`
+        : mode === 'otb'
+        ? whiteName.trim() || 'Beyaz Oyuncu'
+        : 'Beyaz (Çalışma)';
+
+    const bName =
+      mode === 'vs_stockfish'
+        ? humanColor === 'b'
+          ? 'Siz'
+          : `Stockfish (${botElo} ELO)`
+        : mode === 'otb'
+        ? blackName.trim() || 'Siyah Oyuncu'
+        : 'Siyah (Çalışma)';
+
+    const pgn = game.pgn();
+    const metadata: GameMetadata = {
+      white: { name: wName },
+      black: { name: bName },
+      event:
+        mode === 'vs_stockfish'
+          ? `Stockfish (${botElo} ELO) Karşısında Maç`
+          : mode === 'otb'
+          ? 'Yüz Yüze Maç'
+          : 'Tek Başına Çalışma',
+      result: '*',
+      pgn,
+    };
+    onAnalyzeGame(pgn, metadata);
+  };
+
+  // Build square styles (last move, selected piece, legal targets)
+  const squareStyles: Record<string, React.CSSProperties> = {};
+  if (lastMoveSquares) {
+    squareStyles[lastMoveSquares.from] = { backgroundColor: 'rgba(250, 204, 21, 0.25)' };
+    squareStyles[lastMoveSquares.to] = { backgroundColor: 'rgba(250, 204, 21, 0.42)' };
+  }
+  if (selectedSquare) {
+    squareStyles[selectedSquare] = { backgroundColor: 'rgba(56, 189, 248, 0.45)' };
+    const legalMoves = chessRef.current.moves({ square: selectedSquare, verbose: true });
+    for (const m of legalMoves) {
+      squareStyles[m.to] = {
+        background: m.captured
+          ? 'radial-gradient(circle, transparent 58%, rgba(16, 185, 129, 0.65) 60%)'
+          : 'radial-gradient(circle, rgba(16, 185, 129, 0.65) 22%, transparent 25%)',
+      };
+    }
+  }
+
+  // Best move arrow in Solo Study mode
+  const studyArrows: Arrow[] = [];
+  if (mode === 'solo_study' && studyLines[0]?.bestMoveUci && studyLines[0].bestMoveUci.length >= 4) {
+    const uci = studyLines[0].bestMoveUci;
+    studyArrows.push({
+      startSquare: uci.slice(0, 2),
+      endSquare: uci.slice(2, 4),
+      color: 'rgba(16, 185, 129, 0.85)',
+    });
+  }
+
+  const topPlayerLabel =
+    orientation === 'white'
+      ? mode === 'vs_stockfish'
+        ? humanColor === 'b'
+          ? 'Siz (Siyah)'
+          : getBotLabelForElo(botElo)
+        : mode === 'otb'
+        ? blackName.trim() || 'Siyah Oyuncu'
+        : 'Siyah Taşlar'
+      : mode === 'vs_stockfish'
+      ? humanColor === 'w'
+        ? 'Siz (Beyaz)'
+        : getBotLabelForElo(botElo)
+      : mode === 'otb'
+      ? whiteName.trim() || 'Beyaz Oyuncu'
+      : 'Beyaz Taşlar';
+
+  const bottomPlayerLabel =
+    orientation === 'white'
+      ? mode === 'vs_stockfish'
+        ? humanColor === 'w'
+          ? 'Siz (Beyaz)'
+          : getBotLabelForElo(botElo)
+        : mode === 'otb'
+        ? whiteName.trim() || 'Beyaz Oyuncu'
+        : 'Beyaz Taşlar'
+      : mode === 'vs_stockfish'
+      ? humanColor === 'b'
+        ? 'Siz (Siyah)'
+        : getBotLabelForElo(botElo)
+      : mode === 'otb'
+      ? blackName.trim() || 'Siyah Oyuncu'
+      : 'Siyah Taşlar';
+
+  const topClockSeconds = orientation === 'white' ? blackTime : whiteTime;
+  const bottomClockSeconds = orientation === 'white' ? whiteTime : blackTime;
+  const isTopTurn = orientation === 'white' ? currentTurn === 'b' : currentTurn === 'w';
+  const isBottomTurn = !isTopTurn;
+
+  return (
+    <div className="min-h-screen bg-chess-dark text-gray-100 flex flex-col">
+      {/* Top Navigation */}
+      <header className="border-b border-chess-border/70 bg-chess-dark/90 backdrop-blur-md sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 hover:text-white transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Ana Sayfa</span>
+          </button>
+
+          {/* Mode Switcher */}
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-chess-surface border border-chess-border">
+            <button
+              type="button"
+              onClick={() => handleModeChange('vs_stockfish')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                mode === 'vs_stockfish'
+                  ? 'bg-chess-accent text-chess-dark font-bold shadow'
+                  : 'text-gray-300 hover:text-white'
+              }`}
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Stockfish ile Oyna</span>
+              <span className="sm:hidden">Bot</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleModeChange('otb')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                mode === 'otb'
+                  ? 'bg-cyan-500 text-slate-950 font-bold shadow'
+                  : 'text-gray-300 hover:text-white'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Yüz Yüze (2 Kişi)</span>
+              <span className="sm:hidden">2 Kişi</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleModeChange('solo_study')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                mode === 'solo_study'
+                  ? 'bg-emerald-500 text-slate-950 font-bold shadow'
+                  : 'text-gray-300 hover:text-white'
+              }`}
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Tek Başına Çalış</span>
+              <span className="sm:hidden">Çalış</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleLaunchAnalysis}
+            disabled={moveHistory.length === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          >
+            <Cpu className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Oyunu Analiz Et</span>
+            <span className="sm:hidden">Analiz</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-6xl mx-auto w-full px-3 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left / Center: Board + Clocks */}
+        <div className="lg:col-span-7 space-y-3">
+          {/* Top Player Bar */}
+          <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-chess-card border border-chess-border">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className={`w-3 h-3 rounded-full shrink-0 border ${
+                  orientation === 'white'
+                    ? 'bg-gray-900 border-gray-500'
+                    : 'bg-white border-gray-300'
+                }`}
+              />
+              <span className="text-sm font-bold text-white truncate">{topPlayerLabel}</span>
+              {isBotThinking && isTopTurn && mode === 'vs_stockfish' && (
+                <span className="text-[11px] text-chess-accent animate-pulse font-medium">
+                  Düşünüyor...
+                </span>
+              )}
+            </div>
+            {isTimedMode && (
+              <div
+                className={`px-3 py-1 rounded-lg font-mono text-sm font-bold flex items-center gap-1.5 border ${
+                  isTopTurn && clockRunning
+                    ? 'bg-amber-500/20 border-amber-400/60 text-amber-300'
+                    : 'bg-chess-surface border-chess-border text-gray-300'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>{formatClock(topClockSeconds)}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Board */}
+          <div className="relative w-full aspect-square max-w-[min(88vw,46dvh)] sm:max-w-[460px] lg:max-w-[min(500px,58dvh)] mx-auto rounded-2xl overflow-hidden border-2 border-chess-border shadow-2xl">
+            <Chessboard
+              options={{
+                position: fen,
+                boardOrientation: orientation,
+                allowDragging:
+                  !isGameOver &&
+                  (mode !== 'vs_stockfish' || (!isBotThinking && currentTurn === humanColor)),
+                onPieceDrop: ({ sourceSquare, targetSquare }) =>
+                  targetSquare ? makeHumanMove(sourceSquare, targetSquare) : false,
+                onSquareClick: handleSquareClick,
+                arrows: studyArrows,
+                squareStyles,
+                darkSquareStyle: { backgroundColor: '#769656' },
+                lightSquareStyle: { backgroundColor: '#eeeed2' },
+                animationDurationInMs: 150,
+              }}
+            />
+
+            {gameResultText && (
+              <div className="absolute inset-x-4 bottom-4 z-20 p-4 rounded-xl bg-chess-dark/95 border border-chess-accent/60 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+                  <Trophy className="w-5 h-5 text-chess-accent shrink-0" />
+                  <span>{gameResultText}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleLaunchAnalysis}
+                    disabled={moveHistory.length === 0}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer"
+                  >
+                    Analiz Et
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startNewGame()}
+                    className="px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-200 font-semibold text-xs cursor-pointer"
+                  >
+                    Yeni Oyun
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Player Bar */}
+          <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-chess-card border border-chess-border">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className={`w-3 h-3 rounded-full shrink-0 border ${
+                  orientation === 'white'
+                    ? 'bg-white border-gray-300'
+                    : 'bg-gray-900 border-gray-500'
+                }`}
+              />
+              <span className="text-sm font-bold text-white truncate">{bottomPlayerLabel}</span>
+              {isBotThinking && isBottomTurn && mode === 'vs_stockfish' && (
+                <span className="text-[11px] text-chess-accent animate-pulse font-medium">
+                  Düşünüyor...
+                </span>
+              )}
+            </div>
+            {isTimedMode && (
+              <div
+                className={`px-3 py-1 rounded-lg font-mono text-sm font-bold flex items-center gap-1.5 border ${
+                  isBottomTurn && clockRunning
+                    ? 'bg-amber-500/20 border-amber-400/60 text-amber-300'
+                    : 'bg-chess-surface border-chess-border text-gray-300'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>{formatClock(bottomClockSeconds)}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Board Action Bar */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={moveHistory.length === 0 || isBotThinking}
+              className="px-3.5 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+              <span>Geri Al</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOrientation((prev) => (prev === 'white' ? 'black' : 'white'))}
+              className="px-3.5 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 cursor-pointer flex items-center gap-1.5"
+            >
+              <RotateCw className="w-3.5 h-3.5" />
+              <span>Tahtayı Çevir</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => startNewGame()}
+              className="px-3.5 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 cursor-pointer flex items-center gap-1.5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Yeni Oyun</span>
+            </button>
+
+            {mode !== 'solo_study' && !isGameOver && moveHistory.length > 0 && (
+              <button
+                type="button"
+                onClick={handleResign}
+                className="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-semibold text-red-300 cursor-pointer flex items-center gap-1.5"
+              >
+                <Flag className="w-3.5 h-3.5" />
+                <span>Terk Et</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Mode Settings + Live Engine / Move History */}
+        <div className="lg:col-span-5 space-y-4">
+          {/* VS STOCKFISH SETTINGS */}
+          {mode === 'vs_stockfish' && (
+            <div className="p-5 rounded-2xl bg-chess-card border border-chess-border space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-chess-accent" />
+                  <span>Stockfish Seviyesi &amp; Ayarlar</span>
+                </h2>
+                <span className="px-2.5 py-1 rounded-lg bg-chess-accent/15 border border-chess-accent/40 text-chess-accent text-xs font-mono font-bold">
+                  {botElo} ELO
+                </span>
+              </div>
+
+              {/* ELO Slider 100 - 3200 */}
+              <div className="space-y-2">
+                <input
+                  type="range"
+                  min={100}
+                  max={3200}
+                  step={100}
+                  value={botElo}
+                  onChange={(e) => setBotElo(Number(e.target.value))}
+                  className="w-full accent-amber-400 cursor-pointer"
+                />
+                <div className="flex justify-between text-[11px] text-gray-400 font-mono">
+                  <span>100</span>
+                  <span>800</span>
+                  <span>1600</span>
+                  <span>2400</span>
+                  <span>3200</span>
+                </div>
+                <div className="text-xs text-gray-300 font-medium">
+                  Seçili Bot: <strong className="text-white">{getBotLabelForElo(botElo)}</strong>
+                </div>
+              </div>
+
+              {/* Quick Bot Presets */}
+              <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pr-1">
+                {BOT_PRESETS.map((bot) => (
+                  <button
+                    key={bot.elo}
+                    type="button"
+                    onClick={() => setBotElo(bot.elo)}
+                    className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                      botElo === bot.elo
+                        ? 'bg-chess-accent/15 border-chess-accent/60 text-white'
+                        : 'bg-chess-surface/80 hover:bg-chess-cardHover border-chess-border text-gray-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-bold">
+                      <span>
+                        {bot.badge} {bot.name}
+                      </span>
+                      <span className="text-[10px] font-mono text-chess-accent">{bot.elo}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {/* Color & Time Control */}
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-chess-border/60">
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1.5 font-medium">
+                    Tarafınız
+                  </label>
+                  <div className="flex gap-1">
+                    {(['white', 'black', 'random'] as const).map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setHumanColorPref(c)}
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                          humanColorPref === c
+                            ? 'bg-chess-accent text-chess-dark border-chess-accent font-bold'
+                            : 'bg-chess-surface border-chess-border text-gray-300'
+                        }`}
+                      >
+                        {c === 'white' ? 'Beyaz' : c === 'black' ? 'Siyah' : 'Rastgele'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1.5 font-medium">
+                    Süre Koşulu
+                  </label>
+                  <select
+                    value={selectedTimeId}
+                    onChange={(e) => setSelectedTimeId(e.target.value)}
+                    className="w-full bg-chess-surface border border-chess-border rounded-lg px-2.5 py-1.5 text-xs text-gray-100 outline-none"
+                  >
+                    {TIME_CONTROL_OPTIONS.map((tc) => (
+                      <option key={tc.id} value={tc.id}>
+                        {tc.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => startNewGame('vs_stockfish')}
+                className="w-full py-2.5 rounded-xl bg-chess-accent hover:bg-chess-accentHover text-chess-dark font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>Bu Ayarlarla Maça Başla</span>
+              </button>
+            </div>
+          )}
+
+          {/* TWO-PLAYER OTB SETTINGS */}
+          {mode === 'otb' && (
+            <div className="p-5 rounded-2xl bg-chess-card border border-chess-border space-y-4">
+              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                <Users className="w-4 h-4 text-cyan-400" />
+                <span>Yüz Yüze Maç Ayarları</span>
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1 font-medium">
+                    Beyaz Oyuncu Adı
+                  </label>
+                  <input
+                    type="text"
+                    value={whiteName}
+                    onChange={(e) => setWhiteName(e.target.value)}
+                    placeholder="Beyaz Oyuncu"
+                    className="w-full bg-chess-surface border border-chess-border rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1 font-medium">
+                    Siyah Oyuncu Adı
+                  </label>
+                  <input
+                    type="text"
+                    value={blackName}
+                    onChange={(e) => setBlackName(e.target.value)}
+                    placeholder="Siyah Oyuncu"
+                    className="w-full bg-chess-surface border border-chess-border rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1 font-medium">
+                    Süre Koşulu
+                  </label>
+                  <select
+                    value={selectedTimeId}
+                    onChange={(e) => setSelectedTimeId(e.target.value)}
+                    className="w-full bg-chess-surface border border-chess-border rounded-xl px-3 py-2 text-xs text-gray-100 outline-none"
+                  >
+                    {TIME_CONTROL_OPTIONS.map((tc) => (
+                      <option key={tc.id} value={tc.id}>
+                        {tc.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer py-2">
+                  <input
+                    type="checkbox"
+                    checked={autoFlipOtb}
+                    onChange={(e) => setAutoFlipOtb(e.target.checked)}
+                    className="rounded accent-cyan-400"
+                  />
+                  <span>Hamle sonrası tahtayı çevir</span>
+                </label>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => startNewGame('otb')}
+                className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>Süreyi &amp; Maçı Sıfırla</span>
+              </button>
+            </div>
+          )}
+
+          {/* SOLO STUDY LIVE ENGINE GUIDANCE */}
+          {mode === 'solo_study' && (
+            <div className="p-5 rounded-2xl bg-chess-card border border-emerald-500/40 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-emerald-400" />
+                  <span>Canlı Motor Rehberi (Çalışma Modu)</span>
+                </h2>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold">
+                  {isStudyEvaluating ? '...' : formatEvalScore(studyLines[0])}
+                </span>
+              </div>
+
+              <p className="text-xs text-gray-400 leading-relaxed">
+                Tahtada istediğiniz hamleyi oynayın; Stockfish her hamleden sonra sıradaki taraf için{' '}
+                <strong className="text-emerald-300">yapılması gereken en iyi hamleyi</strong> yeşil ok ile gösterir.
+              </p>
+
+              {/* Top Engine Lines */}
+              <div className="space-y-2">
+                {studyLines.length === 0 ? (
+                  <div className="p-3 rounded-xl bg-chess-surface/60 border border-chess-border text-xs text-gray-400">
+                    {isStudyEvaluating ? 'Stockfish pozisyonu analiz ediyor...' : 'Hazır'}
+                  </div>
+                ) : (
+                  studyLines.map((line, idx) => (
+                    <div
+                      key={line.multipv}
+                      className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                        idx === 0
+                          ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-100'
+                          : 'bg-chess-surface/70 border-chess-border text-gray-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-chess-dark/80 text-[11px]">
+                          {formatEvalScore(line)}
+                        </span>
+                        <span className="font-bold text-white shrink-0">{line.bestMoveSan}</span>
+                        <span className="text-gray-400 truncate font-mono text-[11px]">
+                          {line.pvSanList?.slice(1, 5).join(' ') || ''}
+                        </span>
+                      </div>
+                      {idx === 0 && (
+                        <button
+                          type="button"
+                          onClick={handlePlayBestStudyMove}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] shrink-0 cursor-pointer"
+                        >
+                          Oyna
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Move History Card */}
+          <div className="p-4 rounded-2xl bg-chess-card border border-chess-border">
+            <div className="flex items-center justify-between mb-2.5">
+              <h3 className="text-xs font-bold text-gray-300 uppercase tracking-wider">
+                Hamle Geçmişi ({moveHistory.length})
+              </h3>
+              <span className="text-[11px] text-gray-400">
+                Sıra: <strong className="text-white">{currentTurn === 'w' ? 'Beyaz' : 'Siyah'}</strong>
+              </span>
+            </div>
+            {moveHistory.length === 0 ? (
+              <p className="text-xs text-gray-500 py-3 text-center">
+                Başlamak için tahtada bir hamle yapın.
+              </p>
+            ) : (
+              <div className="max-h-48 overflow-y-auto flex flex-wrap gap-1.5 text-xs font-mono">
+                {moveHistory.map((san, idx) => (
+                  <span
+                    key={`${san}-${idx}`}
+                    className="px-2 py-0.5 rounded bg-chess-surface border border-chess-border/70 text-gray-200"
+                  >
+                    {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
+                    {san}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};

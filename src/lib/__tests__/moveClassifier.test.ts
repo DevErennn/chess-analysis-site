@@ -444,5 +444,31 @@ describe('Accuracy calculations (Lichess model)', () => {
 
     expect(res.classification).toBe('great');
   });
+
+  it('classifies a forced move (only 1 legal move) as best with 0 loss even if eval drops or bestMoveUci is empty', () => {
+    // White king on h1 in check from Black rook on h8, g1 and g2 covered by Black queen on f2 -> only Kh1-g1? Wait: let's construct an exact 1-legal-move FEN:
+    // White: Kh1; Black: Ka3, Rb8 (not covering h), actually:
+    // White: Ka1; Black: Kc2, Rb3 -> Ka1 has only Kb1? Wait: c2 covers b1!
+    // White: Kh1, pawns h2, g2 (no legal pawn moves if blocked): Kh1 in check from Ra1 -> only Kg1? If Black has pawn on f2 covering g1? No: Kh1 in check from Rg1 -> only Kxg1!
+    const fenBefore = '6k1/8/8/8/8/8/6PP/6rK w - - 0 1'; // White Kh1 in check from Rg1, g2/h2 pawns blocked -> only Kxg1!
+    const fenAfter = '6k1/8/8/8/8/8/6PP/6K1 b - - 0 1';
+
+    const res = classifyMove(
+      'Kxg1',
+      'h1',
+      'g1',
+      'w',
+      fenBefore,
+      fenAfter,
+      { cp: 100, mate: null, depth: 14, bestMoveUci: '', bestMoveSan: '' },
+      { cp: -300, mate: null, depth: 14, bestMoveUci: '', bestMoveSan: '' },
+      30,
+      []
+    );
+
+    expect(res.classification).toBe('best');
+    expect(res.winChanceLoss).toBe(0);
+    expect(res.accuracy).toBe(100);
+  });
 });
 
