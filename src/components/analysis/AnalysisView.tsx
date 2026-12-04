@@ -12,7 +12,16 @@ import {
   RotateCcw, 
   X,
   Target,
-  Flame
+  Flame,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Play,
+  Pause,
+  RotateCw,
+  Pin,
+  PinOff
 } from 'lucide-react';
 import type { 
   GameMetadata, 
@@ -77,6 +86,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isMoveShareModalOpen, setIsMoveShareModalOpen] = useState(false);
   const [isMistakeTrainerOpen, setIsMistakeTrainerOpen] = useState(false);
+  const [isBoardPinned, setIsBoardPinned] = useState(true);
   const [isDebugMode, setIsDebugMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
@@ -578,10 +588,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const bottomPlayerWon = isWhiteBottom ? metadata.result === '1-0' : metadata.result === '0-1';
 
   return (
-    <div className="min-h-screen bg-chess-dark text-gray-100 flex flex-col justify-between select-none">
+    <div
+      className={`bg-chess-dark text-gray-100 flex flex-col select-none ${
+        isBoardPinned ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
+      }`}
+    >
       {/* Top Navbar */}
-      <header className="border-b border-chess-border/70 bg-chess-surface/90 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <header className="shrink-0 border-b border-chess-border/70 bg-chess-surface/90 backdrop-blur-md z-30">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -699,51 +713,78 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         </div>
       </header>
 
-      {/* Main Analysis Workspace */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex-1 w-full space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Board + Eval Bar + Graph */}
-          <div className="lg:col-span-7 flex flex-col items-center gap-3.5 lg:sticky lg:top-20">
+      {/* Main Analysis Workspace (Fixed-viewport split pane so board is always visible) */}
+      <main
+        className={`max-w-7xl mx-auto w-full px-3 sm:px-6 py-2 sm:py-3 flex-1 flex flex-col ${
+          isBoardPinned ? 'min-h-0 overflow-hidden' : ''
+        }`}
+      >
+        <div
+          className={`flex-1 flex flex-col lg:grid lg:grid-cols-12 gap-2.5 lg:gap-5 ${
+            isBoardPinned ? 'min-h-0 overflow-hidden' : ''
+          }`}
+        >
+          {/* Left / Top Pane: Board + Eval Bar (Always visible, never scrolls off-screen) */}
+          <div className="lg:col-span-7 shrink-0 lg:h-full flex flex-col items-center lg:justify-center gap-1.5 sm:gap-2 pb-1 lg:pb-0 border-b border-chess-border/50 lg:border-b-0 overflow-hidden">
             {/* Opening Tag Banner */}
             {openingInfo && (
-              <div className="w-full max-w-[500px] flex items-center justify-between px-3.5 py-2 rounded-xl bg-chess-surface border border-chess-border text-xs shadow-sm">
+              <div className="w-full max-w-[360px] sm:max-w-[440px] lg:max-w-[500px] flex items-center justify-between px-3 py-1.5 rounded-xl bg-chess-surface border border-chess-border text-xs shadow-sm">
                 <div className="flex items-center gap-2 overflow-hidden">
-                  <BookOpen className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span className="font-mono font-bold text-chess-accent shrink-0 text-xs">
+                  <BookOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span className="font-mono font-bold text-chess-accent shrink-0 text-[11px] sm:text-xs">
                     {openingInfo.eco}
                   </span>
-                  <span className="text-gray-200 truncate font-semibold text-xs">
+                  <span className="text-gray-200 truncate font-semibold text-[11px] sm:text-xs">
                     {openingInfo.turkishName || openingInfo.name}
                   </span>
                 </div>
-                <span className="text-[10px] text-gray-400 bg-chess-card px-2 py-0.5 rounded border border-chess-border shrink-0 font-medium ml-2">
-                  Açılış
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsBoardPinned((p) => !p)}
+                  title={isBoardPinned ? 'Tahtayı serbest bırak' : 'Tahtayı sabitle'}
+                  className="lg:hidden inline-flex items-center gap-1 text-[10px] text-gray-300 bg-chess-card px-2 py-0.5 rounded border border-chess-border shrink-0 font-medium ml-2 cursor-pointer"
+                >
+                  {isBoardPinned ? <Pin className="w-3 h-3 text-chess-accent" /> : <PinOff className="w-3 h-3" />}
+                  <span>{isBoardPinned ? 'Sabit' : 'Serbest'}</span>
+                </button>
               </div>
             )}
 
             {/* Top Player Info */}
-            <div className="w-full max-w-[500px] flex items-center justify-between text-xs px-1">
-              <div className="flex items-center gap-2">
+            <div className="w-full max-w-[360px] sm:max-w-[440px] lg:max-w-[500px] flex items-center justify-between text-xs px-1">
+              <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className={`w-3.5 h-3.5 rounded-full border shadow ${
+                  className={`w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border shadow shrink-0 ${
                     isWhiteBottom ? 'bg-black border-gray-600' : 'bg-white border-gray-300'
                   }`}
                 />
-                <span className="font-bold text-white text-sm">{topPlayer.name}</span>
+                <span className="font-bold text-white text-xs sm:text-sm truncate">{topPlayer.name}</span>
                 {topPlayer.rating && (
-                  <span className="text-gray-400 font-mono">({topPlayer.rating})</span>
+                  <span className="text-gray-400 font-mono text-[11px]">({topPlayer.rating})</span>
                 )}
               </div>
-              {topPlayerWon && (
-                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[11px] border border-emerald-500/30">
-                  Kazandı ({metadata.result})
-                </span>
-              )}
+              <div className="flex items-center gap-1.5">
+                {topPlayerWon && (
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[10px] sm:text-[11px] border border-emerald-500/30">
+                    Kazandı ({metadata.result})
+                  </span>
+                )}
+                {!openingInfo && (
+                  <button
+                    type="button"
+                    onClick={() => setIsBoardPinned((p) => !p)}
+                    title={isBoardPinned ? 'Tahtayı serbest bırak' : 'Tahtayı sabitle'}
+                    className="lg:hidden inline-flex items-center gap-1 text-[10px] text-gray-300 bg-chess-card px-2 py-0.5 rounded border border-chess-border shrink-0 font-medium cursor-pointer"
+                  >
+                    {isBoardPinned ? <Pin className="w-3 h-3 text-chess-accent" /> : <PinOff className="w-3 h-3" />}
+                    <span>{isBoardPinned ? 'Sabit' : 'Serbest'}</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Board and Eval Bar Area */}
-            <div className="w-full max-w-[500px] flex items-stretch gap-2.5 sm:gap-3">
+            <div className="w-full max-w-[min(78vw,34dvh)] sm:max-w-[min(74vw,38dvh)] lg:max-w-[min(480px,54dvh)] flex items-stretch gap-2 sm:gap-3">
               {/* Eval Bar */}
               <div className="self-stretch">
                 <EvalBar
@@ -769,25 +810,83 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             </div>
 
             {/* Bottom Player Info */}
-            <div className="w-full max-w-[500px] flex items-center justify-between text-xs px-1">
-              <div className="flex items-center gap-2">
+            <div className="w-full max-w-[360px] sm:max-w-[440px] lg:max-w-[500px] flex items-center justify-between text-xs px-1">
+              <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className={`w-3.5 h-3.5 rounded-full border shadow ${
+                  className={`w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border shadow shrink-0 ${
                     isWhiteBottom ? 'bg-white border-gray-300' : 'bg-black border-gray-600'
                   }`}
                 />
-                <span className="font-bold text-white text-sm">{bottomPlayer.name}</span>
+                <span className="font-bold text-white text-xs sm:text-sm truncate">{bottomPlayer.name}</span>
                 {bottomPlayer.rating && (
-                  <span className="text-gray-400 font-mono">({bottomPlayer.rating})</span>
+                  <span className="text-gray-400 font-mono text-[11px]">({bottomPlayer.rating})</span>
                 )}
               </div>
               {bottomPlayerWon && (
-                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[11px] border border-emerald-500/30">
+                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[10px] sm:text-[11px] border border-emerald-500/30">
                   Kazandı ({metadata.result})
                 </span>
               )}
             </div>
 
+            {/* Mobile Quick Playback Bar (always visible right under sticky board on mobile) */}
+            <div className="lg:hidden w-full max-w-[360px] sm:max-w-[440px] flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleFirst}
+                disabled={currentStep === 0}
+                className="p-2 rounded-lg bg-chess-surface border border-chess-border text-gray-300 disabled:opacity-40 cursor-pointer"
+                title="İlk hamle"
+              >
+                <ChevronsLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handlePrev}
+                disabled={currentStep === 0}
+                className="flex-1 py-2 rounded-lg bg-chess-surface border border-chess-border text-gray-200 disabled:opacity-40 cursor-pointer flex items-center justify-center"
+                title="Önceki hamle"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleTogglePlay}
+                className="p-2 px-3 rounded-lg bg-chess-accent text-chess-dark font-bold cursor-pointer flex items-center justify-center"
+                title={isPlaying ? 'Duraklat' : 'Oynat'}
+              >
+                {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                disabled={currentStep >= fens.length - 1}
+                className="flex-1 py-2 rounded-lg bg-chess-surface border border-chess-border text-gray-200 disabled:opacity-40 cursor-pointer flex items-center justify-center"
+                title="Sonraki hamle"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleLast}
+                disabled={currentStep >= fens.length - 1}
+                className="p-2 rounded-lg bg-chess-surface border border-chess-border text-gray-300 disabled:opacity-40 cursor-pointer"
+                title="Son hamle"
+              >
+                <ChevronsRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleFlipBoard}
+                className="p-2 rounded-lg bg-chess-surface border border-chess-border text-gray-300 cursor-pointer"
+                title="Tahtayı çevir"
+              >
+                <RotateCw className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Desktop-only Sandbox & Move Explanation inside sticky board column */}
+            <div className="hidden lg:flex lg:flex-col lg:items-center lg:gap-3 w-full">
             {/* Sandbox Mode Active Bar OR "Ne Olurdu?" Starter Button */}
             {isSandboxMode ? (
               <div className="w-full max-w-[500px] p-3.5 rounded-2xl bg-indigo-950/40 border-2 border-indigo-500/60 shadow-xl space-y-2.5">
@@ -928,27 +1027,49 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               </div>
             )}
 
-            {/* Multi-PV Top 3 Engine Lines Panel */}
-            <div className="w-full max-w-[500px]">
-              <MultiPvPanel
-                fen={isSandboxMode ? sandboxFen : currentFen}
-                isSandboxMode={isSandboxMode}
-                isAnalyzing={isAnalyzing}
-              />
-            </div>
-
-            {/* Evaluation Timeline Graph */}
-            <div className="w-full max-w-[500px]">
-              <EvalGraph
-                moves={analyzedMoves}
-                currentStep={currentStep}
-                onSelectStep={setCurrentStep}
-              />
+            {/* Multi-PV & EvalGraph moved to right column so left board stays compact and sticky */}
             </div>
           </div>
 
-          {/* Right Column: Controls, Move List & Summary Card */}
-          <div className="lg:col-span-5 space-y-5">
+          {/* Right / Bottom Pane: Independently scrollable Controls, Move Explanation, MultiPV, EvalGraph, Move List & Summary */}
+          <div
+            className={`lg:col-span-5 space-y-4 ${
+              isBoardPinned ? 'flex-1 min-h-0 lg:h-full overflow-y-auto pr-0.5 sm:pr-1 pb-4' : ''
+            }`}
+          >
+            {/* Mobile-only Move Explanation & Sandbox */}
+            {!isSandboxMode && activeMove && (
+              <div className={`lg:hidden w-full p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-md transition-all ${
+                activeMove.classification === 'brilliant'
+                  ? 'bg-cyan-950/40 border-cyan-400/50 shadow-cyan-500/10'
+                  : activeMove.classification === 'blunder'
+                  ? 'bg-red-950/20 border-red-500/40 shadow-red-500/5'
+                  : 'bg-chess-card border-chess-border'
+              }`}>
+                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                  {activeMove.classification && (
+                    <div className="shrink-0 mt-0.5 sm:mt-0">
+                      <ClassificationBadge
+                        classification={activeMove.classification}
+                        size="md"
+                      />
+                    </div>
+                  )}
+                  <div className="text-xs text-gray-200 leading-snug">
+                    <span className="font-bold text-white mr-1.5">{activeMove.san}:</span>
+                    <span className={activeMove.classification === 'brilliant' ? 'text-cyan-200 font-medium' : 'text-gray-300'}>
+                      {activeMove.comment || 'İyi hamle.'}
+                    </span>
+                  </div>
+                </div>
+                {activeMove.bestMoveSan && activeMove.bestMoveSan !== activeMove.san && (
+                  <div className="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 rounded-md font-mono self-end sm:self-center">
+                    En iyi: <strong className="font-bold">{activeMove.bestMoveSan}</strong>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Analysis Controls */}
             <AnalysisControls
               currentStep={currentStep}
@@ -968,6 +1089,20 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               onStopAnalysis={stopAnalysis}
               onChangeDepth={setDepth}
               onChangeProfile={setProfileId}
+            />
+
+            {/* Multi-PV Top 3 Engine Lines Panel */}
+            <MultiPvPanel
+              fen={isSandboxMode ? sandboxFen : currentFen}
+              isSandboxMode={isSandboxMode}
+              isAnalyzing={isAnalyzing}
+            />
+
+            {/* Evaluation Timeline Graph */}
+            <EvalGraph
+              moves={analyzedMoves}
+              currentStep={currentStep}
+              onSelectStep={setCurrentStep}
             />
 
             {/* Move History Table */}
@@ -1000,22 +1135,21 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               }}
               onSelectClassification={handleSelectClassification}
             />
+            {/* Developer Diagnostics Debug Table */}
+            {isDebugMode && (
+              <div className="w-full pt-2">
+                <DebugTable
+                  moves={analyzedMoves}
+                  currentStep={currentStep}
+                  onSelectStep={(step) => {
+                    if (isSandboxMode) handleExitSandbox();
+                    setCurrentStep(step);
+                  }}
+                />
+              </div>
+            )}
           </div>
         </div>
-
-        {/* Developer Diagnostics Debug Table */}
-        {isDebugMode && (
-          <div className="w-full pt-4">
-            <DebugTable
-              moves={analyzedMoves}
-              currentStep={currentStep}
-              onSelectStep={(step) => {
-                if (isSandboxMode) handleExitSandbox();
-                setCurrentStep(step);
-              }}
-            />
-          </div>
-        )}
       </main>
 
       {/* Share & Export Report Modal */}

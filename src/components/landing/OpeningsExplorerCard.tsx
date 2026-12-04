@@ -1,0 +1,379 @@
+import React, { useMemo, useState } from 'react';
+import { Chess } from 'chess.js';
+import { Chessboard } from 'react-chessboard';
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  RotateCw,
+  Cpu,
+  Sparkles,
+} from 'lucide-react';
+import {
+  FEATURED_OPENINGS,
+  type FeaturedOpening,
+  type OpeningVariant,
+} from '../../lib/openingExplorer';
+import type { GameMetadata } from '../../types/chess';
+
+interface OpeningsExplorerCardProps {
+  onSelectGame: (pgn: string, metadata: GameMetadata) => void;
+}
+
+interface ComputedStep {
+  fen: string;
+  san: string | null;
+  from: string | null;
+  to: string | null;
+  ply: number;
+}
+
+function buildOpeningSteps(moves: string[]): ComputedStep[] {
+  const chess = new Chess();
+  const steps: ComputedStep[] = [
+    {
+      fen: chess.fen(),
+      san: null,
+      from: null,
+      to: null,
+      ply: 0,
+    },
+  ];
+
+  moves.forEach((san, idx) => {
+    try {
+      const move = chess.move(san);
+      if (move) {
+        steps.push({
+          fen: chess.fen(),
+          san: move.san,
+          from: move.from,
+          to: move.to,
+          ply: idx + 1,
+        });
+      }
+    } catch {
+      // Ignore invalid SAN if any
+    }
+  });
+
+  return steps;
+}
+
+function buildOpeningPgn(
+  opening: FeaturedOpening,
+  variant: OpeningVariant,
+  moves: string[]
+): string {
+  const pairs: string[] = [];
+  for (let i = 0; i < moves.length; i += 2) {
+    const moveNumber = Math.floor(i / 2) + 1;
+    const whiteMove = moves[i];
+    const blackMove = moves[i + 1];
+    pairs.push(blackMove ? `${moveNumber}. ${whiteMove} ${blackMove}` : `${moveNumber}. ${whiteMove}`);
+  }
+
+  return [
+    `[Event "Açılış Çalışması: ${variant.name}"]`,
+    `[Site "ChessReview"]`,
+    `[White "Beyaz (${opening.turkishName})"]`,
+    `[Black "Siyah (${variant.turkishName})"]`,
+    `[ECO "${variant.eco}"]`,
+    `[Opening "${variant.name}"]`,
+    `[Result "*"]`,
+    '',
+    `${pairs.join(' ')} *`,
+  ].join('\n');
+}
+
+export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSelectGame }) => {
+  const [selectedId, setSelectedId] = useState<string>(FEATURED_OPENINGS[0].id);
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(
+    FEATURED_OPENINGS[0].variants[0].id
+  );
+  const [stepIndex, setStepIndex] = useState<number>(FEATURED_OPENINGS[0].variants[0].moves.length);
+  const [orientation, setOrientation] = useState<'white' | 'black'>(FEATURED_OPENINGS[0].side);
+
+  const selectedOpening = useMemo(
+    () => FEATURED_OPENINGS.find((op) => op.id === selectedId) ?? FEATURED_OPENINGS[0],
+    [selectedId]
+  );
+
+  const selectedVariant = useMemo(
+    () =>
+      selectedOpening.variants.find((v) => v.id === selectedVariantId) ??
+      selectedOpening.variants[0],
+    [selectedOpening, selectedVariantId]
+  );
+
+  const steps = useMemo(
+    () => buildOpeningSteps(selectedVariant.moves),
+    [selectedVariant.moves]
+  );
+
+  const safeStepIndex = Math.min(stepIndex, steps.length - 1);
+  const currentStep = steps[safeStepIndex];
+
+  const handleSelectOpening = (opening: FeaturedOpening) => {
+    const firstVariant = opening.variants[0];
+    setSelectedId(opening.id);
+    setSelectedVariantId(firstVariant.id);
+    setStepIndex(firstVariant.moves.length);
+    setOrientation(opening.side);
+  };
+
+  const handleSelectVariant = (variant: OpeningVariant) => {
+    setSelectedVariantId(variant.id);
+    setStepIndex(variant.moves.length);
+  };
+
+  const handleAnalyzeOpening = () => {
+    const movesToAnalyze =
+      safeStepIndex > 0 ? selectedVariant.moves.slice(0, safeStepIndex) : selectedVariant.moves;
+    const pgn = buildOpeningPgn(selectedOpening, selectedVariant, movesToAnalyze);
+    const metadata: GameMetadata = {
+      white: { name: 'Beyaz (Açılış Çalışması)' },
+      black: { name: 'Siyah (Açılış Çalışması)' },
+      event: `Açılış Çalışması: ${selectedOpening.turkishName} — ${selectedVariant.turkishName}`,
+      eco: selectedVariant.eco,
+      opening: selectedVariant.name,
+      result: '*',
+      pgn,
+    };
+    onSelectGame(pgn, metadata);
+  };
+
+  const squareStyles: Record<string, React.CSSProperties> = {};
+  if (currentStep.from && currentStep.to) {
+    squareStyles[currentStep.from] = { backgroundColor: 'rgba(16, 185, 129, 0.28)' };
+    squareStyles[currentStep.to] = { backgroundColor: 'rgba(16, 185, 129, 0.48)' };
+  }
+
+  return (
+    <div className="bg-chess-card border border-chess-border rounded-2xl p-5 sm:p-7 shadow-xl shadow-black/40">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-chess-border/60">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <BookOpen className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold text-gray-100 flex items-center gap-2">
+              Popüler Açılışlar &amp; Kitap Hamleleri
+            </h2>
+            <p className="text-xs text-gray-400">
+              Bilinen açılışların kitap hamlelerini tahta üzerinde adım adım incele ve Stockfish analiziyle çalış
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Opening Selector Chips */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
+        {FEATURED_OPENINGS.map((opening) => {
+          const isSelected = opening.id === selectedOpening.id;
+          return (
+            <button
+              key={opening.id}
+              type="button"
+              onClick={() => handleSelectOpening(opening)}
+              className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
+                isSelected
+                  ? 'bg-emerald-500/15 border-emerald-400/60 text-white shadow-md shadow-emerald-500/10'
+                  : 'bg-chess-surface/80 hover:bg-chess-cardHover border-chess-border text-gray-300 hover:text-white'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1 mb-1">
+                <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-chess-dark/80 border border-chess-border text-emerald-400">
+                  {opening.eco}
+                </span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
+                    opening.side === 'white'
+                      ? 'bg-white/15 text-gray-100'
+                      : 'bg-black/40 text-gray-300 border border-gray-700'
+                  }`}
+                >
+                  {opening.side === 'white' ? 'Beyaz' : 'Siyah'}
+                </span>
+              </div>
+              <div className="text-xs font-bold leading-snug line-clamp-2">
+                {opening.turkishName}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Variant Selector */}
+      <div className="mb-5 p-3 rounded-xl bg-chess-surface/60 border border-chess-border/70">
+        <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
+          Varyant Seç ({selectedOpening.variants.length} varyant)
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {selectedOpening.variants.map((variant) => {
+            const isActive = variant.id === selectedVariant.id;
+            return (
+              <button
+                key={variant.id}
+                type="button"
+                onClick={() => handleSelectVariant(variant)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                  isActive
+                    ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold shadow-sm'
+                    : 'bg-chess-card hover:bg-chess-cardHover border-chess-border text-gray-300 hover:text-white'
+                }`}
+              >
+                <span
+                  className={`text-[10px] font-mono ${
+                    isActive ? 'text-slate-900' : 'text-emerald-400'
+                  }`}
+                >
+                  {variant.eco}
+                </span>
+                <span>{variant.turkishName}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Interactive Board + Controls */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+        {/* Chessboard */}
+        <div className="md:col-span-6 space-y-3">
+          <div className="relative w-full aspect-square max-w-[360px] mx-auto rounded-2xl overflow-hidden border-2 border-chess-border shadow-2xl">
+            <Chessboard
+              options={{
+                position: currentStep.fen,
+                boardOrientation: orientation,
+                allowDragging: false,
+                squareStyles,
+                darkSquareStyle: { backgroundColor: '#769656' },
+                lightSquareStyle: { backgroundColor: '#eeeed2' },
+                animationDurationInMs: 180,
+              }}
+            />
+          </div>
+
+          {/* Step Navigation Controls */}
+          <div className="flex items-center justify-center gap-1.5 max-w-[360px] mx-auto">
+            <button
+              type="button"
+              onClick={() => setStepIndex(0)}
+              disabled={safeStepIndex === 0}
+              title="Başlangıca dön"
+              className="p-2.5 rounded-xl bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-gray-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >
+              <ChevronsLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
+              disabled={safeStepIndex === 0}
+              title="Önceki hamle"
+              className="flex-1 py-2.5 px-3 rounded-xl bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center gap-1 text-xs font-semibold"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Geri</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setStepIndex((prev) => Math.min(steps.length - 1, prev + 1))}
+              disabled={safeStepIndex >= steps.length - 1}
+              title="Sonraki hamle"
+              className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center gap-1 text-xs font-bold"
+            >
+              <span>İleri</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setStepIndex(steps.length - 1)}
+              disabled={safeStepIndex >= steps.length - 1}
+              title="Sona git"
+              className="p-2.5 rounded-xl bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-gray-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >
+              <ChevronsRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setOrientation((prev) => (prev === 'white' ? 'black' : 'white'))}
+              title="Tahtayı çevir"
+              className="p-2.5 rounded-xl bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-gray-300 cursor-pointer transition-colors"
+            >
+              <RotateCw className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Opening Info, Move Sequence & Analyze CTA */}
+        <div className="md:col-span-6 flex flex-col justify-between space-y-4">
+          <div className="p-4 rounded-xl bg-chess-surface/70 border border-chess-border/80 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+                <img src="/book.png" alt="Kitap Hamlesi" className="w-4 h-4 object-contain" />
+                <span>ECO {selectedVariant.eco} • Kitap Dizisi</span>
+              </span>
+              <span className="text-xs font-mono text-gray-400">
+                {safeStepIndex} / {steps.length - 1} hamle
+              </span>
+            </div>
+
+            <h3 className="text-base font-bold text-white">
+              {selectedOpening.turkishName} — {selectedVariant.turkishName}
+            </h3>
+            <p className="text-xs text-gray-300 leading-relaxed">{selectedVariant.description}</p>
+          </div>
+
+          {/* Clickable Book Moves */}
+          <div className="p-4 rounded-xl bg-chess-surface/50 border border-chess-border/70">
+            <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Kitap Hamleleri (Tıklayarak İlerle)</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {selectedVariant.moves.map((san, idx) => {
+                const ply = idx + 1;
+                const moveNumber = Math.floor(idx / 2) + 1;
+                const isWhite = idx % 2 === 0;
+                const isActive = ply === safeStepIndex;
+                const isPlayed = ply <= safeStepIndex;
+
+                return (
+                  <button
+                    key={`${san}-${idx}`}
+                    type="button"
+                    onClick={() => setStepIndex(ply)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-mono transition-all cursor-pointer border ${
+                      isActive
+                        ? 'bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm'
+                        : isPlayed
+                        ? 'bg-chess-card border-emerald-500/30 text-emerald-200 hover:border-emerald-400/60'
+                        : 'bg-chess-dark/60 border-chess-border/60 text-gray-400 hover:text-gray-200'
+                    }`}
+                  >
+                    {isWhite ? `${moveNumber}. ` : ''}
+                    {san}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Analyze with Stockfish CTA */}
+          <button
+            type="button"
+            onClick={handleAnalyzeOpening}
+            className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+          >
+            <Cpu className="w-4 h-4" />
+            <span>Bu Açılışı Analiz ile Çalış (Stockfish)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

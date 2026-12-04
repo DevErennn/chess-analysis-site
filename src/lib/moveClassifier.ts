@@ -34,7 +34,7 @@ export const CLASSIFICATION_THRESHOLDS = {
   BRILLIANT_MIN_MATERIAL_SACRIFICE: 2, // Must sacrifice at least 2 pawn units
 
   // Book move tolerance
-  BOOK_MAX_LOSS: 5.0,        // Book moves with <= 5% loss are classified as book
+  BOOK_MAX_LOSS: 12.0,       // Book moves (including gambits like Danish/King's Gambit) with <= 12% loss are classified as book
 
   // Great move conditions  
   GREAT_TURN_AROUND_BEFORE: 45.0,    // winBefore < 45% (was losing/equal)
@@ -380,12 +380,44 @@ export function classifyMove(
   const winAfter = evaluationToWinProbability(evalAfter, color);
 
   // ---------------------------------------------------------------
+  // 0. Forced Move Detection (only 1 legal move in position)
+  // ---------------------------------------------------------------
+  let isForcedMove = false;
+  try {
+    const chessBefore = new Chess(fenBefore);
+    if (chessBefore.moves().length === 1) {
+      isForcedMove = true;
+    }
+  } catch {
+    // Ignore invalid FEN in unit tests with mock FENs
+  }
+
+  if (isForcedMove) {
+    return {
+      classification: 'best',
+      winChanceBefore: winBefore,
+      winChanceAfter: winAfter,
+      winChanceLoss: 0,
+      cpl: 0,
+      accuracy: 100,
+      isBook: false,
+      comment: 'Zorunlu hamle (oynanabilecek tek yasal hamle).',
+    };
+  }
+
+  // ---------------------------------------------------------------
   // isBestMove detection: robust multi-strategy matching
   // ---------------------------------------------------------------
   const playedUci = `${from}${to}`.toLowerCase();
-  const engineBestUci = (evalBefore.bestMoveUci || '').toLowerCase();
+  const engineBestUci = (
+    evalBefore.bestMoveUci ||
+    evalBefore.lines?.[0]?.bestMoveUci ||
+    ''
+  ).toLowerCase();
   const normMoveSan = cleanSan(moveSan);
-  const normBestSan = cleanSan(evalBefore.bestMoveSan);
+  const normBestSan = cleanSan(
+    evalBefore.bestMoveSan || evalBefore.lines?.[0]?.bestMoveSan
+  );
 
   // Strategy 1: UCI from/to square match (4 chars)
   const uciMatch = engineBestUci.length >= 4 && playedUci === engineBestUci.slice(0, 4);
