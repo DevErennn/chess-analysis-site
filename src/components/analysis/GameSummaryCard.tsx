@@ -85,9 +85,9 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
         <div className="grid grid-cols-2 gap-3">
           {/* White Accuracy */}
           <div className="bg-chess-surface border border-chess-border rounded-xl p-3 flex flex-col items-center justify-center relative overflow-hidden">
-            <div className="absolute top-2 left-2 flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-white border border-gray-400" />
-              <span className="text-xs font-semibold text-gray-200 truncate max-w-[100px]">
+            <div className="absolute top-2 left-2 right-2 flex items-center gap-1.5 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-white border border-gray-400 shrink-0" />
+              <span className="text-xs font-semibold text-gray-200 truncate">
                 {metadata.white.name}
               </span>
             </div>
@@ -107,9 +107,9 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
 
           {/* Black Accuracy */}
           <div className="bg-chess-surface border border-chess-border rounded-xl p-3 flex flex-col items-center justify-center relative overflow-hidden">
-            <div className="absolute top-2 left-2 flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-black border border-gray-600" />
-              <span className="text-xs font-semibold text-gray-200 truncate max-w-[100px]">
+            <div className="absolute top-2 left-2 right-2 flex items-center gap-1.5 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-black border border-gray-600 shrink-0" />
+              <span className="text-xs font-semibold text-gray-200 truncate">
                 {metadata.black.name}
               </span>
             </div>

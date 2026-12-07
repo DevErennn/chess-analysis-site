@@ -200,11 +200,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         {/* Tab Selection */}
         <section className="max-w-3xl mx-auto">
-          <div className="flex p-1.5 rounded-2xl bg-chess-surface border border-chess-border mb-6 shadow-inner gap-1">
+          <div className="flex flex-wrap sm:flex-nowrap p-1.5 rounded-2xl bg-chess-surface border border-chess-border mb-6 shadow-inner gap-1">
             <button
               type="button"
               onClick={() => handleTabChange('pgn')}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+              className={`flex-1 min-w-[30%] sm:min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap ${
                 activeTab === 'pgn'
                   ? 'bg-chess-card text-white shadow-md border border-chess-border text-chess-accent'
                   : 'text-gray-400 hover:text-gray-200 hover:bg-chess-card/40'

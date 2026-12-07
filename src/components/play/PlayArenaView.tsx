@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useId } from 'react';
 import { Chess, type Square } from 'chess.js';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import {
@@ -16,6 +16,8 @@ import {
   Sparkles,
   Trophy,
   SlidersHorizontal,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   BOT_PRESETS,
@@ -87,6 +89,8 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
   // Solo study live engine state
   const [studyLines, setStudyLines] = useState<MultiPvCandidate[]>([]);
   const [isStudyEvaluating, setIsStudyEvaluating] = useState<boolean>(false);
+  const [showSuggestionArrows, setShowSuggestionArrows] = useState<boolean>(true);
+  const boardId = `play-board-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const isTimedMode = mode !== 'solo_study' && activeTimeControl.initialSeconds > 0;
   const currentTurn = chessRef.current.turn(); // 'w' | 'b'
@@ -462,9 +466,14 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
     }
   }
 
-  // Best move arrow in Solo Study mode
+  // Best move arrow in Solo Study mode (respects user toggle)
   const studyArrows: Arrow[] = [];
-  if (mode === 'solo_study' && studyLines[0]?.bestMoveUci && studyLines[0].bestMoveUci.length >= 4) {
+  if (
+    mode === 'solo_study' &&
+    showSuggestionArrows &&
+    studyLines[0]?.bestMoveUci &&
+    studyLines[0].bestMoveUci.length >= 4
+  ) {
     const uci = studyLines[0].bestMoveUci;
     studyArrows.push({
       startSquare: uci.slice(0, 2),
@@ -516,14 +525,14 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
     <div className="min-h-screen bg-chess-dark text-gray-100 flex flex-col">
       {/* Top Navigation */}
       <header className="border-b border-chess-border/70 bg-chess-dark/90 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 hover:text-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 hover:text-white transition-colors cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Ana Sayfa</span>
+            <span className="hidden sm:inline">Ana Sayfa</span>
           </button>
 
           {/* Mode Switcher */}
@@ -623,6 +632,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
           <div className="relative w-full aspect-square max-w-[min(88vw,46dvh)] sm:max-w-[460px] lg:max-w-[min(500px,58dvh)] mx-auto rounded-2xl overflow-hidden border-2 border-chess-border shadow-2xl">
             <Chessboard
               options={{
+                id: boardId,
                 position: fen,
                 boardOrientation: orientation,
                 allowDragging:
@@ -932,14 +942,38 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
           {/* SOLO STUDY LIVE ENGINE GUIDANCE */}
           {mode === 'solo_study' && (
             <div className="p-5 rounded-2xl bg-chess-card border border-emerald-500/40 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-white flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-emerald-400" />
                   <span>Canlı Motor Rehberi (Çalışma Modu)</span>
                 </h2>
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold">
-                  {isStudyEvaluating ? '...' : formatEvalScore(studyLines[0])}
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowSuggestionArrows((prev) => !prev)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                      showSuggestionArrows
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                        : 'bg-chess-surface border-chess-border text-gray-400 hover:text-gray-200'
+                    }`}
+                    title={showSuggestionArrows ? 'Tahtadaki öneri okunu gizle' : 'Tahtadaki öneri okunu göster'}
+                  >
+                    {showSuggestionArrows ? (
+                      <>
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Öneri Oku: Açık</span>
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="w-3.5 h-3.5" />
+                        <span>Öneri Oku: Kapalı</span>
+                      </>
+                    )}
+                  </button>
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold">
+                    {isStudyEvaluating ? '...' : formatEvalScore(studyLines[0])}
+                  </span>
+                </div>
               </div>
 
               <p className="text-xs text-gray-400 leading-relaxed">

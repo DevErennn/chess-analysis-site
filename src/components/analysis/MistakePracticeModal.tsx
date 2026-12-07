@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useId } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
 import type { Arrow } from 'react-chessboard';
@@ -46,6 +46,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
   const [status, setStatus] = useState<'idle' | 'success' | 'failed'>('idle');
   const [showSolution, setShowSolution] = useState(false);
   const [solvedCount, setSolvedCount] = useState<Record<number, boolean>>({});
+  const boardId = `mistake-board-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const currentMistake = mistakeMoves[currentIndex];
   const boardFen = playedFen ?? currentMistake?.fenBefore ?? '';
@@ -248,6 +249,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
           <div className="max-w-[420px] mx-auto aspect-square rounded-2xl overflow-hidden border-2 border-chess-border shadow-xl relative">
             <Chessboard
               options={{
+                id: boardId,
                 position: boardFen,
                 boardOrientation: orientation,
                 allowDragging: status !== 'success',
