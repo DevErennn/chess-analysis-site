@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useId } from 'react';
 import { Chessboard } from 'react-chessboard';
 import type { Arrow } from 'react-chessboard';
 import type { MoveAnalysis } from '../../types/chess';
@@ -60,6 +60,7 @@ export const BoardWithArrows: React.FC<BoardWithArrowsProps> = ({
 }) => {
   const boardRef = useRef<HTMLDivElement>(null);
   const [boardSize, setBoardSize] = useState(0);
+  const boardId = `analysis-board-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   // Track rendered board size for icon positioning
   useEffect(() => {
@@ -173,6 +174,7 @@ export const BoardWithArrows: React.FC<BoardWithArrowsProps> = ({
       <div ref={boardRef} className="w-full h-full">
         <Chessboard
           options={{
+            id: boardId,
             position: fen,
             boardOrientation: orientation,
             allowDragging: isSandboxMode,

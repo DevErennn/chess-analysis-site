@@ -102,7 +102,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const [sandboxActiveMove, setSandboxActiveMove] = useState<MoveAnalysis | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
-  const playTimerRef = useRef<number | null>(null);
   const sandboxRequestIdRef = useRef<number>(0);
 
   // 1. Parse base moves and FEN sequence from PGN
@@ -491,31 +490,29 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const handlePrev = () => { if (isSandboxMode) handleExitSandbox(); setCurrentStep((p) => Math.max(0, p - 1)); };
   const handleNext = () => { if (isSandboxMode) handleExitSandbox(); setCurrentStep((p) => Math.min(fens.length - 1, p + 1)); };
   const handleLast = () => { if (isSandboxMode) handleExitSandbox(); setCurrentStep(fens.length - 1); };
-  const handleTogglePlay = () => { if (isSandboxMode) handleExitSandbox(); setIsPlaying((p) => !p); };
+  const handleTogglePlay = () => {
+    if (isSandboxMode) handleExitSandbox();
+    if (!isPlaying && currentStep >= fens.length - 1) {
+      setCurrentStep(0);
+    }
+    setIsPlaying((p) => !p);
+  };
   const handleFlipBoard = () => setOrientation((p) => (p === 'white' ? 'black' : 'white'));
 
-  // Auto-play timer
+  // Auto-play timer (avoids nested setState inside updater and resets cleanly at end)
   useEffect(() => {
-    if (isPlaying && !isSandboxMode) {
-      playTimerRef.current = window.setInterval(() => {
-        setCurrentStep((prev) => {
-          if (prev >= fens.length - 1) {
-            setIsPlaying(false);
-            return prev;
-          }
-          return prev + 1;
-        });
-      }, 1000);
-    } else if (playTimerRef.current) {
-      clearInterval(playTimerRef.current);
+    if (!isPlaying || isSandboxMode) return;
+    if (currentStep >= fens.length - 1) {
+      setIsPlaying(false);
+      return;
     }
 
-    return () => {
-      if (playTimerRef.current) {
-        clearInterval(playTimerRef.current);
-      }
-    };
-  }, [isPlaying, fens.length, isSandboxMode]);
+    const timer = window.setTimeout(() => {
+      setCurrentStep((prev) => Math.min(fens.length - 1, prev + 1));
+    }, 900);
+
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, currentStep, fens.length, isSandboxMode]);
 
   // Trigger analysis automatically on first load
   useEffect(() => {
@@ -590,20 +587,20 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   return (
     <div
       className={`bg-chess-dark text-gray-100 flex flex-col select-none ${
-        isBoardPinned ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
+        isBoardPinned ? 'h-screen supports-[height:100dvh]:h-[100dvh] overflow-hidden' : 'min-h-screen'
       }`}
     >
       {/* Top Navbar */}
       <header className="shrink-0 border-b border-chess-border/70 bg-chess-surface/90 backdrop-blur-md z-30">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 h-14 flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-xs font-semibold text-gray-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-xs font-semibold text-gray-200 transition-colors cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4 text-chess-accent" />
-              <span>Geri Dön</span>
+              <span className="hidden xs:inline sm:inline">Geri Dön</span>
             </button>
 
             <div className="h-4 w-px bg-chess-border hidden sm:block" />
@@ -622,7 +619,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Accuracy quick pill */}
             <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-lg bg-chess-surface border border-chess-border text-xs font-mono">
               <span className="text-gray-400">Doğruluk:</span>
@@ -671,30 +668,30 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             <button
               type="button"
               onClick={() => setIsMoveShareModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-500/20 via-orange-500/20 to-amber-500/20 hover:from-red-500/30 hover:to-amber-500/30 border border-red-500/40 hover:border-red-500/60 text-xs font-black text-amber-300 transition-all cursor-pointer shadow-sm shadow-red-500/10"
+              className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-500/20 via-orange-500/20 to-amber-500/20 hover:from-red-500/30 hover:to-amber-500/30 border border-red-500/40 hover:border-red-500/60 text-xs font-black text-amber-300 transition-all cursor-pointer shadow-sm shadow-red-500/10"
               title="Hey yaptığım hamleye bak! (Instagram ve WhatsApp kartı)"
             >
               <Flame className="w-3.5 h-3.5 text-red-400 animate-pulse" />
               <span className="hidden md:inline">Hey yaptığım hamleye bak! 🔥</span>
-              <span className="md:hidden font-bold">🔥 Paylaş</span>
+              <span className="hidden sm:inline md:hidden font-bold">Paylaş</span>
             </button>
 
             {/* Share / Export Modal Button */}
             <button
               type="button"
               onClick={() => setIsShareModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-chess-accent/15 hover:bg-chess-accent/25 border border-chess-accent/40 text-xs font-bold text-chess-accent transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg bg-chess-accent/15 hover:bg-chess-accent/25 border border-chess-accent/40 text-xs font-bold text-chess-accent transition-colors cursor-pointer"
               title="Analiz Raporunu Paylaş ve İndir"
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Paylaş & İndir</span>
+              <span className="hidden sm:inline">Paylaş &amp; İndir</span>
             </button>
 
             {/* Copy PGN Button */}
             <button
               type="button"
               onClick={handleCopyPgn}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border text-xs text-gray-300 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border text-xs text-gray-300 transition-colors cursor-pointer"
               title="Orijinal PGN'i Kopyala"
             >
               {copied ? (

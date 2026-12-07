@@ -8,6 +8,7 @@ import { FeedbackModal } from './components/common/FeedbackModal';
 import { WelcomeModal } from './components/common/WelcomeModal';
 import { SplashScreen } from './components/common/SplashScreen';
 import { AdminFeedbacksModal } from './components/common/AdminFeedbacksModal';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 function App() {
   const [currentPgn, setCurrentPgn] = useState<string | null>(null);
@@ -108,20 +109,25 @@ function App() {
       </div>
 
       {viewMode === 'play' && (
-        <PlayArenaView
-          initialMode={playInitialMode}
-          onBack={handleBackToLanding}
-          onAnalyzeGame={handleSelectGame}
-        />
+        <ErrorBoundary onBack={handleBackToLanding} fallbackTitle="Oyun ekranı yüklenemedi">
+          <PlayArenaView
+            initialMode={playInitialMode}
+            onBack={handleBackToLanding}
+            onAnalyzeGame={handleSelectGame}
+          />
+        </ErrorBoundary>
       )}
 
       {viewMode === 'analysis' && currentPgn && gameMetadata && (
-        <AnalysisView
-          pgn={currentPgn}
-          metadata={gameMetadata}
-          onBack={handleBackToLanding}
-          onOpenFeedback={() => setIsFeedbackOpen(true)}
-        />
+        <ErrorBoundary key={currentPgn} onBack={handleBackToLanding} fallbackTitle="Analiz ekranı yüklenemedi">
+          <AnalysisView
+            key={currentPgn}
+            pgn={currentPgn}
+            metadata={gameMetadata}
+            onBack={handleBackToLanding}
+            onOpenFeedback={() => setIsFeedbackOpen(true)}
+          />
+        </ErrorBoundary>
       )}
 
       {/* Hoş Geldiniz & Bilgilendirme Modalı */}

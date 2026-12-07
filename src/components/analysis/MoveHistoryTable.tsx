@@ -14,14 +14,23 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
   onSelectStep,
 }) => {
   const activeRowRef = useRef<HTMLDivElement | null>(null);
+  const listContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Auto-scroll to active move
+  // Auto-scroll ONLY inside the move list container (never hijack page/ancestor scroll)
   useEffect(() => {
-    if (activeRowRef.current) {
-      activeRowRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-      });
+    const container = listContainerRef.current;
+    const row = activeRowRef.current;
+    if (!container || !row) return;
+
+    const rowTop = row.offsetTop - container.offsetTop;
+    const rowBottom = rowTop + row.offsetHeight;
+    const viewTop = container.scrollTop;
+    const viewBottom = viewTop + container.clientHeight;
+
+    if (rowTop < viewTop) {
+      container.scrollTo({ top: rowTop, behavior: 'smooth' });
+    } else if (rowBottom > viewBottom) {
+      container.scrollTo({ top: rowBottom - container.clientHeight, behavior: 'smooth' });
     }
   }, [currentStep]);
 
@@ -56,7 +65,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
       </div>
 
       {/* Move list */}
-      <div className="flex-1 overflow-y-auto divide-y divide-chess-border/30 p-1 text-xs">
+      <div ref={listContainerRef} className="flex-1 overflow-y-auto divide-y divide-chess-border/30 p-1 text-xs relative">
         {movePairs.map((pair) => {
           const isWhiteActive = currentStep === pair.whiteStep;
           const isBlackActive = currentStep === pair.blackStep;

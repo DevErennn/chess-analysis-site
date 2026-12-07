@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Chess } from 'chess.js';
+import React, { useMemo, useState, useId } from 'react';
+import { Chess, type Square } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
 import {
   BookOpen,
@@ -8,6 +8,8 @@ import {
   ChevronsLeft,
   ChevronsRight,
   RotateCw,
+  RotateCcw,
+  Undo2,
   Cpu,
   Sparkles,
 } from 'lucide-react';
@@ -28,6 +30,10 @@ interface ComputedStep {
   from: string | null;
   to: string | null;
   ply: number;
+}
+
+function sanitizePgnTag(val: string): string {
+  return val.replace(/"/g, "'");
 }
 
 function buildOpeningSteps(moves: string[]): ComputedStep[] {
@@ -76,12 +82,12 @@ function buildOpeningPgn(
   }
 
   return [
-    `[Event "Açılış Çalışması: ${variant.name}"]`,
+    `[Event "Açılış Çalışması: ${sanitizePgnTag(variant.name)}"]`,
     `[Site "ChessReview"]`,
-    `[White "Beyaz (${opening.turkishName})"]`,
-    `[Black "Siyah (${variant.turkishName})"]`,
+    `[White "Beyaz (${sanitizePgnTag(opening.turkishName)})"]`,
+    `[Black "Siyah (${sanitizePgnTag(variant.turkishName)})"]`,
     `[ECO "${variant.eco}"]`,
-    `[Opening "${variant.name}"]`,
+    `[Opening "${sanitizePgnTag(variant.name)}"]`,
     `[Result "*"]`,
     '',
     `${pairs.join(' ')} *`,
@@ -95,6 +101,9 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
   );
   const [stepIndex, setStepIndex] = useState<number>(FEATURED_OPENINGS[0].variants[0].moves.length);
   const [orientation, setOrientation] = useState<'white' | 'black'>(FEATURED_OPENINGS[0].side);
+  const [customMoves, setCustomMoves] = useState<string[] | null>(null);
+  const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
+  const boardId = `openings-board-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const selectedOpening = useMemo(
     () => FEATURED_OPENINGS.find((op) => op.id === selectedId) ?? FEATURED_OPENINGS[0],
@@ -108,10 +117,8 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
     [selectedOpening, selectedVariantId]
   );
 
-  const steps = useMemo(
-    () => buildOpeningSteps(selectedVariant.moves),
-    [selectedVariant.moves]
-  );
+  const activeMoves = customMoves ?? selectedVariant.moves;
+  const steps = useMemo(() => buildOpeningSteps(activeMoves), [activeMoves]);
 
   const safeStepIndex = Math.min(stepIndex, steps.length - 1);
   const currentStep = steps[safeStepIndex];
@@ -120,22 +127,103 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
     const firstVariant = opening.variants[0];
     setSelectedId(opening.id);
     setSelectedVariantId(firstVariant.id);
+    setCustomMoves(null);
+    setSelectedSquare(null);
     setStepIndex(firstVariant.moves.length);
     setOrientation(opening.side);
   };
 
   const handleSelectVariant = (variant: OpeningVariant) => {
     setSelectedVariantId(variant.id);
+    setCustomMoves(null);
+    setSelectedSquare(null);
     setStepIndex(variant.moves.length);
+  };
+
+  const handleResetToBook = () => {
+    setCustomMoves(null);
+    setSelectedSquare(null);
+    setStepIndex(selectedVariant.moves.length);
+  };
+
+  const handleUndoCustomMove = () => {
+    if (!customMoves || customMoves.length === 0) return;
+    const next = customMoves.slice(0, -1);
+    setSelectedSquare(null);
+    if (next.length <= selectedVariant.moves.length && next.every((m, idx) => m === selectedVariant.moves[idx])) {
+      setCustomMoves(null);
+      setStepIndex(next.length);
+    } else {
+      setCustomMoves(next);
+      setStepIndex(next.length);
+    }
+  };
+
+  // Allow user to play any legal move directly on the board at the current position
+  const tryPlayMoveOnBoard = (sourceSquare: string, targetSquare: string): boolean => {
+    try {
+      const chess = new Chess(currentStep.fen);
+      const move = chess.move({
+        from: sourceSquare,
+        to: targetSquare,
+        promotion: 'q',
+      });
+      if (!move) return false;
+
+      setSelectedSquare(null);
+
+      // If still on book and played the exact next book move, stay on the book line
+      if (!customMoves && selectedVariant.moves[safeStepIndex] === move.san) {
+        setStepIndex(safeStepIndex + 1);
+        return true;
+      }
+
+      const prefix = activeMoves.slice(0, safeStepIndex);
+      const nextMoves = [...prefix, move.san];
+      setCustomMoves(nextMoves);
+      setStepIndex(nextMoves.length);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleSquareClick = ({ square }: { piece: unknown; square: string }) => {
+    const sq = square as Square;
+    if (selectedSquare) {
+      if (selectedSquare === sq) {
+        setSelectedSquare(null);
+        return;
+      }
+      if (tryPlayMoveOnBoard(selectedSquare, sq)) {
+        return;
+      }
+    }
+
+    try {
+      const chess = new Chess(currentStep.fen);
+      const piece = chess.get(sq);
+      if (piece && piece.color === chess.turn()) {
+        setSelectedSquare(sq);
+      } else {
+        setSelectedSquare(null);
+      }
+    } catch {
+      setSelectedSquare(null);
+    }
   };
 
   const handleAnalyzeOpening = () => {
     const movesToAnalyze =
-      safeStepIndex > 0 ? selectedVariant.moves.slice(0, safeStepIndex) : selectedVariant.moves;
+      customMoves && customMoves.length > 0
+        ? customMoves.slice(0, safeStepIndex > 0 ? safeStepIndex : customMoves.length)
+        : safeStepIndex > 0
+        ? selectedVariant.moves.slice(0, safeStepIndex)
+        : selectedVariant.moves;
     const pgn = buildOpeningPgn(selectedOpening, selectedVariant, movesToAnalyze);
     const metadata: GameMetadata = {
-      white: { name: 'Beyaz (Açılış Çalışması)' },
-      black: { name: 'Siyah (Açılış Çalışması)' },
+      white: { name: 'Beyaz (Açılış)' },
+      black: { name: 'Siyah (Açılış)' },
       event: `Açılış Çalışması: ${selectedOpening.turkishName} — ${selectedVariant.turkishName}`,
       eco: selectedVariant.eco,
       opening: selectedVariant.name,
@@ -147,12 +235,33 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
 
   const squareStyles: Record<string, React.CSSProperties> = {};
   if (currentStep.from && currentStep.to) {
-    squareStyles[currentStep.from] = { backgroundColor: 'rgba(16, 185, 129, 0.28)' };
-    squareStyles[currentStep.to] = { backgroundColor: 'rgba(16, 185, 129, 0.48)' };
+    squareStyles[currentStep.from] = {
+      backgroundColor: customMoves ? 'rgba(99, 102, 241, 0.30)' : 'rgba(16, 185, 129, 0.28)',
+    };
+    squareStyles[currentStep.to] = {
+      backgroundColor: customMoves ? 'rgba(99, 102, 241, 0.48)' : 'rgba(16, 185, 129, 0.48)',
+    };
+  }
+
+  if (selectedSquare) {
+    squareStyles[selectedSquare] = { backgroundColor: 'rgba(56, 189, 248, 0.45)' };
+    try {
+      const chess = new Chess(currentStep.fen);
+      const legalMoves = chess.moves({ square: selectedSquare, verbose: true });
+      for (const m of legalMoves) {
+        squareStyles[m.to] = {
+          background: m.captured
+            ? 'radial-gradient(circle, transparent 58%, rgba(16, 185, 129, 0.65) 60%)'
+            : 'radial-gradient(circle, rgba(16, 185, 129, 0.65) 22%, transparent 25%)',
+        };
+      }
+    } catch {
+      // ignore
+    }
   }
 
   return (
-    <div className="bg-chess-card border border-chess-border rounded-2xl p-5 sm:p-7 shadow-xl shadow-black/40">
+    <div className="bg-chess-card border border-chess-border rounded-2xl p-4 sm:p-7 shadow-xl shadow-black/40">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-chess-border/60">
         <div className="flex items-center gap-3">
@@ -160,18 +269,18 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
             <BookOpen className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-gray-100 flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-semibold text-gray-100">
               Popüler Açılışlar &amp; Kitap Hamleleri
             </h2>
             <p className="text-xs text-gray-400">
-              Bilinen açılışların kitap hamlelerini tahta üzerinde adım adım incele ve Stockfish analiziyle çalış
+              Kitap hamlelerini adım adım incele veya tahtada taşları sürükleyerek kendi varyantını dene
             </p>
           </div>
         </div>
       </div>
 
       {/* Opening Selector Chips */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
         {FEATURED_OPENINGS.map((opening) => {
           const isSelected = opening.id === selectedOpening.id;
           return (
@@ -247,9 +356,13 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
           <div className="relative w-full aspect-square max-w-[360px] mx-auto rounded-2xl overflow-hidden border-2 border-chess-border shadow-2xl">
             <Chessboard
               options={{
+                id: boardId,
                 position: currentStep.fen,
                 boardOrientation: orientation,
-                allowDragging: false,
+                allowDragging: true,
+                onPieceDrop: ({ sourceSquare, targetSquare }) =>
+                  targetSquare ? tryPlayMoveOnBoard(sourceSquare, targetSquare) : false,
+                onSquareClick: handleSquareClick,
                 squareStyles,
                 darkSquareStyle: { backgroundColor: '#769656' },
                 lightSquareStyle: { backgroundColor: '#eeeed2' },
@@ -262,7 +375,10 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
           <div className="flex items-center justify-center gap-1.5 max-w-[360px] mx-auto">
             <button
               type="button"
-              onClick={() => setStepIndex(0)}
+              onClick={() => {
+                setSelectedSquare(null);
+                setStepIndex(0);
+              }}
               disabled={safeStepIndex === 0}
               title="Başlangıca dön"
               className="p-2.5 rounded-xl bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-gray-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
@@ -271,7 +387,10 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
             </button>
             <button
               type="button"
-              onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
+              onClick={() => {
+                setSelectedSquare(null);
+                setStepIndex((prev) => Math.max(0, prev - 1));
+              }}
               disabled={safeStepIndex === 0}
               title="Önceki hamle"
               className="flex-1 py-2.5 px-3 rounded-xl bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center gap-1 text-xs font-semibold"
@@ -281,7 +400,10 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
             </button>
             <button
               type="button"
-              onClick={() => setStepIndex((prev) => Math.min(steps.length - 1, prev + 1))}
+              onClick={() => {
+                setSelectedSquare(null);
+                setStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
+              }}
               disabled={safeStepIndex >= steps.length - 1}
               title="Sonraki hamle"
               className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center gap-1 text-xs font-bold"
@@ -291,7 +413,10 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
             </button>
             <button
               type="button"
-              onClick={() => setStepIndex(steps.length - 1)}
+              onClick={() => {
+                setSelectedSquare(null);
+                setStepIndex(steps.length - 1);
+              }}
               disabled={safeStepIndex >= steps.length - 1}
               title="Sona git"
               className="p-2.5 rounded-xl bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-gray-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
@@ -312,10 +437,10 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
         {/* Opening Info, Move Sequence & Analyze CTA */}
         <div className="md:col-span-6 flex flex-col justify-between space-y-4">
           <div className="p-4 rounded-xl bg-chess-surface/70 border border-chess-border/80 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
                 <img src="/book.png" alt="Kitap Hamlesi" className="w-4 h-4 object-contain" />
-                <span>ECO {selectedVariant.eco} • Kitap Dizisi</span>
+                <span>ECO {selectedVariant.eco} • {customMoves ? 'Serbest Varyant' : 'Kitap Dizisi'}</span>
               </span>
               <span className="text-xs font-mono text-gray-400">
                 {safeStepIndex} / {steps.length - 1} hamle
@@ -328,14 +453,43 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
             <p className="text-xs text-gray-300 leading-relaxed">{selectedVariant.description}</p>
           </div>
 
-          {/* Clickable Book Moves */}
+          {/* Custom Branch Controls when user plays their own moves */}
+          {customMoves && (
+            <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-indigo-200 font-medium">
+                Tahtada kendi varyantını oynuyorsun.
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleUndoCustomMove}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-200 cursor-pointer"
+                >
+                  <Undo2 className="w-3 h-3" />
+                  <span>Geri Al</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetToBook}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-semibold cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Kitaba Dön</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Clickable Book / Played Moves */}
           <div className="p-4 rounded-xl bg-chess-surface/50 border border-chess-border/70">
-            <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Kitap Hamleleri (Tıklayarak İlerle)</span>
+            <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center justify-between gap-1.5">
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{customMoves ? 'Oynanan Hamleler' : 'Kitap Hamleleri (Tahtada Oynayabilirsin)'}</span>
+              </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {selectedVariant.moves.map((san, idx) => {
+              {activeMoves.map((san, idx) => {
                 const ply = idx + 1;
                 const moveNumber = Math.floor(idx / 2) + 1;
                 const isWhite = idx % 2 === 0;
@@ -346,7 +500,10 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
                   <button
                     key={`${san}-${idx}`}
                     type="button"
-                    onClick={() => setStepIndex(ply)}
+                    onClick={() => {
+                      setSelectedSquare(null);
+                      setStepIndex(ply);
+                    }}
                     className={`px-2.5 py-1 rounded-lg text-xs font-mono transition-all cursor-pointer border ${
                       isActive
                         ? 'bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm'
