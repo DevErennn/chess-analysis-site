@@ -30,6 +30,7 @@ export const CLASSIFICATION_THRESHOLDS = {
   // Brilliant move conditions
   BRILLIANT_MAX_LOSS: 5.0,           // A brilliant sacrifice must still be at least "Good" (chess.com: <=0.05 expected points lost)
   BRILLIANT_MAX_WIN_BEFORE: 90.0,    // Position must not be trivially won before
+  BRILLIANT_MAX_MATE_IN: 6,          // A sacrifice leading to forced mate within N moves stays brilliant even if already winning
   BRILLIANT_MIN_WIN_AFTER: 50.0,     // Must maintain at least equal standing after
   BRILLIANT_MIN_MATERIAL_SACRIFICE: 2, // Must sacrifice at least 2 pawn units
 
@@ -592,9 +593,18 @@ export function classifyMove(
   // 2. Brilliant Move (!!) — must be best move with genuine material sacrifice
   //    in a non-trivial, competitive position
   // ---------------------------------------------------------------
+  // A sacrifice that leads to a short forced mate is brilliant even when the position was
+  // already winning (the beauty is the sacrifice itself, e.g. Morphy's 16.Qb8+ in the Opera Game).
+  const mateAfter = evalAfter.score?.type === 'mate' ? evalAfter.score.mateIn : evalAfter.mate;
+  const matingSacrifice =
+    mateAfter !== null &&
+    mateAfter !== undefined &&
+    (color === 'w' ? mateAfter > 0 : mateAfter < 0) &&
+    Math.abs(mateAfter) <= CLASSIFICATION_THRESHOLDS.BRILLIANT_MAX_MATE_IN;
+
   if (
     rawWinLoss <= CLASSIFICATION_THRESHOLDS.BRILLIANT_MAX_LOSS &&
-    winBefore < CLASSIFICATION_THRESHOLDS.BRILLIANT_MAX_WIN_BEFORE &&
+    (winBefore < CLASSIFICATION_THRESHOLDS.BRILLIANT_MAX_WIN_BEFORE || matingSacrifice) &&
     winAfter >= CLASSIFICATION_THRESHOLDS.BRILLIANT_MIN_WIN_AFTER
   ) {
     const sac = detectSacrifice(fenBefore, from, to);
