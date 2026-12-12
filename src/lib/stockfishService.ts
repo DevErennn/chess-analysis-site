@@ -69,7 +69,37 @@ export function normalizeScoreToWhite(
   return { cp: cpWhite, mate: mateWhite, score };
 }
 
+// ---------------------------------------------------------------------
+// Engine files + status (shown in the footer so a broken deploy is visible)
+// ---------------------------------------------------------------------
+// The file name carries a revision (r2): browsers cached an old HTML response under the previous
+// URL for a year, so a changed engine must ship under a NEW url.
+export const ENGINE_URL_PRIMARY = '/stockfish/sf18-lite-r2.js';
+export const ENGINE_URL_FALLBACK = '/stockfish/stockfish.js';
+
+export type EngineStatusState = 'idle' | 'loading' | 'ready' | 'fallback' | 'error';
+export interface EngineStatus {
+  state: EngineStatusState;
+  engine: string;
+  message?: string;
+}
+let engineStatus: EngineStatus = { state: 'idle', engine: 'Stockfish 18 Lite' };
+const engineStatusListeners = new Set<(s: EngineStatus) => void>();
+export function getEngineStatus(): EngineStatus {
+  return engineStatus;
+}
+export function subscribeEngineStatus(fn: (s: EngineStatus) => void): () => void {
+  engineStatusListeners.add(fn);
+  return () => engineStatusListeners.delete(fn);
+}
+function setEngineStatus(next: EngineStatus): void {
+  engineStatus = next;
+  engineStatusListeners.forEach((fn) => fn(next));
+}
+
 interface WorkerClient {
+  url?: string;
+  label?: string;
   worker: Worker | null;
   isReady: boolean;
   readyPromise: Promise<void> | null;
@@ -181,67 +211,100 @@ export class StockfishService {
       readyPromise: null,
       activeRequestId: 0,
       isSearching: false,
+      label,
     };
-
-    try {
-      const wasmSupported =
-        typeof WebAssembly === 'object' &&
-        typeof WebAssembly.validate === 'function';
-      // Stockfish 18 Lite (net embedded in the wasm). The previous build in /public had NO
-      // neural net, so "Use NNUE" was false and it silently ran the classical evaluation.
-      const workerUrl = wasmSupported
-        ? '/stockfish/stockfish-18-lite-single.js'
-        : '/stockfish/stockfish.js';
-
-      client.worker = new Worker(workerUrl);
-    } catch {
-      try {
-        client.worker = new Worker('/stockfish/stockfish.js');
-      } catch (err) {
-        console.error(`Failed to initialize Stockfish worker (${label}):`, err);
-      }
-    }
-
-    if (client.worker) {
-      let resolveReady: (() => void) | null = null;
-      client.readyPromise = new Promise((res) => {
-        resolveReady = res;
-      });
-
-      client.worker.onerror = (err) => {
-        console.error(`Stockfish worker error (${label}):`, err);
-      };
-
-      const initHandler = (e: MessageEvent) => {
-        const raw = typeof e.data === 'string' ? e.data : '';
-        if (raw.includes('uciok') || raw.includes('readyok')) {
-          client.isReady = true;
-          if (resolveReady) {
-            resolveReady();
-            resolveReady = null;
-          }
-          client.worker?.removeEventListener('message', initHandler);
-        }
-      };
-
-      client.worker.addEventListener('message', initHandler);
-      client.worker.postMessage('uci');
-      client.worker.postMessage('setoption name Hash value 16');
-      client.worker.postMessage('isready');
-    }
-
+    const wasmSupported =
+      typeof WebAssembly === 'object' && typeof WebAssembly.validate === 'function';
+    this.startWorker(client, wasmSupported ? ENGINE_URL_PRIMARY : ENGINE_URL_FALLBACK);
     return client;
   }
 
+  /** (Re)starts the engine worker of a client from the given script url. */
+  private startWorker(client: WorkerClient, url: string): void {
+    const label = client.label ?? 'worker';
+    client.url = url;
+    client.isReady = false;
+    client.worker = null;
+    client.readyPromise = null;
+    setEngineStatus({
+      state: 'loading',
+      engine: url === ENGINE_URL_PRIMARY ? 'Stockfish 18 Lite' : 'Stockfish (yedek, asm.js)',
+    });
+
+    try {
+      client.worker = new Worker(url);
+    } catch (err) {
+      console.error(`Failed to initialize Stockfish worker (${label}):`, err);
+      return;
+    }
+
+    let resolveReady: (() => void) | null = null;
+    client.readyPromise = new Promise((res) => {
+      resolveReady = res;
+    });
+
+    client.worker.onerror = (err) => {
+      console.error(`Stockfish worker error (${label}):`, err);
+    };
+
+    const worker = client.worker;
+    const initHandler = (e: MessageEvent) => {
+      const raw = typeof e.data === 'string' ? e.data : '';
+      if (raw.includes('uciok') || raw.includes('readyok')) {
+        client.isReady = true;
+        resolveReady?.();
+        resolveReady = null;
+        worker.removeEventListener('message', initHandler);
+        setEngineStatus({
+          state: url === ENGINE_URL_PRIMARY ? 'ready' : 'fallback',
+          engine: url === ENGINE_URL_PRIMARY ? 'Stockfish 18 Lite' : 'Stockfish (yedek, asm.js)',
+        });
+      }
+    };
+
+    worker.addEventListener('message', initHandler);
+    worker.postMessage('uci');
+    worker.postMessage('setoption name Hash value 16');
+    worker.postMessage('isready');
+  }
+
+  /** Resolves true when the engine answered, false when it stayed silent for `ms`. */
+  private async engineAnswered(client: WorkerClient, ms: number): Promise<boolean> {
+    if (client.isReady) return true;
+    if (!client.readyPromise) return false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<false>((r) => {
+      timer = setTimeout(() => r(false), ms);
+    });
+    const result = await Promise.race([client.readyPromise.then(() => true as const), timeout]);
+    if (timer) clearTimeout(timer);
+    return result;
+  }
+
+  /**
+   * Waits until the engine really answers. A silent engine (e.g. wasm could not be loaded) used to
+   * be treated as "ready" after 4s, which made every search wait for its timeout = analysis crawled.
+   * Now: primary engine silent -> switch once to the asm.js fallback; still silent -> throw.
+   */
   private async waitClientReady(client: WorkerClient): Promise<void> {
     if (client.isReady) return;
-    if (client.readyPromise) {
-      await Promise.race([
-        client.readyPromise,
-        new Promise((r) => setTimeout(r, 4000)),
-      ]);
-      client.isReady = true;
+    if (await this.engineAnswered(client, 20000)) return;
+
+    if (client.url === ENGINE_URL_PRIMARY) {
+      console.warn('Stockfish 18 did not answer in time, switching to the fallback engine.');
+      client.worker?.terminate();
+      this.startWorker(client, ENGINE_URL_FALLBACK);
+      if (await this.engineAnswered(client, 20000)) return;
     }
+
+    client.worker?.terminate();
+    client.worker = null;
+    setEngineStatus({
+      state: 'error',
+      engine: 'Stockfish',
+      message: 'Satranç motoru başlatılamadı (wasm yüklenemedi).',
+    });
+    throw new Error('Chess engine failed to start');
   }
 
   public waitForReady(client: WorkerClient): Promise<void> {
@@ -566,7 +629,12 @@ export class StockfishService {
       return this.positionCache.get(cacheKey)!;
     }
 
-    await this.waitClientReady(this.interactiveClient);
+    try {
+      await this.waitClientReady(this.interactiveClient);
+    } catch {
+      // Engine unavailable (status shows it in the footer): neutral, empty evaluation
+      return { cp: 0, mate: null, score: { type: 'cp', cp: 0 }, depth: 0, bestMoveUci: '', bestMoveSan: '', lines: [] };
+    }
 
     if (this.interactiveClient.isSearching) {
       this.interactiveClient.activeRequestId++;
@@ -593,7 +661,11 @@ export class StockfishService {
     const terminal = this.checkTerminalState(fen);
     if (terminal) return [];
 
-    await this.waitClientReady(this.interactiveClient);
+    try {
+      await this.waitClientReady(this.interactiveClient);
+    } catch {
+      return [];
+    }
 
     if (this.interactiveClient.isSearching) {
       this.interactiveClient.activeRequestId++;
