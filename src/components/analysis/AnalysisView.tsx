@@ -32,7 +32,7 @@ import type {
   EngineProfileId,
   MoveClassification
 } from '../../types/chess';
-import { getStockfishService } from '../../lib/stockfishService';
+import { getStockfishService, consistentEvalPair } from '../../lib/stockfishService';
 import { 
   classifyMove, 
   calculateAccuracy, 
@@ -238,7 +238,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     try {
       // Analyze all positions (N+1 FENs)
       const evals = await stockfish.analyzePositions(fens, {
-        depth,
+        depth: Math.min(depth, 14),          // fast first pass for every position
+        refineDepth: depth > 14 ? depth : 20, // only critical positions get the deep search
+        moves: updatedMoves.map((mv) => ({ from: mv.from, to: mv.to })),
         profileId,
         signal: controller.signal,
         onProgress: (prog) => {
@@ -251,10 +253,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         // Classify each move
         for (let i = 0; i < updatedMoves.length; i++) {
           const m = updatedMoves[i];
-          const evalBefore = evals[i];
-          const evalAfter = evals[i + 1];
+          const rawBefore = evals[i];
+          const rawAfter = evals[i + 1];
 
-          if (evalBefore && evalAfter) {
+          if (rawBefore && rawAfter) {
+            const [evalBefore, evalAfter] = consistentEvalPair(rawBefore, rawAfter);
             const classificationResult = classifyMove(
               m.san,
               m.from,

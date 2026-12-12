@@ -63,6 +63,8 @@ export interface EngineEvaluation {
   pv?: string;
   lines?: MultiPvCandidate[];
   isCloud?: boolean;
+  /** First-pass (shallow) result kept when this position was re-searched deeper. */
+  shallow?: EngineEvaluation;
 }
 
 export interface MultiPvCandidate {

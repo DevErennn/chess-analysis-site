@@ -28,10 +28,13 @@ export const CLASSIFICATION_THRESHOLDS = {
   BRILLIANT_MIN_GAP_CP: 150, // Line 1 is at least 150cp better than Line 2 -> Brilliant (!!)
 
   // Brilliant move conditions
-  BRILLIANT_MAX_LOSS: 2.0,           // Brilliant must be near-best (<=2% loss)
+  BRILLIANT_MAX_LOSS: 5.0,           // A brilliant sacrifice must still be at least "Good" (chess.com: <=0.05 expected points lost)
   BRILLIANT_MAX_WIN_BEFORE: 90.0,    // Position must not be trivially won before
   BRILLIANT_MIN_WIN_AFTER: 50.0,     // Must maintain at least equal standing after
   BRILLIANT_MIN_MATERIAL_SACRIFICE: 2, // Must sacrifice at least 2 pawn units
+
+  // A non-top move that loses <= this much win% is still labelled Best
+  NEAR_BEST_MAX_LOSS: 0.5,
 
   // Book move tolerance
   BOOK_MAX_LOSS: 12.0,       // Book moves (including gambits like Danish/King's Gambit) with <= 12% loss are classified as book
@@ -139,6 +142,118 @@ export function countMaterial(chess: Chess, color: 'w' | 'b'): number {
     }
   }
   return sum;
+}
+
+
+// ---------------------------------------------------------------------
+// Sacrifice detection (capture exchange search)
+// ---------------------------------------------------------------------
+const PIECE_VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const PIECE_NAME_TR: Record<string, string> = { p: 'Piyon', n: 'At', b: 'Fil', r: 'Kale', q: 'Vezir', k: 'Şah' };
+
+function materialBalance(chess: Chess, color: 'w' | 'b'): number {
+  return countMaterial(chess, color) - countMaterial(chess, color === 'w' ? 'b' : 'w');
+}
+
+/**
+ * Capture-only alpha-beta search (stand-pat allowed for both sides).
+ * `balance` = material (mover minus opponent) at this node; it is updated incrementally from the
+ * captured pieces, so no board scanning happens inside the search.
+ */
+function captureSearch(
+  chess: Chess,
+  mover: 'w' | 'b',
+  balance: number,
+  alpha: number,
+  beta: number,
+  depth: number,
+  budget: { nodes: number }
+): number {
+  if (depth === 0 || budget.nodes-- <= 0) return balance;
+  const maximizing = chess.turn() === mover;
+  let best = balance; // stand pat
+  if (maximizing) {
+    if (best >= beta) return best;
+    alpha = Math.max(alpha, best);
+  } else {
+    if (best <= alpha) return best;
+    beta = Math.min(beta, best);
+  }
+  const captures = chess.moves({ verbose: true }).filter((m) => m.captured);
+  // most valuable victim / least valuable attacker first -> better pruning
+  captures.sort(
+    (x, y) =>
+      (PIECE_VALUE[y.captured as string] ?? 0) - (PIECE_VALUE[x.captured as string] ?? 0) ||
+      (PIECE_VALUE[x.piece] ?? 0) - (PIECE_VALUE[y.piece] ?? 0)
+  );
+  for (const m of captures) {
+    const gain = PIECE_VALUE[m.captured as string] ?? 0;
+    chess.move(m);
+    const score = captureSearch(chess, mover, balance + (maximizing ? gain : -gain), alpha, beta, depth - 1, budget);
+    chess.undo();
+    if (maximizing) {
+      if (score > best) best = score;
+      if (best > alpha) alpha = best;
+    } else {
+      if (score < best) best = score;
+      if (best < beta) beta = best;
+    }
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+export interface SacrificeInfo {
+  isSacrifice: boolean;
+  /** Net material (pawn units) the mover gives up after all captures settle. */
+  netLoss: number;
+  pieceName?: string;
+  square?: string;
+}
+
+/**
+ * A move is a sacrifice when, after the opponent's best capture sequence and our recaptures,
+ * we are at least `BRILLIANT_MIN_MATERIAL_SACRIFICE` pawn units down compared with before the move.
+ * (Bxf4 exf4: bishop for pawn = 2 -> sacrifice.  Rxa7 Rxa7 Rxa7: plain trade = 0 -> not.)
+ */
+export function detectSacrifice(fenBefore: string, from: string, to: string): SacrificeInfo {
+  try {
+    const chess = new Chess(fenBefore);
+    const mover = chess.turn();
+    const before = materialBalance(chess, mover);
+    const moved = chess.move({ from, to, promotion: 'q' });
+    if (!moved) return { isSacrifice: false, netLoss: 0 };
+
+    // Our own capture counts as a gain; then the opponent picks the capture worst for us (or stands pat).
+    const afterMove = before + (moved.captured ? PIECE_VALUE[moved.captured] ?? 0 : 0);
+    // Losing >= 2 net needs the opponent to be able to take a piece (>= 3); otherwise nothing to scan.
+    const replies = chess
+      .moves({ verbose: true })
+      .filter((m) => m.captured && (PIECE_VALUE[m.captured] ?? 0) >= 3);
+    if (replies.length === 0) return { isSacrifice: false, netLoss: 0 };
+    let worst = afterMove;
+    let victim: { type: string; square: string } | null = null;
+    for (const r of replies) {
+      const loss = PIECE_VALUE[r.captured as string] ?? 0;
+      chess.move(r);
+      const score = captureSearch(chess, mover, afterMove - loss, -99, 99, 6, { nodes: 250 });
+      chess.undo();
+      if (score < worst) {
+        worst = score;
+        victim = { type: r.captured as string, square: r.to };
+      }
+    }
+    const netLoss = before - worst;
+    const isSacrifice = netLoss >= CLASSIFICATION_THRESHOLDS.BRILLIANT_MIN_MATERIAL_SACRIFICE;
+    return {
+      isSacrifice,
+      netLoss,
+      pieceName: victim ? PIECE_NAME_TR[victim.type] : undefined,
+      square: victim?.square,
+    };
+  } catch {
+    return { isSacrifice: false, netLoss: 0 };
+  }
 }
 
 /**
@@ -425,40 +540,25 @@ export function classifyMove(
   // Strategy 2: Normalized SAN match with bestMoveSan (ignoring +, #, !, =)
   const sanMatch = !!(normBestSan && normBestSan === normMoveSan);
 
-  // Strategy 3: Check all MultiPV candidate lines
+  // Strategy 3: top MultiPV line only. Lower lines are NOT "best" – they are
+  // graded by their real win% loss (a 2nd-best move used to be promoted to
+  // best/great/brilliant when it was within 35cp of line 1).
   let candidateMatch = false;
-  if (evalBefore.lines && evalBefore.lines.length > 0) {
-    const topCp = evalBefore.lines[0]?.cp ?? 0;
-    const topMoverCp = color === 'w' ? topCp : -topCp;
-
-    for (let idx = 0; idx < evalBefore.lines.length; idx++) {
-      const line = evalBefore.lines[idx];
-      const lineUci = (line.bestMoveUci || '').toLowerCase();
-      const lineSan = cleanSan(line.bestMoveSan);
-
-      const isLineHit =
-        (lineUci.length >= 4 && playedUci === lineUci.slice(0, 4)) ||
-        (lineSan && lineSan === normMoveSan);
-
-      if (isLineHit) {
-        if (idx === 0) {
-          candidateMatch = true;
-          break;
-        } else {
-          // If candidate line is within 35cp of Line 1, treat as near-best candidate
-          const lineCp = line.cp ?? 0;
-          const lineMoverCp = color === 'w' ? lineCp : -lineCp;
-          const cpDiff = Math.max(0, topMoverCp - lineMoverCp);
-          if (cpDiff <= 35) {
-            candidateMatch = true;
-            break;
-          }
-        }
-      }
-    }
+  const topLine = evalBefore.lines?.[0];
+  if (topLine) {
+    const lineUci = (topLine.bestMoveUci || '').toLowerCase();
+    const lineSan = cleanSan(topLine.bestMoveSan);
+    candidateMatch =
+      (lineUci.length >= 4 && playedUci === lineUci.slice(0, 4)) ||
+      (!!lineSan && lineSan === normMoveSan);
   }
 
-  const isBestMove = uciMatch || sanMatch || candidateMatch;
+  const isTopMove = uciMatch || sanMatch || candidateMatch;
+  const rawWinLoss = Math.max(0, winBefore - winAfter);
+  // chess.com style: a move that is practically as good as the top move is "Best",
+  // but only the real top move may become Great (!) – and Brilliant (!!) is judged
+  // by its own win% loss, not by being the engine's first choice.
+  const isBestMove = isTopMove || rawWinLoss <= CLASSIFICATION_THRESHOLDS.NEAR_BEST_MAX_LOSS;
 
   // ---------------------------------------------------------------
   // Win loss: 0 if best move, otherwise max(0, before - after)
@@ -493,20 +593,17 @@ export function classifyMove(
   //    in a non-trivial, competitive position
   // ---------------------------------------------------------------
   if (
-    isBestMove &&
-    winLoss <= CLASSIFICATION_THRESHOLDS.BRILLIANT_MAX_LOSS &&
+    rawWinLoss <= CLASSIFICATION_THRESHOLDS.BRILLIANT_MAX_LOSS &&
     winBefore < CLASSIFICATION_THRESHOLDS.BRILLIANT_MAX_WIN_BEFORE &&
     winAfter >= CLASSIFICATION_THRESHOLDS.BRILLIANT_MIN_WIN_AFTER
   ) {
-    const sac = verifyMaterialSacrifice(fenBefore, from, to, evalBefore.pv);
-    const hanging = hasHangingPiece(fenBefore, from, to);
+    const sac = detectSacrifice(fenBefore, from, to);
 
-    if (sac.isSacrifice || hanging.hasHanging) {
+    if (sac.isSacrifice) {
       classification = 'brilliant';
-      const pieceName = hanging.hangingPieceName || sac.sacrificedPieceName || 'Taş';
-      const square = hanging.hangingSquare || sac.sacrificedSquare || to;
-      const typeLabel = hanging.isPassive ? 'Pasif Feda' : 'Feda';
-      comment = `‼️ Göz Alıcı ${typeLabel} (Brilliant): ${pieceName} fedası (${square} karesinde)! Taktiksel üstünlük sağlayan dahiyane devam yolu.`;
+      const pieceName = sac.pieceName || 'Taş';
+      const square = sac.square || to;
+      comment = `‼️ Göz Alıcı Feda (Brilliant): ${pieceName} fedası (${square} karesinde)! Malzeme vererek avantajını koruyan dahiyane devam yolu.`;
       return {
         classification,
         winChanceBefore: winBefore,
@@ -525,7 +622,7 @@ export function classifyMove(
   //    OR the only move that maintains a decisive advantage/holds draw (gap >= 120cp)
   //    OR critical tactical breakthrough (promotion, pin, counter-check)
   // ---------------------------------------------------------------
-  if (isBestMove) {
+  if (isTopMove) {
     const turnedPosition =
       winBefore <= CLASSIFICATION_THRESHOLDS.GREAT_TURN_AROUND_BEFORE &&
       winAfter >= 50.0 &&
