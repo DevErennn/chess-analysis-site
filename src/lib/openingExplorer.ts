@@ -1,5 +1,6 @@
 import type { GameMetadata } from '../types/chess';
 import openingsJson from '../data/openings.json';
+import { isLichessBookMove, detectLichessOpening } from './lichessBook';
 
 export interface OpeningInfo {
   eco: string;
@@ -774,6 +775,13 @@ export function detectOpening(
     }
   }
 
+  // 1b. Lichess chess-openings (position based, ~3,800 named lines). Use it when it reaches
+  // deeper than the site's own list (own list keeps its Turkish names when it is as deep).
+  const lichess = moves && moves.length > 0 ? detectLichessOpening(moves) : null;
+  if (lichess && lichess.plies > maxMatchedLength) {
+    return { eco: lichess.eco, name: lichess.name, turkishName: lichess.name };
+  }
+
   if (bestMatch) {
     return {
       eco: bestMatch.eco,
@@ -813,7 +821,10 @@ export function detectOpening(
 export function isBookMove(playedSans: string[], moveIndex: number): boolean {
   if (moveIndex < 0 || moveIndex >= playedSans.length) return false;
 
-  // 1. Check against ALL_OPENINGS database
+  // 0. Lichess chess-openings (position based => transpositions are book too)
+  if (isLichessBookMove(playedSans, moveIndex)) return true;
+
+  // 1. Check against the site's own curated ALL_OPENINGS database
   for (const def of ALL_OPENINGS) {
     if (def.moves.length > moveIndex) {
       let matches = true;

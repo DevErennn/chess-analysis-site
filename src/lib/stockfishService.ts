@@ -1,10 +1,17 @@
 import { Chess } from 'chess.js';
 import type { EngineEvaluation, MultiPvCandidate, EngineScore } from '../types/chess';
+import { evaluationToWinProbability, detectSacrifice } from './moveClassifier';
 
 export interface AnalysisOptions {
   depth?: number;
   multiPv?: number;
   profileId?: import('../types/chess').EngineProfileId;
+  /** Depth used to re-search only the critical positions after the fast first pass (0 = disabled). */
+  refineDepth?: number;
+  /** The game's moves (from/to per ply). Lets the critical-position scan skip re-deriving them. */
+  moves?: Array<{ from: string; to: string }>;
+  /** Number of parallel engine workers (default: derived from CPU cores, max 4). */
+  poolSize?: number;
   onProgress?: (progress: {
     current: number;
     total: number;
@@ -73,6 +80,71 @@ interface WorkerClient {
   startedAt?: number;
 }
 
+/**
+ * Decides which positions deserve the deep second pass. Both positions of a move are always
+ * returned together (before + after) so the move is graded from evals of the same depth.
+ * Critical = big win% swing, an "only move" (huge MultiPV gap), or a material sacrifice that
+ * could be a Brilliant (these must be verified deeply: a depth-14 eval can make a bad sac look fine).
+ */
+export function selectCriticalPositions(
+  fens: string[],
+  results: EngineEvaluation[],
+  playedMoves?: Array<{ from: string; to: string }>
+): Set<number> {
+  const critical = new Set<number>();
+  for (let i = 0; i < fens.length - 1; i++) {
+    const before = results[i];
+    const after = results[i + 1];
+    if (!before || !after || !before.bestMoveUci) continue;
+    const mover = (fens[i].split(' ')[1] || 'w') as 'w' | 'b';
+    const swing = evaluationToWinProbability(before, mover) - evaluationToWinProbability(after, mover);
+    const l = before.lines;
+    const gap = l && l.length > 1 ? Math.abs((l[0].cp ?? 0) - (l[1].cp ?? 0)) : 0;
+
+    let sacrificeCandidate = false;
+    if (swing < 15) {
+      const played = playedMoves?.[i] ?? findPlayedMove(fens[i], fens[i + 1]);
+      sacrificeCandidate = !!played && detectSacrifice(fens[i], played.from, played.to).isSacrifice;
+    }
+
+    if (swing >= 1.5 || gap >= 100 || sacrificeCandidate) {
+      critical.add(i);
+      critical.add(i + 1);
+    }
+  }
+  return critical;
+}
+
+/** Finds the legal move that turns fenBefore into fenAfter (compares the first 4 FEN fields). */
+function findPlayedMove(fenBefore: string, fenAfter: string): { from: string; to: string } | null {
+  try {
+    const target = fenAfter.split(' ').slice(0, 4).join(' ');
+    const chess = new Chess(fenBefore);
+    for (const m of chess.moves({ verbose: true })) {
+      chess.move(m);
+      const same = chess.fen().split(' ').slice(0, 4).join(' ') === target;
+      chess.undo();
+      if (same) return { from: m.from, to: m.to };
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/**
+ * A move is graded from two evaluations (position before / after). They MUST come from the
+ * same search depth – a depth-14 eval next to a depth-20 eval can differ by 100cp and would
+ * create fake mistakes. When depths differ, fall back to the shallow pass for both.
+ */
+export function consistentEvalPair(
+  before: EngineEvaluation,
+  after: EngineEvaluation
+): [EngineEvaluation, EngineEvaluation] {
+  if ((before.depth ?? 0) === (after.depth ?? 0)) return [before, after];
+  return [before.shallow ?? before, after.shallow ?? after];
+}
+
 export class StockfishService {
   // Two dedicated workers: one for full game review, one for interactive on-board actions (Sandbox/MultiPV)
   private analysisClient: WorkerClient;
@@ -88,8 +160,8 @@ export class StockfishService {
 
   public getEngineMetadata() {
     return {
-      name: 'Stockfish 16 NNUE WASM',
-      version: '16.0.0',
+      name: 'Stockfish 18 Lite NNUE WASM',
+      version: '18.0.8',
       runtime: 'WebAssembly (Web Worker)',
       defaultDepth: 16,
       defaultMultiPv: 2,
@@ -109,8 +181,10 @@ export class StockfishService {
       const wasmSupported =
         typeof WebAssembly === 'object' &&
         typeof WebAssembly.validate === 'function';
+      // Stockfish 18 Lite (net embedded in the wasm). The previous build in /public had NO
+      // neural net, so "Use NNUE" was false and it silently ran the classical evaluation.
       const workerUrl = wasmSupported
-        ? '/stockfish/stockfish-nnue-16.js'
+        ? '/stockfish/stockfish-18-lite-single.js'
         : '/stockfish/stockfish.js';
 
       client.worker = new Worker(workerUrl);
@@ -146,6 +220,7 @@ export class StockfishService {
 
       client.worker.addEventListener('message', initHandler);
       client.worker.postMessage('uci');
+      client.worker.postMessage('setoption name Hash value 32');
       client.worker.postMessage('isready');
     }
 
@@ -285,8 +360,9 @@ export class StockfishService {
         resolve(result);
       };
 
-      // Adaptive timeout: depth * 600ms per ply, minimum 4s
-      const timeoutMs = Math.max(4000, depth * 600);
+      // Safety-net timeout only. A too-short timeout truncates the search and makes the
+      // evaluation depth inconsistent between positions (=> wrong classifications).
+      const timeoutMs = Math.max(10000, depth * 1500);
       const timeoutId = setTimeout(() => {
         if (requestId === client.activeRequestId) {
           client.worker?.postMessage('stop');
@@ -523,9 +599,11 @@ export class StockfishService {
   }
 
   /**
-   * Analyzes all positions in a game with single-source, uniform-depth consistency.
-   * Runs exclusively on analysisClient.
-   * MultiPV = 3 allows deep differentiation between Best, Great, Brilliant, and only moves.
+   * Analyzes all positions of a game.
+   *  - Pass 1: every position at `depth` (fast), spread over a small pool of workers.
+   *  - Pass 2 (optional): only the critical positions (big win% swings / only-moves) are
+   *    re-searched at `refineDepth`, both sides of a move together so evals stay comparable.
+   * Each position is searched exactly once per pass (N+1 searches for N moves).
    */
   public async analyzePositions(
     fens: string[],
@@ -533,55 +611,101 @@ export class StockfishService {
   ): Promise<EngineEvaluation[]> {
     await this.waitClientReady(this.analysisClient);
 
-    const client = this.analysisClient;
-    const results: EngineEvaluation[] = [];
     const total = fens.length;
     const targetDepth = options.depth || 14;
     const targetMultiPv = options.multiPv || 2;
+    const refineDepth = options.refineDepth && options.refineDepth > targetDepth ? options.refineDepth : 0;
 
-    if (client.worker) {
-      client.worker.postMessage('ucinewgame');
-      client.worker.postMessage('isready');
-      await new Promise((r) => setTimeout(r, 40));
+    const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2;
+    const poolSize = Math.max(1, Math.min(options.poolSize ?? Math.floor(cores / 2), 4, total));
+
+    // Pool: the shared analysis worker + extra workers that live only for this run
+    const extraClients: WorkerClient[] = [];
+    for (let i = 1; i < poolSize; i++) extraClients.push(this.createWorkerClient(`analysis-${i}`));
+    const pool = [this.analysisClient, ...extraClients];
+    await Promise.all(extraClients.map((c) => this.waitClientReady(c)));
+
+    for (const c of pool) {
+      c.worker?.postMessage('ucinewgame');
+      c.worker?.postMessage('isready');
     }
+    await new Promise((r) => setTimeout(r, 40));
 
-    for (let i = 0; i < total; i++) {
+    const results: EngineEvaluation[] = new Array(total);
+    let finished = 0;
+
+    const searchOne = async (client: WorkerClient, fen: string, depth: number): Promise<EngineEvaluation> => {
+      const terminal = this.checkTerminalState(fen);
+      if (terminal) return terminal;
+      const key = `${normalizeFen(fen)}_${depth}_${targetMultiPv}`;
+      const cached = this.positionCache.get(key);
+      if (cached) return cached;
+      const evaluation = await this.runSearch(client, fen, depth, targetMultiPv);
+      if (evaluation.bestMoveUci) this.positionCache.set(key, evaluation);
+      await this.waitForReady(client); // flush a late 'bestmove' after a timeout/stop
+      return evaluation;
+    };
+
+    const runPass = async (indices: number[], depth: number, countProgress: boolean) => {
+      let next = 0;
+      await Promise.all(
+        pool.map(async (client) => {
+          while (next < indices.length) {
+            if (options.signal?.aborted) return;
+            const idx = indices[next++];
+            const evaluation = await searchOne(client, fens[idx], depth);
+            results[idx] = evaluation;
+            if (countProgress) {
+              finished++;
+              options.onProgress?.({
+                current: finished,
+                total,
+                percent: Math.round((finished / (refineDepth ? total * 1.25 : total)) * 100),
+                fen: fens[idx],
+                eval: evaluation,
+              });
+            }
+          }
+        })
+      );
+    };
+
+    try {
+      // ---- Pass 1 -------------------------------------------------------
+      await runPass(fens.map((_, i) => i), targetDepth, true);
       if (options.signal?.aborted) {
         this.stop();
-        break;
+        return results.filter(Boolean);
       }
 
-      const fen = fens[i];
-      const normKey = `${normalizeFen(fen)}_${targetDepth}_${targetMultiPv}`;
-
-      let evaluation: EngineEvaluation;
-
-      // 1. Check terminal position first
-      const terminal = this.checkTerminalState(fen);
-      if (terminal) {
-        evaluation = terminal;
-      } else if (this.positionCache.has(normKey)) {
-        evaluation = this.positionCache.get(normKey)!;
-      } else {
-        // 2. Search on analysisClient at consistent uniform depth with MultiPV
-        evaluation = await this.runSearch(client, fen, targetDepth, targetMultiPv);
-        if (evaluation.bestMoveUci) {
-          this.positionCache.set(normKey, evaluation);
-        }
-        await this.waitForReady(client);
+      // ---- Pass 2: refine only critical positions -----------------------
+      if (refineDepth) {
+        const critical = selectCriticalPositions(fens, results, options.moves);
+        const idxs = [...critical].sort((a, b) => a - b);
+        // Cached shallow results must not be reused for the deeper pass (different key = fine)
+        let done = 0;
+        let next = 0;
+        await Promise.all(
+          pool.map(async (client) => {
+            while (next < idxs.length) {
+              if (options.signal?.aborted) return;
+              const idx = idxs[next++];
+              const deep = await searchOne(client, fens[idx], refineDepth);
+              results[idx] = deep === results[idx] ? deep : { ...deep, shallow: results[idx] };
+              done++;
+              options.onProgress?.({
+                current: total + done,
+                total,
+                percent: Math.min(99, Math.round(((total + done * (total * 0.25) / Math.max(1, idxs.length)) / (total * 1.25)) * 100)),
+                fen: fens[idx],
+                eval: results[idx],
+              });
+            }
+          })
+        );
       }
-
-      results.push(evaluation);
-
-      if (options.onProgress) {
-        options.onProgress({
-          current: i + 1,
-          total,
-          percent: Math.round(((i + 1) / total) * 100),
-          fen,
-          eval: evaluation,
-        });
-      }
+    } finally {
+      for (const c of extraClients) c.worker?.terminate();
     }
 
     return results;
