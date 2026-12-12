@@ -148,14 +148,20 @@ export function consistentEvalPair(
 export class StockfishService {
   // Two dedicated workers: one for full game review, one for interactive on-board actions (Sandbox/MultiPV)
   private analysisClient: WorkerClient;
-  private interactiveClient: WorkerClient;
+  // Created on first use: a full-game analysis alone needs just the analysis worker(s).
+  private interactiveClientInstance: WorkerClient | null = null;
+  private get interactiveClient(): WorkerClient {
+    if (!this.interactiveClientInstance) {
+      this.interactiveClientInstance = this.createWorkerClient('interactive');
+    }
+    return this.interactiveClientInstance;
+  }
 
   // In-memory cache for evaluated FENs in the current session
   private positionCache = new Map<string, EngineEvaluation>();
 
   constructor() {
     this.analysisClient = this.createWorkerClient('analysis');
-    this.interactiveClient = this.createWorkerClient('interactive');
   }
 
   public getEngineMetadata() {
@@ -220,7 +226,7 @@ export class StockfishService {
 
       client.worker.addEventListener('message', initHandler);
       client.worker.postMessage('uci');
-      client.worker.postMessage('setoption name Hash value 32');
+      client.worker.postMessage('setoption name Hash value 16');
       client.worker.postMessage('isready');
     }
 
@@ -263,7 +269,9 @@ export class StockfishService {
   public async waitReady(): Promise<void> {
     await Promise.all([
       this.waitClientReady(this.analysisClient),
-      this.waitClientReady(this.interactiveClient),
+      this.interactiveClientInstance
+        ? this.waitClientReady(this.interactiveClientInstance)
+        : Promise.resolve(),
     ]);
   }
 
@@ -616,8 +624,12 @@ export class StockfishService {
     const targetMultiPv = options.multiPv || 2;
     const refineDepth = options.refineDepth && options.refineDepth > targetDepth ? options.refineDepth : 0;
 
-    const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2;
-    const poolSize = Math.max(1, Math.min(options.poolSize ?? Math.floor(cores / 2), 4, total));
+    // Each engine worker costs ~110-150 MB. Keep the pool small, and 1 on low-memory devices.
+    const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { deviceMemory?: number }) : null;
+    const cores = nav?.hardwareConcurrency || 2;
+    const memGb = nav?.deviceMemory ?? 8;
+    const defaultPool = memGb >= 8 && cores >= 4 ? 2 : 1;
+    const poolSize = Math.max(1, Math.min(options.poolSize ?? defaultPool, 3, total));
 
     // Pool: the shared analysis worker + extra workers that live only for this run
     const extraClients: WorkerClient[] = [];
@@ -720,7 +732,8 @@ export class StockfishService {
 
   public terminate(): void {
     this.analysisClient.worker?.terminate();
-    this.interactiveClient.worker?.terminate();
+    this.interactiveClientInstance?.worker?.terminate();
+    this.interactiveClientInstance = null;
   }
 
   /**
