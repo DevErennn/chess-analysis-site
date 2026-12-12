@@ -10,6 +10,7 @@ import { SplashScreen } from './components/common/SplashScreen';
 import { AdminFeedbacksModal } from './components/common/AdminFeedbacksModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { VersionFooter } from './components/common/VersionFooter';
+import { preloadEngineAssets } from './lib/stockfishService';
 
 function App() {
   const [currentPgn, setCurrentPgn] = useState<string | null>(null);
@@ -17,6 +18,16 @@ function App() {
   const [viewMode, setViewMode] = useState<'landing' | 'analysis' | 'play'>('landing');
   const [playInitialMode, setPlayInitialMode] = useState<PlayMode>('vs_stockfish');
   const landingScrollYRef = useRef<number>(0);
+
+  // Warm up the chess engine files in the background (cached afterwards), unless data saver is on
+  useEffect(() => {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+    const t = setTimeout(() => {
+      void preloadEngineAssets();
+    }, 2500);
+    return () => clearTimeout(t);
+  }, []);
 
   // Sync browser Back/Forward buttons with in-app viewMode
   useEffect(() => {
