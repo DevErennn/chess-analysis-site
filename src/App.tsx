@@ -9,6 +9,7 @@ import { WelcomeModal } from './components/common/WelcomeModal';
 import { SplashScreen } from './components/common/SplashScreen';
 import { AdminFeedbacksModal } from './components/common/AdminFeedbacksModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { VersionFooter } from './components/common/VersionFooter';
 
 function App() {
   const [currentPgn, setCurrentPgn] = useState<string | null>(null);
@@ -151,6 +152,8 @@ function App() {
         isOpen={isAdminFeedbacksOpen}
         onClose={() => setIsAdminFeedbacksOpen(false)}
       />
+
+      <VersionFooter />
     </div>
   );
 }
