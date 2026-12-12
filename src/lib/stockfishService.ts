@@ -97,9 +97,77 @@ function setEngineStatus(next: EngineStatus): void {
   engineStatusListeners.forEach((fn) => fn(next));
 }
 
+export const ENGINE_WASM_URL = '/stockfish/sf18-lite-r2.wasm';
+const ENGINE_WASM_BYTES = 7295411; // decoded size, used only for the progress percentage
+const DOWNLOAD_STALL_MS = 30000; // no byte received for this long = download is stuck
+const ENGINE_INIT_MS = 30000; // time the engine gets to answer AFTER its files are downloaded
+
+let preloadPromise: Promise<boolean> | null = null;
+
+/** Test helper. */
+export function resetEngineAssetsPreload(): void {
+  preloadPromise = null;
+}
+
+/**
+ * Downloads the engine files with a visible progress ("indiriliyor %NN") BEFORE the worker starts.
+ * Slow connections used to look like a dead engine: the 20s "no answer" timer ran during the
+ * download. The worker's own fetch is then served from the browser cache (versioned, immutable).
+ * Resolves false when the files cannot be fetched or have the wrong type (e.g. HTML instead of wasm).
+ */
+export function preloadEngineAssets(): Promise<boolean> {
+  if (preloadPromise) return preloadPromise;
+  preloadPromise = (async () => {
+    const name = 'Stockfish 18 Lite';
+    try {
+      setEngineStatus({ state: 'loading', engine: name, message: 'indiriliyor %0' });
+      const js = await fetch(ENGINE_URL_PRIMARY, { cache: 'force-cache' });
+      if (!js.ok) throw new Error(`motor betiği ${js.status}`);
+      await js.arrayBuffer();
+
+      const res = await fetch(ENGINE_WASM_URL, { cache: 'force-cache' });
+      const type = res.headers.get('content-type') || '';
+      if (!res.ok || !type.includes('wasm')) {
+        throw new Error(`wasm yanlış yanıt (${res.status}, ${type || 'tür yok'})`);
+      }
+      const reader = res.body?.getReader();
+      if (!reader) {
+        await res.arrayBuffer();
+      } else {
+        let received = 0;
+        for (;;) {
+          let stall: ReturnType<typeof setTimeout> | undefined;
+          const chunk = await Promise.race([
+            reader.read(),
+            new Promise<never>((_, rej) => {
+              stall = setTimeout(() => rej(new Error('indirme takıldı')), DOWNLOAD_STALL_MS);
+            }),
+          ]).finally(() => stall && clearTimeout(stall));
+          if (chunk.done) break;
+          received += chunk.value?.length ?? 0;
+          const pct = Math.min(99, Math.round((received / ENGINE_WASM_BYTES) * 100));
+          setEngineStatus({ state: 'loading', engine: name, message: `indiriliyor %${pct}` });
+        }
+      }
+      return true;
+    } catch (err) {
+      console.warn('Engine download failed:', err);
+      setEngineStatus({
+        state: 'error',
+        engine: name,
+        message: `indirilemedi: ${err instanceof Error ? err.message : String(err)}`,
+      });
+      preloadPromise = null; // allow a retry later
+      return false;
+    }
+  })();
+  return preloadPromise;
+}
+
 interface WorkerClient {
   url?: string;
   label?: string;
+  startPromise?: Promise<void> | null;
   worker: Worker | null;
   isReady: boolean;
   readyPromise: Promise<void> | null;
@@ -215,7 +283,8 @@ export class StockfishService {
     };
     const wasmSupported =
       typeof WebAssembly === 'object' && typeof WebAssembly.validate === 'function';
-    this.startWorker(client, wasmSupported ? ENGINE_URL_PRIMARY : ENGINE_URL_FALLBACK);
+    // The worker itself is started in waitClientReady, once the engine files are downloaded.
+    client.url = wasmSupported ? ENGINE_URL_PRIMARY : ENGINE_URL_FALLBACK;
     return client;
   }
 
@@ -282,19 +351,36 @@ export class StockfishService {
   }
 
   /**
-   * Waits until the engine really answers. A silent engine (e.g. wasm could not be loaded) used to
-   * be treated as "ready" after 4s, which made every search wait for its timeout = analysis crawled.
-   * Now: primary engine silent -> switch once to the asm.js fallback; still silent -> throw.
+   * Makes sure the engine of this client is downloaded, started and answering.
+   *  1. primary engine: download the files first (visible progress, stall detection)
+   *  2. start the worker; it gets ENGINE_INIT_MS to answer
+   *  3. silent primary -> switch once to the asm.js fallback; still silent -> throw
    */
-  private async waitClientReady(client: WorkerClient): Promise<void> {
-    if (client.isReady) return;
-    if (await this.engineAnswered(client, 20000)) return;
+  private waitClientReady(client: WorkerClient): Promise<void> {
+    if (client.isReady) return Promise.resolve();
+    if (!client.startPromise) {
+      client.startPromise = this.bootClient(client).catch((err) => {
+        client.startPromise = null; // a later call may retry
+        throw err;
+      });
+    }
+    return client.startPromise;
+  }
+
+  private async bootClient(client: WorkerClient): Promise<void> {
+    if (!client.worker) {
+      if (client.url === ENGINE_URL_PRIMARY && !(await preloadEngineAssets())) {
+        client.url = ENGINE_URL_FALLBACK; // files unreachable: go straight to the fallback
+      }
+      this.startWorker(client, client.url ?? ENGINE_URL_FALLBACK);
+    }
+    if (await this.engineAnswered(client, ENGINE_INIT_MS)) return;
 
     if (client.url === ENGINE_URL_PRIMARY) {
       console.warn('Stockfish 18 did not answer in time, switching to the fallback engine.');
       client.worker?.terminate();
       this.startWorker(client, ENGINE_URL_FALLBACK);
-      if (await this.engineAnswered(client, 20000)) return;
+      if (await this.engineAnswered(client, ENGINE_INIT_MS)) return;
     }
 
     client.worker?.terminate();
