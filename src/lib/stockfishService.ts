@@ -10,6 +10,10 @@ export interface AnalysisOptions {
   refineDepth?: number;
   /** The game's moves (from/to per ply). Lets the critical-position scan skip re-deriving them. */
   moves?: Array<{ from: string; to: string }>;
+  /** Called as soon as the fast first pass is complete (all positions, shallow depth). */
+  onFirstPass?: (evals: EngineEvaluation[]) => void;
+  /** Progress of the deep second pass. */
+  onRefineProgress?: (p: { done: number; total: number }) => void;
   /** Number of parallel engine workers (default: derived from CPU cores, max 4). */
   poolSize?: number;
   onProgress?: (progress: {
@@ -479,7 +483,8 @@ export class StockfishService {
     client: WorkerClient,
     fen: string,
     depth: number,
-    multiPv = 3
+    multiPv = 3,
+    maxMs?: number
   ): Promise<EngineEvaluation> {
     return new Promise((resolve) => {
       if (!client.worker) {
@@ -653,7 +658,9 @@ export class StockfishService {
       client.worker.addEventListener('message', onMessage);
       client.worker.postMessage(`setoption name MultiPV value ${multiPv}`);
       client.worker.postMessage(`position fen ${fen}`);
-      client.worker.postMessage(`go depth ${depth}`);
+      // maxMs = hard time cap per position (whichever comes first, depth or time) so a slow device
+      // can never spend minutes on a single deep position
+      client.worker.postMessage(maxMs ? `go depth ${depth} movetime ${maxMs}` : `go depth ${depth}`);
     });
   }
 
@@ -811,13 +818,18 @@ export class StockfishService {
     const results: EngineEvaluation[] = new Array(total);
     let finished = 0;
 
-    const searchOne = async (client: WorkerClient, fen: string, depth: number): Promise<EngineEvaluation> => {
+    const searchOne = async (
+      client: WorkerClient,
+      fen: string,
+      depth: number,
+      maxMs?: number
+    ): Promise<EngineEvaluation> => {
       const terminal = this.checkTerminalState(fen);
       if (terminal) return terminal;
       const key = `${normalizeFen(fen)}_${depth}_${targetMultiPv}`;
       const cached = this.positionCache.get(key);
       if (cached) return cached;
-      const evaluation = await this.runSearch(client, fen, depth, targetMultiPv);
+      const evaluation = await this.runSearch(client, fen, depth, targetMultiPv, maxMs);
       if (evaluation.bestMoveUci) this.positionCache.set(key, evaluation);
       await this.waitForReady(client); // flush a late 'bestmove' after a timeout/stop
       return evaluation;
@@ -837,7 +849,7 @@ export class StockfishService {
               options.onProgress?.({
                 current: finished,
                 total,
-                percent: Math.round((finished / (refineDepth ? total * 1.25 : total)) * 100),
+                percent: Math.round((finished / total) * 100),
                 fen: fens[idx],
                 eval: evaluation,
               });
@@ -854,6 +866,7 @@ export class StockfishService {
         this.stop();
         return results.filter(Boolean);
       }
+      options.onFirstPass?.(results.slice());
 
       // ---- Pass 2: refine only critical positions -----------------------
       if (refineDepth) {
@@ -862,21 +875,17 @@ export class StockfishService {
         // Cached shallow results must not be reused for the deeper pass (different key = fine)
         let done = 0;
         let next = 0;
+        const maxMs = refineDepth * 500; // d20 -> 10s cap per position
+        options.onRefineProgress?.({ done: 0, total: idxs.length });
         await Promise.all(
           pool.map(async (client) => {
             while (next < idxs.length) {
               if (options.signal?.aborted) return;
               const idx = idxs[next++];
-              const deep = await searchOne(client, fens[idx], refineDepth);
+              const deep = await searchOne(client, fens[idx], refineDepth, maxMs);
               results[idx] = deep === results[idx] ? deep : { ...deep, shallow: results[idx] };
               done++;
-              options.onProgress?.({
-                current: total + done,
-                total,
-                percent: Math.min(99, Math.round(((total + done * (total * 0.25) / Math.max(1, idxs.length)) / (total * 1.25)) * 100)),
-                fen: fens[idx],
-                eval: results[idx],
-              });
+              options.onRefineProgress?.({ done, total: idxs.length });
             }
           })
         );

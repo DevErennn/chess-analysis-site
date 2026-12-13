@@ -82,6 +82,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState(0);
+  const [isRefining, setIsRefining] = useState(false);
+  const [refineProgress, setRefineProgress] = useState({ done: 0, total: 0 });
   const [isMuted, setIsMuted] = useState<boolean>(() => isSoundMuted());
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isMoveShareModalOpen, setIsMoveShareModalOpen] = useState(false);
@@ -224,88 +226,96 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
   // Run full game analysis with Stockfish
   const startFullAnalysis = useCallback(async () => {
-    if (isAnalyzing || fens.length === 0) return;
+    if (isAnalyzing || isRefining || fens.length === 0) return;
 
     setIsAnalyzing(true);
     setAnalysisProgress(0);
+    setRefineProgress({ done: 0, total: 0 });
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
     const stockfish = getStockfishService();
-    const updatedMoves = [...initialMoves];
+    const allSans = initialMoves.map((item) => item.san);
+
+    // Turns the engine evaluations into classified moves. `provisional` = first (shallow) pass:
+    // a Brilliant needs the deep verification, so it is shown as Best until the deep pass confirms it.
+    const buildMoves = (evals: EngineEvaluation[], provisional: boolean) => {
+      const out = [...initialMoves];
+      const winLossByIndex: number[] = [];
+      for (let i = 0; i < out.length; i++) {
+        const m = out[i];
+        const rawBefore = evals[i];
+        const rawAfter = evals[i + 1];
+        if (!rawBefore || !rawAfter) continue;
+
+        const [evalBefore, evalAfter] = consistentEvalPair(rawBefore, rawAfter);
+        const r = classifyMove(
+          m.san, m.from, m.to, m.color, m.fenBefore, m.fenAfter,
+          evalBefore, evalAfter, i, allSans,
+          { prevOpponentLoss: i > 0 ? winLossByIndex[i - 1] ?? 0 : 0 }
+        );
+        winLossByIndex[i] = r.winChanceLoss;
+
+        out[i] = {
+          ...m,
+          evalBefore: evalBefore.cp,
+          evalAfter: evalAfter.cp,
+          mateBefore: evalBefore.mate,
+          mateAfter: evalAfter.mate,
+          scoreBefore: evalBefore.score,
+          scoreAfter: evalAfter.score,
+          bestMoveUci: evalBefore.bestMoveUci,
+          bestMoveSan: evalBefore.bestMoveSan,
+          winChanceBefore: r.winChanceBefore,
+          winChanceAfter: r.winChanceAfter,
+          winChanceLoss: r.winChanceLoss,
+          cpl: r.cpl,
+          accuracy: r.accuracy,
+          isBook: r.isBook,
+          classification: provisional && r.classification === 'brilliant' ? 'best' : r.classification,
+          comment: r.comment,
+          multiPvLines: evalBefore.lines,
+        };
+      }
+      return out;
+    };
 
     try {
-      // Analyze all positions (N+1 FENs)
+      // Pass 1 (fast, shallow) for every position -> results are shown right away.
+      // Pass 2 (deep) only for the critical positions -> labels are refined in the background.
       const evals = await stockfish.analyzePositions(fens, {
-        depth: Math.min(depth, 14),          // fast first pass for every position
-        refineDepth: depth > 14 ? depth : 20, // only critical positions get the deep search
-        moves: updatedMoves.map((mv) => ({ from: mv.from, to: mv.to })),
+        depth: Math.min(depth, 14),
+        refineDepth: depth > 14 ? depth : 20,
+        moves: initialMoves.map((mv) => ({ from: mv.from, to: mv.to })),
         profileId,
         signal: controller.signal,
         onProgress: (prog) => {
           setAnalysisProgress(prog.percent);
         },
+        onFirstPass: (firstEvals) => {
+          if (controller.signal.aborted || firstEvals.length !== fens.length) return;
+          setAnalyzedMoves(buildMoves(firstEvals, true));
+          setAnalysisProgress(100);
+          setIsAnalyzing(false);
+          setIsRefining(true);
+        },
+        onRefineProgress: (p) => {
+          if (!controller.signal.aborted) setRefineProgress(p);
+        },
       });
 
       if (!controller.signal.aborted && evals.length === fens.length) {
-        const allSans = updatedMoves.map((item) => item.san);
-        // Classify each move
-        const winLossByIndex: number[] = [];
-        for (let i = 0; i < updatedMoves.length; i++) {
-          const m = updatedMoves[i];
-          const rawBefore = evals[i];
-          const rawAfter = evals[i + 1];
-
-          if (rawBefore && rawAfter) {
-            const [evalBefore, evalAfter] = consistentEvalPair(rawBefore, rawAfter);
-            const classificationResult = classifyMove(
-              m.san,
-              m.from,
-              m.to,
-              m.color,
-              m.fenBefore,
-              m.fenAfter,
-              evalBefore,
-              evalAfter,
-              i,
-              allSans,
-              { prevOpponentLoss: i > 0 ? winLossByIndex[i - 1] ?? 0 : 0 }
-            );
-            winLossByIndex[i] = classificationResult.winChanceLoss;
-
-            updatedMoves[i] = {
-              ...m,
-              evalBefore: evalBefore.cp,
-              evalAfter: evalAfter.cp,
-              mateBefore: evalBefore.mate,
-              mateAfter: evalAfter.mate,
-              scoreBefore: evalBefore.score,
-              scoreAfter: evalAfter.score,
-              bestMoveUci: evalBefore.bestMoveUci,
-              bestMoveSan: evalBefore.bestMoveSan,
-              winChanceBefore: classificationResult.winChanceBefore,
-              winChanceAfter: classificationResult.winChanceAfter,
-              winChanceLoss: classificationResult.winChanceLoss,
-              cpl: classificationResult.cpl,
-              accuracy: classificationResult.accuracy,
-              isBook: classificationResult.isBook,
-              classification: classificationResult.classification,
-              comment: classificationResult.comment,
-              multiPvLines: evalBefore.lines,
-            };
-          }
-        }
-
-        setAnalyzedMoves(updatedMoves);
+        setAnalyzedMoves(buildMoves(evals, false));
         setAnalysisProgress(100);
       }
     } catch (err) {
       console.error('Analysis error:', err);
     } finally {
       setIsAnalyzing(false);
+      setIsRefining(false);
     }
-  }, [isAnalyzing, fens, depth, initialMoves, profileId]);
+  }, [isAnalyzing, isRefining, fens, depth, initialMoves, profileId]);
 
   // Stop analysis
   const stopAnalysis = useCallback(() => {
@@ -315,6 +325,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     }
     getStockfishService().stop();
     setIsAnalyzing(false);
+    setIsRefining(false);
   }, []);
 
   // Sandbox Mode Handlers
@@ -632,6 +643,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               {isAnalyzing ? (
                 <span className="text-chess-accent font-semibold animate-pulse">
                   Hesaplanıyor (%{analysisProgress})...
+                </span>
+              ) : isRefining ? (
+                <span className="text-yellow-400 font-semibold animate-pulse" title="Sonuçlar hazır; kritik hamleler derin taramayla doğrulanıyor, etiketler güncellenebilir.">
+                  Hassas tarama {refineProgress.done}/{refineProgress.total}…
                 </span>
               ) : (
                 <>
@@ -1080,6 +1095,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               isPlaying={isPlaying}
               isAnalyzing={isAnalyzing}
               analysisProgress={analysisProgress}
+              isRefining={isRefining}
+              refineProgress={refineProgress}
               depth={depth}
               profileId={profileId}
               onFirst={handleFirst}
