@@ -184,11 +184,18 @@ interface WorkerClient {
  * Critical = big win% swing, an "only move" (huge MultiPV gap), or a material sacrifice that
  * could be a Brilliant (these must be verified deeply: a depth-14 eval can make a bad sac look fine).
  */
+/** Win% swing / MultiPV gap (cp) above which a move is re-searched deeply. */
+export const CRITICAL_SWING_WIN_PCT = 1.5;
+export const CRITICAL_ENGINE_GAP_CP = 100;
+
 export function selectCriticalPositions(
   fens: string[],
   results: EngineEvaluation[],
-  playedMoves?: Array<{ from: string; to: string }>
+  playedMoves?: Array<{ from: string; to: string }>,
+  opts: { swing?: number; gap?: number } = {}
 ): Set<number> {
+  const swingLimit = opts.swing ?? CRITICAL_SWING_WIN_PCT;
+  const gapLimit = opts.gap ?? CRITICAL_ENGINE_GAP_CP;
   const critical = new Set<number>();
   for (let i = 0; i < fens.length - 1; i++) {
     const before = results[i];
@@ -205,7 +212,7 @@ export function selectCriticalPositions(
       sacrificeCandidate = !!played && detectSacrifice(fens[i], played.from, played.to).isSacrifice;
     }
 
-    if (swing >= 1.5 || gap >= 100 || sacrificeCandidate) {
+    if (swing >= swingLimit || gap >= gapLimit || sacrificeCandidate) {
       critical.add(i);
       critical.add(i + 1);
     }
@@ -786,7 +793,7 @@ export class StockfishService {
     const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { deviceMemory?: number }) : null;
     const cores = nav?.hardwareConcurrency || 2;
     const memGb = nav?.deviceMemory ?? 8;
-    const defaultPool = memGb >= 8 && cores >= 4 ? 2 : 1;
+    const defaultPool = memGb >= 8 && cores >= 8 ? 3 : memGb >= 8 && cores >= 4 ? 2 : 1;
     const poolSize = Math.max(1, Math.min(options.poolSize ?? defaultPool, 3, total));
 
     // Pool: the shared analysis worker + extra workers that live only for this run

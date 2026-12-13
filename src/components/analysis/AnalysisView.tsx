@@ -251,6 +251,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       if (!controller.signal.aborted && evals.length === fens.length) {
         const allSans = updatedMoves.map((item) => item.san);
         // Classify each move
+        const winLossByIndex: number[] = [];
         for (let i = 0; i < updatedMoves.length; i++) {
           const m = updatedMoves[i];
           const rawBefore = evals[i];
@@ -268,8 +269,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               evalBefore,
               evalAfter,
               i,
-              allSans
+              allSans,
+              { prevOpponentLoss: i > 0 ? winLossByIndex[i - 1] ?? 0 : 0 }
             );
+            winLossByIndex[i] = classificationResult.winChanceLoss;
 
             updatedMoves[i] = {
               ...m,

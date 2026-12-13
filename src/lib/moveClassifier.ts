@@ -21,6 +21,9 @@ export const CLASSIFICATION_THRESHOLDS = {
   GOOD_MAX_LOSS: 5.0,        // Loss <= 5.0% -> İyi (Good)
   INACCURACY_MAX_LOSS: 10.0, // Loss 5.0% - 10.0% -> Şüpheli (Inaccuracy)
   MISTAKE_MAX_LOSS: 20.0,    // Loss 10.0% - 20.0% -> Hata (Mistake)
+  MISS_MIN_OPPONENT_LOSS: 10.0, // Opponent's previous move lost >= this (a mistake/blunder) -> a chance to capitalize
+  MISS_MIN_LOSS: 5.0,           // The move must lose at least this much win% (inaccuracy level) to count as a failure to capitalize
+  MISS_MIN_WIN_AFTER: 40.0,     // A miss is not outright losing the game (that stays a Mistake/Blunder)
   // Loss > 20.0% -> Büyük Hata (Blunder)
 
   // MultiPV gap thresholds (centipawns)
@@ -481,7 +484,8 @@ export function classifyMove(
   evalBefore: EngineEvaluation,
   evalAfter: EngineEvaluation,
   moveIndex: number,
-  allSans: string[] = []
+  allSans: string[] = [],
+  context: { prevOpponentLoss?: number } = {}
 ): {
   classification: MoveClassification;
   winChanceBefore: number;
@@ -700,8 +704,24 @@ export function classifyMove(
   const leadCollapsing = winBefore >= 70.0 && winAfter <= 40.0;
   const isStillDecisivelyWinning = winAfter >= 65.0;
 
-  // A move CANNOT be a blunder if the player is still in a decisive winning position (winAfter >= 65%)
-  if (!isStillDecisivelyWinning && (winLoss > CLASSIFICATION_THRESHOLDS.MISTAKE_MAX_LOSS || threwAwayMate || leadCollapsing)) {
+  // Miss (Kaçırılan hamle): a winning chance was there (the opponent just erred, or a forced mate
+  // existed) and the move failed to take it - but the player is not simply losing afterwards.
+  // Previously these were all reported as Mistake/Blunder.
+  const prevOpponentLoss = context.prevOpponentLoss ?? 0;
+  // (A forced mate thrown away into an EQUAL/worse position stays a Blunder; only when the player
+  //  is still clearly better is it a Miss.)
+  const failedToCapitalize =
+    (threwAwayMate && isStillDecisivelyWinning) ||
+    (winAfter >= CLASSIFICATION_THRESHOLDS.MISS_MIN_WIN_AFTER &&
+      prevOpponentLoss >= CLASSIFICATION_THRESHOLDS.MISS_MIN_OPPONENT_LOSS &&
+      winLoss > CLASSIFICATION_THRESHOLDS.MISS_MIN_LOSS);
+
+  if (failedToCapitalize) {
+    classification = 'miss';
+    comment = threwAwayMate
+      ? 'Kaçırılan fırsat! Zorunlu mat yolu vardı, ancak bu hamle onu kaçırdı.'
+      : 'Kaçırılan fırsat! Rakibin hatasından yararlanılamadı, daha güçlü bir devam vardı.';
+  } else if (!isStillDecisivelyWinning && (winLoss > CLASSIFICATION_THRESHOLDS.MISTAKE_MAX_LOSS || threwAwayMate || leadCollapsing)) {
     classification = 'blunder';
     comment = threwAwayMate
       ? 'Büyük hata! Zorunlu mat kazancı kaçırıldı.'
