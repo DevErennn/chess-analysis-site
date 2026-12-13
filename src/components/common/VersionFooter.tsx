@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getEngineStatus, subscribeEngineStatus, type EngineStatus } from '../../lib/stockfishService';
 
 /** Build revision of the engine/analysis logic - bump when the analysis behaviour changes. */
-const ANALYSIS_REVISION = 'r2';
+const ANALYSIS_REVISION = 'r3';
 
 const STATE_LABEL: Record<EngineStatus['state'], string> = {
   idle: 'beklemede',
