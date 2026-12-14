@@ -11,6 +11,7 @@ import type {
   PhaseAdvice,
 } from '../types/chess';
 import { isBookMove } from './openingExplorer';
+import { explainMove } from './moveExplainer';
 
 /**
  * Centralized thresholds for move classification and accuracy calculation.
@@ -474,7 +475,7 @@ export function getMultiPvGap(evalBefore: EngineEvaluation, color: 'w' | 'b'): n
  * - Opening book integration
  * - Critical phase transitions (winning to losing, missed mates)
  */
-export function classifyMove(
+function classifyMoveCore(
   moveSan: string,
   from: string,
   to: string,
@@ -757,6 +758,53 @@ export function classifyMove(
     isBook: false,
     comment,
   };
+}
+
+/**
+ * Hamleyi sınıflandırır ve pozisyona özel Türkçe açıklama üretir.
+ * Sınıflandırma kararı classifyMoveCore'da verilir; burada yalnızca `comment` alanı,
+ * hamlenin NEDEN o sınıfta olduğunu anlatan açıklamayla değiştirilir.
+ * Açıklama üretilemezse çekirdeğin sabit cümlesi korunur.
+ */
+export function classifyMove(
+  ...args: Parameters<typeof classifyMoveCore>
+): ReturnType<typeof classifyMoveCore> {
+  const result = classifyMoveCore(...args);
+  const [moveSan, from, to, color, fenBefore, , evalBefore, evalAfter, , , context] = args;
+
+  try {
+    let isForced = false;
+    try {
+      isForced = new Chess(fenBefore).moves().length === 1;
+    } catch {
+      /* geçersiz FEN (testlerde sahte FEN olabilir) */
+    }
+
+    const sac = result.classification === 'brilliant' ? detectSacrifice(fenBefore, from, to) : undefined;
+
+    const explanation = explainMove({
+      san: moveSan,
+      from,
+      to,
+      color,
+      fenBefore,
+      evalBefore,
+      evalAfter,
+      classification: result.classification,
+      winBefore: result.winChanceBefore,
+      winAfter: result.winChanceAfter,
+      winLoss: result.winChanceLoss,
+      isForced,
+      isBook: result.isBook,
+      prevOpponentLoss: context?.prevOpponentLoss ?? 0,
+      sacrifice: sac ? { pieceName: sac.pieceName, square: sac.square } : undefined,
+    });
+
+    if (explanation) return { ...result, comment: explanation };
+  } catch {
+    /* açıklama üretilemedi -> sabit cümle kalsın */
+  }
+  return result;
 }
 
 /**
