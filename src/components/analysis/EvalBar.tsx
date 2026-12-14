@@ -1,10 +1,17 @@
 import React from 'react';
+import { formatScoreLabel, normalizeScore, whiteBarPercent, whoIsAhead } from '../../lib/evalDisplay';
 
 interface EvalBarProps {
+  /** Beyaz bakış açısıyla centipawn (+ Beyaz lehine) */
   cp?: number;
+  /** Beyaz bakış açısıyla mat (+ Beyaz mat eder, − Siyah mat eder) */
   mate?: number | null;
   orientation?: 'white' | 'black';
   height?: number | string;
+  /** false ise henüz analiz yoktur: çubuk soluk ve "—" gösterilir (sahte 0.0 yerine). */
+  hasEval?: boolean;
+  /** Konumda mat verilmiş. Etiket "M1" yerine "1-0" / "0-1" olur. */
+  isCheckmate?: boolean;
 }
 
 export const EvalBar: React.FC<EvalBarProps> = ({
@@ -12,74 +19,72 @@ export const EvalBar: React.FC<EvalBarProps> = ({
   mate = null,
   orientation = 'white',
   height = '100%',
+  hasEval = true,
+  isCheckmate = false,
 }) => {
-  // Calculate percentage of White's share of the bar (0 to 100)
-  let whitePercent = 50;
+  const score = hasEval ? normalizeScore({ cp, mate }) ?? { mate: null, cp: 0 } : null;
 
-  if (mate !== null && mate !== undefined) {
-    whitePercent = mate > 0 ? 100 : 0;
-  } else {
-    const clampedCp = Math.max(-2500, Math.min(2500, cp));
-    whitePercent = 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * clampedCp)) - 1);
+  const whitePercent = score ? whiteBarPercent(score) : 50;
+  const ahead = score ? whoIsAhead(score) : 'equal';
+
+  let label = '—';
+  if (score) {
+    if (isCheckmate && score.mate !== null) label = score.mate > 0 ? '1-0' : '0-1';
+    else label = formatScoreLabel(score);
   }
 
-  // Format display text
-  let label = '0.0';
-  if (mate !== null && mate !== undefined) {
-    label = `M${Math.abs(mate)}`;
-  } else {
-    const evalNumber = cp / 100;
-    label = evalNumber > 0 ? `+${evalNumber.toFixed(1)}` : evalNumber.toFixed(1);
-  }
-
-  const isAdvantageWhite = (mate !== null && mate > 0) || (mate === null && cp >= 0);
+  // Beyaz öndeyse (veya eşitse) etiket Beyaz bölgesinde; Siyah öndeyse Siyah bölgesinde.
+  const labelOnWhiteSide = ahead !== 'b';
   const isWhiteOrientation = orientation === 'white';
 
-  // Heights of top and bottom sections based on board orientation
-  const topPercent = isWhiteOrientation ? (100 - whitePercent) : whitePercent;
-  const bottomPercent = isWhiteOrientation ? whitePercent : (100 - whitePercent);
+  const topPercent = isWhiteOrientation ? 100 - whitePercent : whitePercent;
+  const bottomPercent = isWhiteOrientation ? whitePercent : 100 - whitePercent;
 
-  // Colors: when orientation is white, top is black and bottom is white.
-  // When orientation is black, top is white and bottom is black.
-  const topBg = isWhiteOrientation ? 'bg-[#1b1a17]' : 'bg-[#f1f1f1]';
-  const bottomBg = isWhiteOrientation ? 'bg-[#f1f1f1]' : 'bg-[#1b1a17]';
+  const topIsWhiteSide = !isWhiteOrientation;
+  const topBg = topIsWhiteSide ? 'bg-[#f1f1f1]' : 'bg-[#1b1a17]';
+  const bottomBg = topIsWhiteSide ? 'bg-[#1b1a17]' : 'bg-[#f1f1f1]';
+  const topText = topIsWhiteSide ? 'text-gray-900' : 'text-gray-200';
+  const bottomText = topIsWhiteSide ? 'text-gray-200' : 'text-gray-900';
 
-  // Determine whether label goes in top or bottom section
-  const showLabelTop = isWhiteOrientation ? !isAdvantageWhite : isAdvantageWhite;
-  const showLabelBottom = isWhiteOrientation ? isAdvantageWhite : !isAdvantageWhite;
+  const showLabelTop = topIsWhiteSide ? labelOnWhiteSide : !labelOnWhiteSide;
+  const showLabelBottom = !showLabelTop;
 
-  const topTextColor = isWhiteOrientation ? 'text-gray-300' : 'text-gray-900';
-  const bottomTextColor = isWhiteOrientation ? 'text-gray-900' : 'text-gray-300';
+  const title = score
+    ? `Değerlendirme: ${label}${ahead === 'w' ? ' (Beyaz önde)' : ahead === 'b' ? ' (Siyah önde)' : ' (Eşit)'}`
+    : 'Henüz analiz edilmedi';
 
   return (
     <div
       style={{ height }}
-      className="relative w-6 sm:w-8 h-full bg-[#1f1e1b] rounded-xl overflow-hidden shadow-inner flex flex-col justify-between border border-chess-border select-none shrink-0"
-      title={`Değerlendirme: ${label}`}
+      role="img"
+      aria-label={title}
+      title={title}
+      className={`relative w-7 sm:w-9 h-full bg-[#1f1e1b] rounded-xl overflow-hidden shadow-inner flex flex-col justify-between border border-chess-border select-none shrink-0 ${
+        score ? '' : 'opacity-60'
+      }`}
     >
-      {/* Top Area */}
+      {/* Üst bölge */}
       <div
-        className={`w-full ${topBg} transition-all duration-300 ease-out relative flex items-start justify-center pt-1.5`}
+        className={`w-full ${topBg} transition-all duration-500 ease-out relative flex items-start justify-center pt-1.5`}
         style={{ height: `${topPercent}%` }}
       >
         {showLabelTop && (
-          <span className={`text-[10px] font-black ${topTextColor} tracking-tight font-mono z-10 drop-shadow`}>
-            {label}
-          </span>
+          <span className={`text-[11px] font-black ${topText} tracking-tight font-mono z-10`}>{label}</span>
         )}
       </div>
 
-      {/* Bottom Area */}
+      {/* Alt bölge */}
       <div
-        className={`w-full ${bottomBg} transition-all duration-300 ease-out relative flex items-end justify-center pb-1.5`}
+        className={`w-full ${bottomBg} transition-all duration-500 ease-out relative flex items-end justify-center pb-1.5`}
         style={{ height: `${bottomPercent}%` }}
       >
         {showLabelBottom && (
-          <span className={`text-[10px] font-black ${bottomTextColor} tracking-tight font-mono z-10 drop-shadow`}>
-            {label}
-          </span>
+          <span className={`text-[11px] font-black ${bottomText} tracking-tight font-mono z-10`}>{label}</span>
         )}
       </div>
+
+      {/* Denge (0.0) çizgisi */}
+      <div className="pointer-events-none absolute left-0 right-0 top-1/2 h-px bg-red-500/70 z-20" />
     </div>
   );
 };

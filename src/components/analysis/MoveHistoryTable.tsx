@@ -1,12 +1,23 @@
 import React, { useEffect, useRef } from 'react';
 import type { MoveAnalysis } from '../../types/chess';
 import { ClassificationBadge } from './ClassificationBadge';
+import { shortMoveEval } from '../../lib/evalDisplay';
 
 interface MoveHistoryTableProps {
   moves: MoveAnalysis[];
   currentStep: number;
   onSelectStep: (step: number) => void;
 }
+
+const EvalTag: React.FC<{ move: MoveAnalysis }> = ({ move }) => {
+  const label = shortMoveEval(move);
+  if (!label) return null;
+  return (
+    <span className="text-[10px] font-mono font-semibold opacity-60" title="Hamle sonrası değerlendirme">
+      {label}
+    </span>
+  );
+};
 
 export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
   moves,
@@ -94,6 +105,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
                     }`}
                   >
                     <span>{pair.white.san}</span>
+                    <EvalTag move={pair.white} />
                     {pair.white.classification && (
                       <ClassificationBadge
                         classification={pair.white.classification}
@@ -118,6 +130,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
                     }`}
                   >
                     <span>{pair.black.san}</span>
+                    <EvalTag move={pair.black} />
                     {pair.black.classification && (
                       <ClassificationBadge
                         classification={pair.black.classification}

@@ -51,6 +51,8 @@ import {
   playMoveSound 
 } from '../../lib/soundEffects';
 import { EvalBar } from './EvalBar';
+import { MoveScoreStrip } from './MoveScoreStrip';
+import { normalizeScore } from '../../lib/evalDisplay';
 import { BoardWithArrows } from './BoardWithArrows';
 import { EvalGraph } from './EvalGraph';
 import { MoveHistoryTable } from './MoveHistoryTable';
@@ -449,6 +451,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               fenAfter: nextFen,
               evalBefore: prevEval.cp,
               evalAfter: res.cp,
+              mateBefore: prevEval.mate,
+              mateAfter: res.mate,
+              scoreBefore: prevEval.score,
+              scoreAfter: res.score,
               classification: classRes.classification,
               comment: classRes.comment,
               winChanceBefore: classRes.winChanceBefore,
@@ -595,8 +601,19 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   };
 
   // Evaluation display scores
-  const currentEvalCp = isSandboxMode ? (sandboxEval?.cp ?? 0) : (activeMove?.evalAfter ?? 0);
-  const currentEvalMate = isSandboxMode ? (sandboxEval?.mate ?? null) : (activeMove?.mateAfter ?? null);
+  // Başlangıç konumunda (adım 0) ilk hamlenin "önceki" değerlendirmesi gösterilir.
+  const firstMove = analyzedMoves[0];
+  const barScore = isSandboxMode
+    ? normalizeScore(sandboxEval ? { score: sandboxEval.score, cp: sandboxEval.cp, mate: sandboxEval.mate } : null)
+    : activeMove
+    ? normalizeScore({ score: activeMove.scoreAfter, cp: activeMove.evalAfter, mate: activeMove.mateAfter })
+    : normalizeScore(
+        firstMove ? { score: firstMove.scoreBefore, cp: firstMove.evalBefore, mate: firstMove.mateBefore } : null
+      );
+  const currentEvalCp = barScore?.cp ?? 0;
+  const currentEvalMate = barScore?.mate ?? null;
+  const hasBarEval = barScore !== null;
+  const barIsCheckmate = (isSandboxMode ? sandboxActiveMove?.san : activeMove?.san)?.endsWith('#') ?? false;
 
   // Players
   const isWhiteBottom = orientation === 'white';
@@ -812,6 +829,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 <EvalBar
                   cp={currentEvalCp}
                   mate={currentEvalMate}
+                  hasEval={hasBarEval}
+                  isCheckmate={barIsCheckmate}
                   orientation={orientation}
                   height="100%"
                 />
@@ -963,6 +982,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   )}
                 </div>
 
+                {sandboxActiveMove && <MoveScoreStrip move={sandboxActiveMove} />}
+
                 {/* Sandbox Last Move Feedback */}
                 {sandboxActiveMove?.classification && (
                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-chess-surface/60 border border-indigo-500/30 text-xs animate-in fade-in">
@@ -1001,6 +1022,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   <span>🧪 Bu hamleyi oynasaydım ne olurdu? (Varyant Dene)</span>
                 </button>
               </div>
+            )}
+
+            {/* Oynanan hamlenin değerlendirme puanı */}
+            {!isSandboxMode && activeMove && (
+              <MoveScoreStrip move={activeMove} className="w-full max-w-[500px] px-1" />
             )}
 
             {/* Move Explanation Bar (When not in sandbox) */}
@@ -1059,7 +1085,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               isBoardPinned ? 'flex-1 min-h-0 lg:h-full overflow-y-auto pr-0.5 sm:pr-1 pb-4' : ''
             }`}
           >
-            {/* Mobile-only Move Explanation & Sandbox */}
+            {/* Mobile-only Move Score, Explanation & Sandbox */}
+            {!isSandboxMode && activeMove && (
+              <MoveScoreStrip move={activeMove} className="lg:hidden w-full px-1" />
+            )}
             {!isSandboxMode && activeMove && (
               <div className={`lg:hidden w-full p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-md transition-all ${
                 activeMove.classification === 'brilliant'
