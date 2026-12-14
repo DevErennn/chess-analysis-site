@@ -10,6 +10,10 @@ export interface AnalysisOptions {
   refineDepth?: number;
   /** The game's moves (from/to per ply). Lets the critical-position scan skip re-deriving them. */
   moves?: Array<{ from: string; to: string }>;
+  /** Win% swing above which a move counts as critical (lower = more moves are re-searched deeply). */
+  criticalSwing?: number;
+  /** MultiPV gap (cp) above which a move counts as critical. */
+  criticalGap?: number;
   /** Stop deep searches early once a position is settled (default on). */
   adaptiveRefine?: boolean;
   /** Called as soon as the fast first pass is complete (all positions, shallow depth). */
@@ -937,7 +941,10 @@ export class StockfishService {
 
       // ---- Pass 2: refine only critical positions -----------------------
       if (refineDepth) {
-        const critical = selectCriticalPositions(fens, results, options.moves);
+        const critical = selectCriticalPositions(fens, results, options.moves, {
+          swing: options.criticalSwing,
+          gap: options.criticalGap,
+        });
         const idxs = [...critical].sort((a, b) => a - b);
         // Cached shallow results must not be reused for the deeper pass (different key = fine)
         let done = 0;

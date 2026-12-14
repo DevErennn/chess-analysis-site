@@ -15,7 +15,13 @@ import {
   Zap
 } from 'lucide-react';
 import type { EngineProfileId } from '../../types/chess';
-import { ENGINE_PROFILES } from '../../lib/engineProfiles';
+import {
+  ENGINE_PROFILES,
+  DEFAULT_PROFILE_ID,
+  estimateAnalysisSeconds,
+  formatEstimate,
+} from '../../lib/engineProfiles';
+import type { EngineProfile } from '../../lib/engineProfiles';
 
 interface AnalysisControlsProps {
   currentStep: number;
@@ -26,7 +32,6 @@ interface AnalysisControlsProps {
   /** Second, deep pass is still running in the background (results are already shown). */
   isRefining?: boolean;
   refineProgress?: { done: number; total: number };
-  depth: number;
   profileId?: EngineProfileId;
   onFirst: () => void;
   onPrev: () => void;
@@ -36,7 +41,6 @@ interface AnalysisControlsProps {
   onFlipBoard: () => void;
   onStartAnalysis: () => void;
   onStopAnalysis: () => void;
-  onChangeDepth: (depth: number) => void;
   onChangeProfile?: (profileId: EngineProfileId) => void;
 }
 
@@ -48,8 +52,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
   analysisProgress,
   isRefining = false,
   refineProgress = { done: 0, total: 0 },
-  depth,
-  profileId = 'stockfish-16',
+  profileId = DEFAULT_PROFILE_ID,
   onFirst,
   onPrev,
   onNext,
@@ -58,10 +61,9 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
   onFlipBoard,
   onStartAnalysis,
   onStopAnalysis,
-  onChangeDepth,
   onChangeProfile,
 }) => {
-  const currentProfile = ENGINE_PROFILES[profileId] || ENGINE_PROFILES['stockfish-16'];
+  const currentProfile = ENGINE_PROFILES[profileId] || ENGINE_PROFILES[DEFAULT_PROFILE_ID];
   return (
     <div className="w-full space-y-4">
       {/* Navigation Buttons Row */}
@@ -135,88 +137,71 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
         </button>
       </div>
 
-      {/* Engine Profile & Stockfish Controls */}
+      {/* Engine Mode Selector */}
       <div className="bg-chess-surface p-3.5 rounded-xl border border-chess-border space-y-3">
-        {/* Profile Selector */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Cpu className="w-3.5 h-3.5 text-chess-accent" />
-              <span>Analiz Motoru & Profil:</span>
-            </span>
-            <span className={`text-[10px] px-2 py-0.5 rounded-full border font-mono font-bold ${currentProfile.badgeColor}`}>
-              {currentProfile.shortName}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            {(Object.values(ENGINE_PROFILES) as (typeof currentProfile)[]).map((prof) => {
-              const isSelected = prof.id === profileId;
-              const Icon = prof.id === 'tactical-depth' ? Flame : prof.id === 'master-deep' ? Crown : prof.id === 'fast-scan' ? Zap : Cpu;
-              return (
-                <button
-                  key={prof.id}
-                  type="button"
-                  disabled={isAnalyzing}
-                  onClick={() => {
-                    if (onChangeProfile) onChangeProfile(prof.id);
-                    onChangeDepth(prof.defaultDepth);
-                  }}
-                  className={`p-2 rounded-lg text-left border transition-all cursor-pointer disabled:opacity-50 ${
-                    isSelected
-                      ? 'bg-chess-card border-chess-accent shadow-sm'
-                      : 'bg-chess-surface hover:bg-chess-cardHover border-chess-border text-gray-400 hover:text-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-gray-200">
-                    <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-chess-accent' : 'text-gray-400'}`} />
-                    <span className="truncate">{prof.shortName}</span>
-                  </div>
-                  <div className="text-[10px] text-gray-400 truncate mt-0.5 font-mono">
-                    {prof.tagline}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
+            <Cpu className="w-3.5 h-3.5 text-chess-accent" />
+            <span>Analiz Modu</span>
+          </span>
+          <span className={`text-[10px] px-2 py-0.5 rounded-full border font-mono font-bold ${currentProfile.badgeColor}`}>
+            {currentProfile.shortName}
+          </span>
         </div>
 
-        {/* Depth & Engine Info */}
-        <div className="flex items-center justify-between pt-1 border-t border-chess-border/60 text-xs">
-          <div className="text-[11px] text-gray-400 truncate max-w-[220px]">
-            {currentProfile.description}
-          </div>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Analiz modu">
+          {(Object.values(ENGINE_PROFILES) as EngineProfile[]).map((prof) => {
+            const isSelected = prof.id === profileId;
+            const Icon = prof.id === 'tactical-depth' ? Flame : prof.id === 'master-deep' ? Crown : prof.id === 'fast-scan' ? Zap : Cpu;
+            const estimate = formatEstimate(estimateAnalysisSeconds(prof, totalSteps + 1));
+            return (
+              <button
+                key={prof.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                disabled={isAnalyzing || isRefining}
+                onClick={() => onChangeProfile?.(prof.id)}
+                className={`p-2.5 rounded-xl text-left border-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                  isSelected
+                    ? `${prof.badgeColor} shadow-md`
+                    : 'bg-chess-surface hover:bg-chess-cardHover border-chess-border text-gray-400 hover:text-white'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="flex items-center gap-1.5 text-xs font-extrabold">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{prof.shortName}</span>
+                  </span>
+                  <span className="text-[10px] font-mono opacity-80">{estimate}</span>
+                </div>
+                <div className="text-[10px] mt-1 leading-snug opacity-80">{prof.tagline}</div>
+              </button>
+            );
+          })}
+        </div>
 
-          <div className="flex items-center gap-1.5 text-xs shrink-0 ml-2">
-            <span className="text-gray-400 text-[11px]">Derinlik:</span>
-            <select
-              value={depth}
-              disabled={isAnalyzing}
-              onChange={(e) => onChangeDepth(Number(e.target.value))}
-              className="bg-chess-card border border-chess-border text-white text-xs rounded-lg px-2 py-1 outline-none focus:border-chess-accent cursor-pointer disabled:opacity-50"
-            >
-              {Array.from(
-                new Set([
-                  ...Object.values(ENGINE_PROFILES).map((p) => p.defaultDepth),
-                  depth,
-                ])
-              )
-                .sort((a, b) => a - b)
-                .map((d) => {
-                  const matchingProfile = Object.values(ENGINE_PROFILES).find(
-                    (p) => p.defaultDepth === d
-                  );
-                  const label = matchingProfile
-                    ? matchingProfile.shortName.replace(/ \(.*\)/, '')
-                    : 'Özel';
-                  return (
-                    <option key={d} value={d}>
-                      {d} ({label})
-                    </option>
-                  );
-                })}
-            </select>
-          </div>
+        {/* Seçili modun ayrıntıları: motor bu modda tam olarak ne yapıyor? */}
+        <div className={`rounded-lg border p-2.5 space-y-1.5 ${currentProfile.badgeColor}`}>
+          <p className="text-[11px] leading-snug text-gray-200">{currentProfile.description}</p>
+          <ul className="flex flex-wrap gap-1.5">
+            {currentProfile.highlights.map((h) => (
+              <li
+                key={h}
+                className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/25 text-gray-200"
+              >
+                {h}
+              </li>
+            ))}
+          </ul>
+          {!currentProfile.canAwardBrilliant && (
+            <p className="text-[10px] text-amber-300/90 leading-snug">
+              Bu modda Parlak (!!) hamle verilmez; derin doğrulama gerektiren etiketler için NORMAL veya üstünü seçin.
+            </p>
+          )}
+          <p className="text-[10px] text-gray-400 leading-snug">
+            Süreler {totalSteps} hamlelik bu oyun için tahminidir; cihazınıza göre değişir.
+          </p>
         </div>
 
         {/* Action Button */}

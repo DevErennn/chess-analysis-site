@@ -486,7 +486,7 @@ function classifyMoveCore(
   evalAfter: EngineEvaluation,
   moveIndex: number,
   allSans: string[] = [],
-  context: { prevOpponentLoss?: number } = {}
+  context: { prevOpponentLoss?: number; provisional?: boolean } = {}
 ): {
   classification: MoveClassification;
   winChanceBefore: number;
@@ -769,7 +769,11 @@ function classifyMoveCore(
 export function classifyMove(
   ...args: Parameters<typeof classifyMoveCore>
 ): ReturnType<typeof classifyMoveCore> {
-  const result = classifyMoveCore(...args);
+  let result = classifyMoveCore(...args);
+  // İlk (sığ) geçişte ya da derin doğrulaması olmayan modda Parlak (!!) verilmez: Best olarak gösterilir.
+  if (args[10]?.provisional && result.classification === 'brilliant') {
+    result = { ...result, classification: 'best' };
+  }
   const [moveSan, from, to, color, fenBefore, , evalBefore, evalAfter, , , context] = args;
 
   try {

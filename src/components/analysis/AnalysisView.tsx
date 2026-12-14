@@ -43,6 +43,7 @@ import {
   calculatePhaseAdvice
 } from '../../lib/moveClassifier';
 import { detectOpening } from '../../lib/openingExplorer';
+import { ENGINE_PROFILES, DEFAULT_PROFILE_ID } from '../../lib/engineProfiles';
 import { 
   isSoundMuted, 
   toggleSoundMuted, 
@@ -77,8 +78,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
-  const [depth, setDepth] = useState<number>(14);
-  const [profileId, setProfileId] = useState<EngineProfileId>('fast-scan');
+  const [profileId, setProfileId] = useState<EngineProfileId>(DEFAULT_PROFILE_ID);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState(0);
@@ -235,6 +235,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
+    const profile = ENGINE_PROFILES[profileId] ?? ENGINE_PROFILES[DEFAULT_PROFILE_ID];
     const stockfish = getStockfishService();
     const allSans = initialMoves.map((item) => item.san);
 
@@ -253,7 +254,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         const r = classifyMove(
           m.san, m.from, m.to, m.color, m.fenBefore, m.fenAfter,
           evalBefore, evalAfter, i, allSans,
-          { prevOpponentLoss: i > 0 ? winLossByIndex[i - 1] ?? 0 : 0 }
+          { prevOpponentLoss: i > 0 ? winLossByIndex[i - 1] ?? 0 : 0, provisional }
         );
         winLossByIndex[i] = r.winChanceLoss;
 
@@ -273,7 +274,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           cpl: r.cpl,
           accuracy: r.accuracy,
           isBook: r.isBook,
-          classification: provisional && r.classification === 'brilliant' ? 'best' : r.classification,
+          classification: r.classification,
           comment: r.comment,
           multiPvLines: evalBefore.lines,
         };
@@ -285,8 +286,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       // Pass 1 (fast, shallow) for every position -> results are shown right away.
       // Pass 2 (deep) only for the critical positions -> labels are refined in the background.
       const evals = await stockfish.analyzePositions(fens, {
-        depth: Math.min(depth, 14),
-        refineDepth: depth > 14 ? depth : 20,
+        depth: profile.firstPassDepth,
+        refineDepth: profile.refineDepth,
+        multiPv: profile.multiPv,
+        criticalSwing: profile.criticalSwing,
+        criticalGap: profile.criticalGap,
         moves: initialMoves.map((mv) => ({ from: mv.from, to: mv.to })),
         profileId,
         signal: controller.signal,
@@ -306,7 +310,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       });
 
       if (!controller.signal.aborted && evals.length === fens.length) {
-        setAnalyzedMoves(buildMoves(evals, false));
+        setAnalyzedMoves(buildMoves(evals, !profile.canAwardBrilliant));
         setAnalysisProgress(100);
       }
     } catch (err) {
@@ -315,7 +319,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       setIsAnalyzing(false);
       setIsRefining(false);
     }
-  }, [isAnalyzing, isRefining, fens, depth, initialMoves, profileId]);
+  }, [isAnalyzing, isRefining, fens, initialMoves, profileId]);
 
   // Stop analysis
   const stopAnalysis = useCallback(() => {
@@ -1097,7 +1101,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               analysisProgress={analysisProgress}
               isRefining={isRefining}
               refineProgress={refineProgress}
-              depth={depth}
               profileId={profileId}
               onFirst={handleFirst}
               onPrev={handlePrev}
@@ -1107,7 +1110,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               onFlipBoard={handleFlipBoard}
               onStartAnalysis={startFullAnalysis}
               onStopAnalysis={stopAnalysis}
-              onChangeDepth={setDepth}
               onChangeProfile={setProfileId}
             />
 
