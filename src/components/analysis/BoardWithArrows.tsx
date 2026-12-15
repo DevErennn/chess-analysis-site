@@ -4,6 +4,8 @@ import type { Arrow } from 'react-chessboard';
 import type { MoveAnalysis } from '../../types/chess';
 import { CLASSIFICATION_CONFIG } from './constants';
 import { Sparkles } from 'lucide-react';
+import type { EndBadge } from '../../lib/gameEnd';
+import { GameEndSticker, badgePlacement } from './GameEndSticker';
 
 // Map classification -> image filename in /public/
 const CLASSIFICATION_IMAGES: Record<string, string> = {
@@ -27,6 +29,8 @@ interface BoardWithArrowsProps {
   isSandboxMode?: boolean;
   onPieceDrop?: (sourceSquare: string, targetSquare: string) => boolean;
   customArrows?: Arrow[];
+  /** Oyun sonunda şahların üzerinde gösterilen rozetler (½, taç, #, bayrak, saat...). */
+  endBadges?: EndBadge[];
 }
 
 /**
@@ -57,6 +61,7 @@ export const BoardWithArrows: React.FC<BoardWithArrowsProps> = ({
   isSandboxMode = false,
   onPieceDrop,
   customArrows,
+  endBadges,
 }) => {
   const boardRef = useRef<HTMLDivElement>(null);
   const [boardSize, setBoardSize] = useState(0);
@@ -207,6 +212,24 @@ export const BoardWithArrows: React.FC<BoardWithArrowsProps> = ({
           className="animate-in zoom-in-50 fade-in duration-200"
         />
       )}
+
+      {/* Oyun sonu rozetleri: şahların üzerinde */}
+      {endBadges?.map((b) => (
+        <div
+          key={`${b.square}-${b.sticker}`}
+          data-testid={`end-badge-${b.side}`}
+          style={{
+            position: 'absolute',
+            aspectRatio: '1 / 1',
+            pointerEvents: 'none',
+            zIndex: 25,
+            ...badgePlacement(b.square, orientation),
+          }}
+          className="animate-in zoom-in-50 fade-in duration-300"
+        >
+          <GameEndSticker type={b.sticker} />
+        </div>
+      ))}
 
       {/* Brilliant Celebration Banner */}
       {isBrilliant && (

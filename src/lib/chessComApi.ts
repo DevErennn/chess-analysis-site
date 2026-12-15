@@ -1,4 +1,5 @@
 import type { ChessComGameSummary } from '../types/chess';
+import { withEndTag, endCodeFromChessCom } from './gameEnd';
 
 interface ChessComRawPlayer {
   username: string;
@@ -200,7 +201,8 @@ export async function fetchPlayerRecentGames(
   return recentGames.map((game): ChessComGameSummary => {
     return {
       url: game.url,
-      pgn: game.pgn || '',
+      // PGN'deki Termination etiketi eksikse, API'nin sonuç kodlarından bitiş nedenini ekle.
+      pgn: withEndTag(game.pgn || '', endCodeFromChessCom(game.white.result, game.black.result)),
       timeControl: game.time_control,
       timeClass: game.time_class,
       endTime: game.end_time,

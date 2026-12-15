@@ -2,11 +2,16 @@ import React, { useEffect, useRef } from 'react';
 import type { MoveAnalysis } from '../../types/chess';
 import { ClassificationBadge } from './ClassificationBadge';
 import { shortMoveEval } from '../../lib/evalDisplay';
+import type { GameEndInfo } from '../../lib/gameEnd';
+import { GameEndSticker } from './GameEndSticker';
 
 interface MoveHistoryTableProps {
   moves: MoveAnalysis[];
   currentStep: number;
   onSelectStep: (step: number) => void;
+  /** Oyunun nasıl bittiği; listenin sonunda "1-0 · Terk" satırı olarak gösterilir. */
+  gameEnd?: GameEndInfo | null;
+  result?: string;
 }
 
 const EvalTag: React.FC<{ move: MoveAnalysis }> = ({ move }) => {
@@ -23,6 +28,8 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
   moves,
   currentStep,
   onSelectStep,
+  gameEnd,
+  result,
 }) => {
   const activeRowRef = useRef<HTMLDivElement | null>(null);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
@@ -144,6 +151,21 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
             </div>
           );
         })}
+
+        {gameEnd && (
+          <div
+            className="flex items-center justify-center gap-2 py-2 px-2 text-[11px] text-gray-300 select-none"
+            title={gameEnd.subtitle}
+            data-testid="move-list-game-end"
+          >
+            <div className="w-5 h-5 shrink-0">
+              <GameEndSticker type={gameEnd.winner ? 'crown' : 'draw'} />
+            </div>
+            <span className="font-mono font-bold text-white">{result}</span>
+            <span className="text-gray-400">·</span>
+            <span className="font-semibold">{gameEnd.title}</span>
+          </div>
+        )}
       </div>
     </div>
   );

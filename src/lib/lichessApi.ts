@@ -1,4 +1,5 @@
 import type { ChessComGameSummary } from '../types/chess';
+import { withEndTag, endCodeFromLichess } from './gameEnd';
 
 export class LichessApiError extends Error {
   statusCode?: number;
@@ -128,7 +129,8 @@ export async function fetchLichessRecentGames(
 
     return {
       url: `https://lichess.org/${g.id}`,
-      pgn: gamePgn,
+      // Oyunun nasıl bittiği (terk, süre, mat...) Lichess `status` alanında; PGN'de yer almıyor.
+      pgn: withEndTag(gamePgn, endCodeFromLichess(g.status)),
       timeControl: timeControlStr,
       timeClass: g.speed || 'blitz',
       endTime: Math.floor((g.createdAt || Date.now()) / 1000),

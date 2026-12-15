@@ -52,6 +52,8 @@ import {
 } from '../../lib/soundEffects';
 import { EvalBar } from './EvalBar';
 import { MoveScoreStrip } from './MoveScoreStrip';
+import { GameEndBanner } from './GameEndBanner';
+import { detectGameEnd, endBadgesFor } from '../../lib/gameEnd';
 import { normalizeScore } from '../../lib/evalDisplay';
 import { BoardWithArrows } from './BoardWithArrows';
 import { EvalGraph } from './EvalGraph';
@@ -601,6 +603,24 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   };
 
   // Evaluation display scores
+  // Oyunun nasıl bittiği (mat, terk, süre, pat, hamle tekrarı...). Son hamlede tahtada ve kartta gösterilir.
+  const gameEnd = useMemo(
+    () =>
+      detectGameEnd({
+        result: metadata.result,
+        fens,
+        pgn: metadata.pgn,
+        whiteName: metadata.white.name,
+        blackName: metadata.black.name,
+      }),
+    [metadata.result, metadata.pgn, metadata.white.name, metadata.black.name, fens]
+  );
+  const showGameEnd = !isSandboxMode && gameEnd !== null && fens.length > 1 && currentStep === fens.length - 1;
+  const endBadges = useMemo(
+    () => endBadgesFor(gameEnd, fens[fens.length - 1] ?? ''),
+    [gameEnd, fens]
+  );
+
   // Başlangıç konumunda (adım 0) ilk hamlenin "önceki" değerlendirmesi gösterilir.
   const firstMove = analyzedMoves[0];
   const barScore = isSandboxMode
@@ -846,6 +866,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   isSandboxMode={isSandboxMode}
                   onPieceDrop={handleSandboxPieceDrop}
                   customArrows={isSandboxMode ? sandboxArrows : undefined}
+                  endBadges={showGameEnd ? endBadges : undefined}
                 />
               </div>
             </div>
@@ -1024,6 +1045,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               </div>
             )}
 
+            {/* Oyun nasıl bitti? (yalnızca son hamlede) */}
+            {showGameEnd && gameEnd && (
+              <GameEndBanner info={gameEnd} result={metadata.result} className="w-full max-w-[500px]" />
+            )}
+
             {/* Oynanan hamlenin değerlendirme puanı */}
             {!isSandboxMode && activeMove && (
               <MoveScoreStrip move={activeMove} className="w-full max-w-[500px] px-1" />
@@ -1085,6 +1111,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               isBoardPinned ? 'flex-1 min-h-0 lg:h-full overflow-y-auto pr-0.5 sm:pr-1 pb-4' : ''
             }`}
           >
+            {showGameEnd && gameEnd && (
+              <GameEndBanner info={gameEnd} result={metadata.result} className="lg:hidden w-full" />
+            )}
+
             {/* Mobile-only Move Score, Explanation & Sandbox */}
             {!isSandboxMode && activeMove && (
               <MoveScoreStrip move={activeMove} className="lg:hidden w-full px-1" />
@@ -1164,6 +1194,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 if (isSandboxMode) handleExitSandbox();
                 setCurrentStep(step);
               }}
+              gameEnd={gameEnd}
+              result={metadata.result}
             />
 
             {/* Game Summary & Classification Counts */}
