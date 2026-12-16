@@ -451,6 +451,58 @@ export class StockfishService {
     throw new Error('Chess engine failed to start');
   }
 
+  // --- Etkileşimli motor: istekler SIRAYA girer -----------------------------------------
+  // Tek motor üzerinde iki arama üst üste binerse, durdurulan aramanın "bestmove" mesajı yeni isteğe
+  // karışır (yanlış öneri, askıda kalan sonuç). Bu yüzden istekler tek tek çalıştırılır.
+  //
+  // İki tür istek vardır ve birbirini İPTAL ETMEZ, sırayla çalışır:
+  //   'eval'    : tek konum değerlendirmesi (Varyant Dene hamle puanı, rozet)
+  //   'multipv' : alternatif hatlar paneli, bot hamlesi
+  // Aynı türden yeni bir istek gelince eskisi iptal edilir (çalışıyorsa durdurulur). İptal edilen
+  // isteğin promise'i sonuç DÖNDÜRMEZ — çağıranlar zaten kendi istek kimlikleriyle bunu yok sayıyordu.
+  // (Eskiden panel, sandbox değerlendirmesini ezip askıda bırakıyordu; rozet hiç gelmiyordu.)
+  private interactiveTickets: Record<'eval' | 'multipv', number> = { eval: 0, multipv: 0 };
+  private interactiveRunning: 'eval' | 'multipv' | null = null;
+  private interactiveLock: Promise<void> = Promise.resolve();
+
+  private runInteractive<T>(
+    kind: 'eval' | 'multipv',
+    task: (isCurrent: () => boolean) => Promise<T>
+  ): Promise<T> {
+    const ticket = ++this.interactiveTickets[kind];
+    const isCurrent = () => ticket === this.interactiveTickets[kind];
+
+    // Aynı türden eski arama çalışıyorsa durdur ki sıradaki hemen başlayabilsin.
+    if (this.interactiveRunning === kind && this.interactiveClientInstance?.isSearching) {
+      this.interactiveClientInstance.worker?.postMessage('stop');
+    }
+
+    return new Promise<T>((resolve, reject) => {
+      const previous = this.interactiveLock;
+      let release: () => void = () => {};
+      this.interactiveLock = new Promise<void>((r) => {
+        release = r;
+      });
+      previous.then(async () => {
+        if (!isCurrent()) {
+          release(); // başlamadan geçersiz kaldı
+          return;
+        }
+        this.interactiveRunning = kind;
+        try {
+          const result = await task(isCurrent);
+          release();
+          if (isCurrent()) resolve(result);
+        } catch (err) {
+          release();
+          if (isCurrent()) reject(err);
+        } finally {
+          if (this.interactiveRunning === kind) this.interactiveRunning = null;
+        }
+      });
+    });
+  }
+
   public waitForReady(client: WorkerClient): Promise<void> {
     return new Promise((resolve) => {
       if (!client.worker) {
@@ -786,66 +838,60 @@ export class StockfishService {
    * Evaluates a single FEN position using the interactive worker (on-board / sandbox).
    * Fully isolated from full game review.
    */
-  public async evaluatePosition(
+  public evaluatePosition(
     fen: string,
     depth = 14,
     _interactive?: boolean
   ): Promise<EngineEvaluation> {
     const terminal = this.checkTerminalState(fen);
-    if (terminal) return terminal;
+    if (terminal) return Promise.resolve(terminal);
 
     const cacheKey = `${normalizeFen(fen)}_${depth}_1`;
-    if (this.positionCache.has(cacheKey)) {
-      return this.positionCache.get(cacheKey)!;
-    }
+    const cached = this.positionCache.get(cacheKey);
+    if (cached) return Promise.resolve(cached);
 
-    try {
-      await this.waitClientReady(this.interactiveClient);
-    } catch {
-      // Engine unavailable (status shows it in the footer): neutral, empty evaluation
-      return { cp: 0, mate: null, score: { type: 'cp', cp: 0 }, depth: 0, bestMoveUci: '', bestMoveSan: '', lines: [] };
-    }
+    return this.runInteractive('eval', async (isCurrent) => {
+      try {
+        await this.waitClientReady(this.interactiveClient);
+      } catch {
+        // Engine unavailable (status shows it in the footer): neutral, empty evaluation
+        return { cp: 0, mate: null, score: { type: 'cp', cp: 0 }, depth: 0, bestMoveUci: '', bestMoveSan: '', lines: [] } as EngineEvaluation;
+      }
 
-    if (this.interactiveClient.isSearching) {
-      this.interactiveClient.activeRequestId++;
-      this.interactiveClient.worker?.postMessage('stop');
-      this.interactiveClient.isSearching = false;
-      await this.waitForReady(this.interactiveClient);
-    }
+      const evaluation = await this.runSearch(this.interactiveClient, fen, depth, 1);
 
-    const evaluation = await this.runSearch(this.interactiveClient, fen, depth, 1);
-    if (evaluation.bestMoveUci) {
-      this.positionCache.set(cacheKey, evaluation);
-    }
-    return evaluation;
+      // Savunma: önerilen hamle bu konumda yasal değilse sonuç tutarsızdır; yanlış öneri gösterme ve önbelleğe yazma.
+      if (evaluation.bestMoveUci && !isLegalUciMove(fen, evaluation.bestMoveUci)) {
+        return { ...evaluation, bestMoveUci: '', bestMoveSan: '', lines: [] };
+      }
+      // Yeni bir istek bu aramayı yarıda kestiyse sonuç eksiktir: önbelleğe yazma.
+      if (evaluation.bestMoveUci && isCurrent()) {
+        this.positionCache.set(cacheKey, evaluation);
+      }
+      return evaluation;
+    });
   }
 
   /**
    * Evaluates top candidate engine lines (MultiPV) on interactiveClient.
    */
-  public async evaluatePositionMultiPv(
+  public evaluatePositionMultiPv(
     fen: string,
     depth = 14,
     count = 3
   ): Promise<MultiPvCandidate[]> {
     const terminal = this.checkTerminalState(fen);
-    if (terminal) return [];
+    if (terminal) return Promise.resolve([]);
 
-    try {
-      await this.waitClientReady(this.interactiveClient);
-    } catch {
-      return [];
-    }
-
-    if (this.interactiveClient.isSearching) {
-      this.interactiveClient.activeRequestId++;
-      this.interactiveClient.worker?.postMessage('stop');
-      this.interactiveClient.isSearching = false;
-      await this.waitForReady(this.interactiveClient);
-    }
-
-    const evaluation = await this.runSearch(this.interactiveClient, fen, depth, count);
-    return evaluation.lines || [];
+    return this.runInteractive('multipv', async () => {
+      try {
+        await this.waitClientReady(this.interactiveClient);
+      } catch {
+        return [] as MultiPvCandidate[];
+      }
+      const evaluation = await this.runSearch(this.interactiveClient, fen, depth, count);
+      return evaluation.lines || [];
+    });
   }
 
   /**
@@ -1104,4 +1150,17 @@ export function getStockfishService(): StockfishService {
     stockfishInstance = new StockfishService();
   }
   return stockfishInstance;
+}
+
+/** UCI hamlesi (ör. "e2e4", "e7e8q") bu FEN'de yasal mı? */
+export function isLegalUciMove(fen: string, uci: string): boolean {
+  if (!uci || uci.length < 4 || uci === '(none)') return false;
+  try {
+    const chess = new Chess(fen);
+    return chess
+      .moves({ verbose: true })
+      .some((m) => m.from === uci.slice(0, 2) && m.to === uci.slice(2, 4) && (!uci[4] || m.promotion === uci[4]));
+  } catch {
+    return false;
+  }
 }

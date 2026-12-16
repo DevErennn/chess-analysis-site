@@ -459,13 +459,24 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
       setIsSandboxThinking(true);
       const reqId = ++sandboxRequestIdRef.current;
-      getStockfishService().evaluatePosition(nextFen, 12, true).then((res) => {
+      // Hamleden önceki konumun değerlendirmesi henüz bitmediyse (hızlı hamle) önce onu da hesapla;
+      // aksi halde hamle hiçbir zaman gerçek sınıflandırılmaz ve "İyi" olarak takılı kalırdı.
+      // Not: sandbox motoru tek iş parçacıklı; yeni istek eskisini durdurur. Bu yüzden iki hesap SIRAYLA yapılır.
+      const stockfish = getStockfishService();
+      (async () => {
+        const before = prevEval ?? (await stockfish.evaluatePosition(prevFen, 12, true));
+        if (sandboxRequestIdRef.current !== reqId) return; // bu arada başka hamle/geri alma oldu
+        const res = await stockfish.evaluatePosition(nextFen, 12, true);
+        return [before, res] as const;
+      })().then((pair) => {
+        if (!pair) return;
+        const [before, res] = pair;
         if (sandboxRequestIdRef.current === reqId) {
           setSandboxEval(res);
           setIsSandboxThinking(false);
 
           // Once evaluation finishes, compute precise classification
-          if (prevEval && res) {
+          if (before && res) {
             const classRes = classifyMove(
               move.san,
               sourceSquare,
@@ -473,7 +484,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               move.color,
               prevFen,
               nextFen,
-              prevEval,
+              before,
               res,
               sandboxMoves.length,
               sandboxMoves.map((m) => m.san)
@@ -488,11 +499,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               to: targetSquare,
               fenBefore: prevFen,
               fenAfter: nextFen,
-              evalBefore: prevEval.cp,
+              evalBefore: before.cp,
               evalAfter: res.cp,
-              mateBefore: prevEval.mate,
+              mateBefore: before.mate,
               mateAfter: res.mate,
-              scoreBefore: prevEval.score,
+              scoreBefore: before.score,
               scoreAfter: res.score,
               classification: classRes.classification,
               comment: classRes.comment,
@@ -500,8 +511,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               winChanceAfter: classRes.winChanceAfter,
               winChanceLoss: classRes.winChanceLoss,
               accuracy: classRes.accuracy,
-              bestMoveUci: prevEval.bestMoveUci,
-              bestMoveSan: prevEval.bestMoveSan,
+              bestMoveUci: before.bestMoveUci,
+              bestMoveSan: before.bestMoveSan,
             });
           }
         }
@@ -746,8 +757,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
                 {sandboxActiveMove && <MoveScoreStrip move={sandboxActiveMove} />}
 
-                {/* Sandbox Last Move Feedback */}
-                {sandboxActiveMove?.classification && (
+                {/* Sandbox Last Move Feedback (motor sonucu bekleniyorsa tahmini rozet gösterilmez) */}
+                {sandboxActiveMove && isSandboxThinking && (
+                  <div className="px-3 py-1.5 rounded-xl bg-chess-surface/60 border border-indigo-500/30 text-xs text-gray-400">
+                    {sandboxActiveMove.san}: motor değerlendiriyor…
+                  </div>
+                )}
+                {sandboxActiveMove?.classification && !isSandboxThinking && (
                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-chess-surface/60 border border-indigo-500/30 text-xs animate-in fade-in">
                     <ClassificationBadge
                       classification={sandboxActiveMove.classification}
@@ -1015,6 +1031,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   onPieceDrop={handleSandboxPieceDrop}
                   customArrows={isSandboxMode ? sandboxArrows : undefined}
                   endBadges={showGameEnd ? endBadges : undefined}
+                  isEvaluating={isSandboxMode && isSandboxThinking}
                 />
               </div>
             </div>

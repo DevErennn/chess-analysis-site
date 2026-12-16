@@ -69,3 +69,46 @@ describe('Ne olurdu? (Varyant Dene) paneli', () => {
     expect(count).toBeGreaterThanOrEqual(2);
   });
 });
+
+/** React SSR, yan yana metin parçalarının arasına <!-- --> koyar; karşılaştırmadan önce temizle. */
+const text = (html: string) => html.replace(/<!-- -->/g, '');
+
+describe('Ne olurdu? (Varyant Dene): hamle yapınca sonuç rozeti hemen görünür', () => {
+  const FEN = 'rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1';
+  const move = (classification: string) =>
+    ({
+      moveNumber: 1, moveIndex: 0, color: 'w', san: 'f3', from: 'f2', to: 'f3',
+      fenBefore: '', fenAfter: FEN, classification,
+    } as unknown as MoveAnalysis);
+
+  it('sonuç belli olunca tahtanın üstünde etiketli karar şeridi çıkar', () => {
+    const html = text(renderToString(
+      <BoardWithArrows fen={FEN} orientation="white" isSandboxMode activeMove={move('mistake')} />
+    ));
+    expect(html).toContain('sandbox-verdict');
+    expect(html).toContain('f3: Hata');
+    expect(html).not.toContain('değerlendiriliyor');
+  });
+
+  it('motor hesaplarken tahmin göstermez, "değerlendiriliyor" der', () => {
+    const html = text(renderToString(
+      <BoardWithArrows fen={FEN} orientation="white" isSandboxMode isEvaluating activeMove={move('good')} />
+    ));
+    expect(html).toContain('f3: değerlendiriliyor');
+    // Tahmini ("İyi") sonuç sızmamalı
+    expect(html).not.toContain('f3: İyi');
+  });
+
+  it('analiz modunda (sandbox dışı) karar şeridi çıkmaz', () => {
+    const html = renderToString(<BoardWithArrows fen={FEN} orientation="white" activeMove={move('mistake')} />);
+    expect(html).not.toContain('sandbox-verdict');
+  });
+
+  it('karar şeridi yanıp sönmez', () => {
+    const html = text(renderToString(
+      <BoardWithArrows fen={FEN} orientation="white" isSandboxMode activeMove={move('blunder')} />
+    ));
+    expect(html).toContain('f3: Büyük Hata');
+    expect(html).not.toContain('animate-pulse');
+  });
+});

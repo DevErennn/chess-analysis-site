@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useId } from 'react';
 import { Chessboard } from 'react-chessboard';
 import type { Arrow } from 'react-chessboard';
 import type { MoveAnalysis } from '../../types/chess';
+import { Loader2 } from 'lucide-react';
 import { CLASSIFICATION_CONFIG } from './constants';
 import type { EndBadge } from '../../lib/gameEnd';
 import { GameEndSticker, badgePlacement } from './GameEndSticker';
@@ -30,6 +31,8 @@ interface BoardWithArrowsProps {
   customArrows?: Arrow[];
   /** Oyun sonunda şahların üzerinde gösterilen rozetler (½, taç, #, bayrak, saat...). */
   endBadges?: EndBadge[];
+  /** Sandbox: motor oynanan hamleyi hâlâ değerlendiriyor (rozet henüz kesin değil). */
+  isEvaluating?: boolean;
 }
 
 /**
@@ -61,6 +64,7 @@ export const BoardWithArrows: React.FC<BoardWithArrowsProps> = ({
   onPieceDrop,
   customArrows,
   endBadges,
+  isEvaluating = false,
 }) => {
   const boardRef = useRef<HTMLDivElement>(null);
   const [boardSize, setBoardSize] = useState(0);
@@ -121,33 +125,46 @@ export const BoardWithArrows: React.FC<BoardWithArrowsProps> = ({
     }
   }
 
+  // Sandbox: denenen hamlenin karelerini sonuca göre renklendir (analiz modundakiyle aynı renkler).
+  if (isSandboxMode && activeMove && !isEvaluating) {
+    const c = activeMove.classification === 'blunder'
+      ? 'rgba(250, 65, 45, 0.4)'
+      : activeMove.classification === 'mistake'
+      ? 'rgba(230, 145, 44, 0.4)'
+      : 'rgba(240, 193, 92, 0.35)';
+    squareStyles[activeMove.from] = { backgroundColor: c };
+    squareStyles[activeMove.to] = { backgroundColor: c };
+  }
+
   const handlePieceDrop = ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }): boolean => {
     if (!isSandboxMode || !onPieceDrop || !targetSquare) return false;
     return onPieceDrop(sourceSquare, targetSquare);
   };
 
-  // Compute icon position on the destination square
-  const iconOverlay = activeMove?.classification && activeMove.to && boardSize > 0
+  // Hedef karedeki rozetin konumu. Sandbox'ta rozet daha büyük çizilir ki hamlenin sonucu hemen görülsün.
+  const isPending = isSandboxMode && isEvaluating && !!activeMove;
+  const iconPos = activeMove?.to && boardSize > 0
     ? (() => {
-        const imgSrc = CLASSIFICATION_IMAGES[activeMove.classification];
-        if (!imgSrc) return null;
-
         const squareSize = boardSize / 8;
-        const iconSize = Math.round(squareSize * 0.42); // 42% of square width
-
-        // Top-left corner of the destination square
+        const iconSize = Math.round(squareSize * (isSandboxMode ? 0.6 : 0.42));
         const { x, y } = squareToFraction(activeMove.to, orientation);
-        const squareCenterX = x * boardSize;
-        const squareCenterY = y * boardSize;
-
         return {
-          imgSrc,
-          left: Math.round(squareCenterX - squareSize / 2),       // left edge of square
-          top: Math.round(squareCenterY - squareSize / 2),         // top edge of square
+          left: Math.round(x * boardSize - squareSize / 2),
+          top: Math.round(y * boardSize - squareSize / 2),
           size: iconSize,
         };
       })()
     : null;
+  const iconSrc =
+    activeMove?.classification && !isPending ? CLASSIFICATION_IMAGES[activeMove.classification] : undefined;
+  const iconOverlay = iconPos && iconSrc ? { imgSrc: iconSrc, ...iconPos } : null;
+  const pendingOverlay = iconPos && isPending ? iconPos : null;
+
+  // Sandbox karar şeridi: "Hata", "En İyi" gibi etiket tahtanın üstünde hemen görünür.
+  const verdict =
+    isSandboxMode && activeMove?.classification && !isPending
+      ? CLASSIFICATION_CONFIG[activeMove.classification]
+      : null;
 
   return (
     <div
@@ -192,6 +209,51 @@ export const BoardWithArrows: React.FC<BoardWithArrowsProps> = ({
           }}
           className="animate-in zoom-in-50 fade-in duration-200"
         />
+      )}
+
+      {/* Sandbox: motor hamleyi değerlendirirken tahmin göstermek yerine bekleme rozeti */}
+      {pendingOverlay && (
+        <div
+          data-testid="sandbox-pending-badge"
+          style={{
+            position: 'absolute',
+            left: pendingOverlay.left,
+            top: pendingOverlay.top,
+            width: pendingOverlay.size,
+            height: pendingOverlay.size,
+            pointerEvents: 'none',
+            zIndex: 20,
+          }}
+          className="rounded-full bg-gray-700/90 border border-gray-400/60 flex items-center justify-center shadow-lg"
+        >
+          <Loader2 className="w-3/5 h-3/5 text-gray-100 animate-spin" />
+        </div>
+      )}
+
+      {/* Sandbox: hamlenin sonucu (iyi mi, değil mi) tahtanın üstünde etiketle */}
+      {isSandboxMode && activeMove && (isPending || verdict) && (
+        <div
+          data-testid="sandbox-verdict"
+          style={{ position: 'absolute', top: 6, left: 0, right: 0, zIndex: 30, pointerEvents: 'none' }}
+          className="flex justify-center"
+        >
+          <div
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 border text-xs font-bold shadow-lg animate-in fade-in duration-200"
+            style={{ borderColor: verdict ? verdict.color : 'rgba(156,163,175,0.6)', color: verdict ? verdict.color : '#d1d5db' }}
+          >
+            {verdict && activeMove.classification ? (
+              <>
+                <img src={CLASSIFICATION_IMAGES[activeMove.classification]} alt="" className="w-4 h-4" />
+                <span>{activeMove.san}: {verdict.label}</span>
+              </>
+            ) : (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>{activeMove.san}: değerlendiriliyor…</span>
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Oyun sonu rozetleri: şahların üzerinde */}
