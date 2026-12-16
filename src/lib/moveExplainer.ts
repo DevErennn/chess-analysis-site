@@ -317,7 +317,7 @@ export function explainMove(input: ExplainInput): string {
       : 'malzeme feda ediliyor';
     const mateNote =
       mateAfterForMover > 0 ? ` ve ${mateAfterForMover} hamlede mata giden bir yol açılıyor` : '';
-    return `${what}; ama bu fedanın karşılığı fazlasıyla alınıyor${mateNote}. Dışarıdan zararlı görünen hamle aslında pozisyonu koruyor veya büyütüyor ${swing}.`;
+    return `Parlak hamle! ${capitalize(what)}; ama bu fedanın karşılığı fazlasıyla alınıyor${mateNote}. Dışarıdan zararlı görünen hamle aslında pozisyonu koruyor veya büyütüyor ${swing}.`;
   }
 
   // ------------------------------------------------------------------------

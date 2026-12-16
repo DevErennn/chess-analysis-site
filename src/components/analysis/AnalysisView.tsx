@@ -10,6 +10,7 @@ import {
   BookOpen, 
   FlaskConical, 
   RotateCcw, 
+  Undo2,
   X,
   Target,
   Flame,
@@ -109,6 +110,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const sandboxRequestIdRef = useRef<number>(0);
+  // Her denenen hamleden ÖNCEKİ durum: "Geri Al" için (konum, motor değerlendirmesi, son hamle bilgisi).
+  const sandboxHistoryRef = useRef<
+    Array<{ fen: string; evalRes: EngineEvaluation | null; activeMove: MoveAnalysis | null }>
+  >([]);
 
   // 1. Parse base moves and FEN sequence from PGN
   const { initialMoves, fens } = useMemo(() => {
@@ -340,6 +345,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const handleStartSandbox = () => {
     setIsPlaying(false);
     setIsSandboxMode(true);
+    sandboxHistoryRef.current = [];
     setSandboxFen(currentFen);
     setSandboxMoves([]);
     setSandboxActiveMove(null);
@@ -357,6 +363,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
   const handleExitSandbox = () => {
     sandboxRequestIdRef.current++;
+    sandboxHistoryRef.current = [];
     setIsSandboxMode(false);
     setSandboxFen('');
     setSandboxMoves([]);
@@ -366,6 +373,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   };
 
   const handleResetSandbox = () => {
+    sandboxHistoryRef.current = [];
     setSandboxFen(currentFen);
     setSandboxMoves([]);
     setSandboxActiveMove(null);
@@ -378,6 +386,34 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         setIsSandboxThinking(false);
       }
     });
+  };
+
+  /** Son denenen hamleyi geri alır (her basışta bir hamle geri). */
+  const handleUndoSandbox = () => {
+    const snap = sandboxHistoryRef.current.pop();
+    if (!snap) return;
+
+    // Süren hesaplamaların sonuçları artık geçersiz.
+    const reqId = ++sandboxRequestIdRef.current;
+    setSandboxFen(snap.fen);
+    setSandboxMoves((prev) => prev.slice(0, -1));
+    setSandboxActiveMove(snap.activeMove);
+    playMoveSound();
+
+    if (snap.evalRes) {
+      setSandboxEval(snap.evalRes);
+      setIsSandboxThinking(false);
+    } else {
+      // O konumun değerlendirmesi hamle oynandığında henüz bitmemişti: yeniden hesapla.
+      setSandboxEval(null);
+      setIsSandboxThinking(true);
+      getStockfishService().evaluatePosition(snap.fen, 12, true).then((res) => {
+        if (sandboxRequestIdRef.current === reqId) {
+          setSandboxEval(res);
+          setIsSandboxThinking(false);
+        }
+      });
+    }
   };
 
   const handleSandboxPieceDrop = (sourceSquare: string, targetSquare: string): boolean => {
@@ -393,6 +429,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       const nextFen = chess.fen();
       const prevFen = sandboxFen;
       const prevEval = sandboxEval;
+      sandboxHistoryRef.current.push({ fen: sandboxFen, evalRes: sandboxEval, activeMove: sandboxActiveMove });
 
       setSandboxFen(nextFen);
       setSandboxMoves((prev) => [...prev, { san: move.san, from: sourceSquare, to: targetSquare }]);
@@ -642,10 +679,117 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const topPlayerWon = isWhiteBottom ? metadata.result === '0-1' : metadata.result === '1-0';
   const bottomPlayerWon = isWhiteBottom ? metadata.result === '1-0' : metadata.result === '0-1';
 
+  // "Ne olurdu?" paneli: hem masaüstünde hem telefonda aynı panel gösterilir.
+  const sandboxPanel = isSandboxMode ? (
+              <div className="w-full max-w-[500px] p-3.5 rounded-2xl bg-indigo-950/40 border-2 border-indigo-500/60 shadow-xl space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FlaskConical className="w-4 h-4 text-indigo-400 animate-spin shrink-0" />
+                    <span className="text-xs font-bold text-indigo-300">Varyant Deneme Modu</span>
+                    <span className="hidden sm:inline text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">
+                      Taşları sürükleyebilirsiniz
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleUndoSandbox}
+                      disabled={sandboxMoves.length === 0}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-200 hover:text-white text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-chess-card"
+                      title="Son denenen hamleyi geri al"
+                      aria-label="Son denenen hamleyi geri al"
+                    >
+                      <Undo2 className="w-3.5 h-3.5" />
+                      <span>Geri Al</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetSandbox}
+                      className="p-1.5 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-300 hover:text-white text-xs cursor-pointer"
+                      title="Pozisyonu Sıfırla"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExitSandbox}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs cursor-pointer shadow"
+                    >
+                      <X className="w-3 h-3" />
+                      <span className="whitespace-nowrap">Analize Dön</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Sandbox Realtime Status */}
+                <div className="flex items-center justify-between text-xs bg-chess-surface/70 px-3 py-2 rounded-xl border border-indigo-500/30 font-mono">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400">Değerlendirme:</span>
+                    <span className="font-bold text-white">
+                      {isSandboxThinking ? (
+                        <span className="text-gray-400 animate-pulse">Hesaplanıyor...</span>
+                      ) : sandboxEval?.mate ? (
+                        <span className="text-amber-400">#{sandboxEval.mate > 0 ? `+${sandboxEval.mate}` : sandboxEval.mate}</span>
+                      ) : (
+                        <span className="text-emerald-400">
+                          {((sandboxEval?.cp ?? 0) / 100 > 0 ? '+' : '') + ((sandboxEval?.cp ?? 0) / 100).toFixed(2)}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  {sandboxEval?.bestMoveSan && (
+                    <div className="text-[11px] text-teal-300 font-sans">
+                      Motor Yanıtı: <strong className="font-mono text-white">{sandboxEval.bestMoveSan}</strong>
+                    </div>
+                  )}
+                </div>
+
+                {sandboxActiveMove && <MoveScoreStrip move={sandboxActiveMove} />}
+
+                {/* Sandbox Last Move Feedback */}
+                {sandboxActiveMove?.classification && (
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-chess-surface/60 border border-indigo-500/30 text-xs animate-in fade-in">
+                    <ClassificationBadge
+                      classification={sandboxActiveMove.classification}
+                      size="sm"
+                    />
+                    <span className="text-gray-200">
+                      <strong className="text-white mr-1">{sandboxActiveMove.san}:</strong>
+                      <span className="text-gray-300">{sandboxActiveMove.comment || 'Hamle oynandı.'}</span>
+                    </span>
+                  </div>
+                )}
+
+                {/* Sandbox Moves History */}
+                {sandboxMoves.length > 0 && (
+                  <div className="text-[11px] text-gray-300 flex items-center gap-1 flex-wrap">
+                    <span className="text-gray-500">Denenen hat:</span>
+                    {sandboxMoves.map((m, idx) => (
+                      <span key={idx} className="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono">
+                        {m.san}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="w-full max-w-[500px] flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={handleStartSandbox}
+                  className="w-full py-2 px-3 rounded-xl bg-chess-surface hover:bg-chess-surface/90 border border-chess-border hover:border-indigo-500/50 text-xs font-bold text-indigo-300 hover:text-indigo-200 flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
+                  title="Farklı bir hamle denemek için serbest modu açın"
+                >
+                  <FlaskConical className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>🧪 Bu hamleyi oynasaydım ne olurdu? (Varyant Dene)</span>
+                </button>
+              </div>
+            );
+
   return (
     <div
-      className={`bg-chess-dark text-gray-100 flex flex-col select-none ${
-        isBoardPinned ? 'h-screen supports-[height:100dvh]:h-[100dvh] overflow-hidden' : 'min-h-screen'
+      className={`bg-chess-dark text-gray-100 flex flex-col select-none min-h-screen ${
+        isBoardPinned ? 'lg:h-screen lg:supports-[height:100dvh]:h-[100dvh] lg:overflow-hidden' : ''
       }`}
     >
       {/* Top Navbar */}
@@ -775,16 +919,20 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       {/* Main Analysis Workspace (Fixed-viewport split pane so board is always visible) */}
       <main
         className={`max-w-7xl mx-auto w-full px-3 sm:px-6 py-2 sm:py-3 flex-1 flex flex-col ${
-          isBoardPinned ? 'min-h-0 overflow-hidden' : ''
+          isBoardPinned ? 'lg:min-h-0 lg:overflow-hidden' : ''
         }`}
       >
         <div
           className={`flex-1 flex flex-col lg:grid lg:grid-cols-12 gap-2.5 lg:gap-5 ${
-            isBoardPinned ? 'min-h-0 overflow-hidden' : ''
+            isBoardPinned ? 'lg:min-h-0 lg:overflow-hidden' : ''
           }`}
         >
           {/* Left / Top Pane: Board + Eval Bar (Always visible, never scrolls off-screen) */}
-          <div className="lg:col-span-7 shrink-0 lg:h-full flex flex-col items-center lg:justify-center gap-1.5 sm:gap-2 pb-1 lg:pb-0 border-b border-chess-border/50 lg:border-b-0 overflow-hidden">
+          <div
+            className={`lg:col-span-7 shrink-0 lg:h-full flex flex-col items-center lg:justify-center gap-1.5 sm:gap-2 pb-1 lg:pb-0 border-b border-chess-border/50 lg:border-b-0 overflow-hidden ${
+              isBoardPinned ? 'sticky top-0 z-20 bg-chess-dark lg:static lg:z-auto' : ''
+            }`}
+          >
             {/* Opening Tag Banner */}
             {openingInfo && (
               <div className="w-full max-w-[360px] sm:max-w-[440px] lg:max-w-[500px] flex items-center justify-between px-3 py-1.5 rounded-xl bg-chess-surface border border-chess-border text-xs shadow-sm">
@@ -949,101 +1097,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
             {/* Desktop-only Sandbox & Move Explanation inside sticky board column */}
             <div className="hidden lg:flex lg:flex-col lg:items-center lg:gap-3 w-full">
-            {/* Sandbox Mode Active Bar OR "Ne Olurdu?" Starter Button */}
-            {isSandboxMode ? (
-              <div className="w-full max-w-[500px] p-3.5 rounded-2xl bg-indigo-950/40 border-2 border-indigo-500/60 shadow-xl space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <FlaskConical className="w-4 h-4 text-indigo-400 animate-spin" />
-                    <span className="text-xs font-bold text-indigo-300">Varyant Deneme Modu (Sandbox)</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">
-                      Taşları sürükleyebilirsiniz
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handleResetSandbox}
-                      className="p-1.5 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-300 hover:text-white text-xs cursor-pointer"
-                      title="Pozisyonu Sıfırla"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExitSandbox}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs cursor-pointer shadow"
-                    >
-                      <X className="w-3 h-3" />
-                      <span>Analize Dön</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Sandbox Realtime Status */}
-                <div className="flex items-center justify-between text-xs bg-chess-surface/70 px-3 py-2 rounded-xl border border-indigo-500/30 font-mono">
-                  <div className="flex items-center gap-2">
-                    <span className="text-gray-400">Değerlendirme:</span>
-                    <span className="font-bold text-white">
-                      {isSandboxThinking ? (
-                        <span className="text-gray-400 animate-pulse">Hesaplanıyor...</span>
-                      ) : sandboxEval?.mate ? (
-                        <span className="text-amber-400">#{sandboxEval.mate > 0 ? `+${sandboxEval.mate}` : sandboxEval.mate}</span>
-                      ) : (
-                        <span className="text-emerald-400">
-                          {((sandboxEval?.cp ?? 0) / 100 > 0 ? '+' : '') + ((sandboxEval?.cp ?? 0) / 100).toFixed(2)}
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                  {sandboxEval?.bestMoveSan && (
-                    <div className="text-[11px] text-teal-300 font-sans">
-                      Motor Yanıtı: <strong className="font-mono text-white">{sandboxEval.bestMoveSan}</strong>
-                    </div>
-                  )}
-                </div>
-
-                {sandboxActiveMove && <MoveScoreStrip move={sandboxActiveMove} />}
-
-                {/* Sandbox Last Move Feedback */}
-                {sandboxActiveMove?.classification && (
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-chess-surface/60 border border-indigo-500/30 text-xs animate-in fade-in">
-                    <ClassificationBadge
-                      classification={sandboxActiveMove.classification}
-                      size="sm"
-                    />
-                    <span className="text-gray-200">
-                      <strong className="text-white mr-1">{sandboxActiveMove.san}:</strong>
-                      <span className="text-gray-300">{sandboxActiveMove.comment || 'Hamle oynandı.'}</span>
-                    </span>
-                  </div>
-                )}
-
-                {/* Sandbox Moves History */}
-                {sandboxMoves.length > 0 && (
-                  <div className="text-[11px] text-gray-300 flex items-center gap-1 flex-wrap">
-                    <span className="text-gray-500">Denenen hat:</span>
-                    {sandboxMoves.map((m, idx) => (
-                      <span key={idx} className="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-mono">
-                        {m.san}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="w-full max-w-[500px] flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={handleStartSandbox}
-                  className="w-full py-2 px-3 rounded-xl bg-chess-surface hover:bg-chess-surface/90 border border-chess-border hover:border-indigo-500/50 text-xs font-bold text-indigo-300 hover:text-indigo-200 flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
-                  title="Farklı bir hamle denemek için serbest modu açın"
-                >
-                  <FlaskConical className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>🧪 Bu hamleyi oynasaydım ne olurdu? (Varyant Dene)</span>
-                </button>
-              </div>
-            )}
+            {sandboxPanel}
 
             {/* Oyun nasıl bitti? (yalnızca son hamlede) */}
             {showGameEnd && gameEnd && (
@@ -1108,9 +1162,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           {/* Right / Bottom Pane: Independently scrollable Controls, Move Explanation, MultiPV, EvalGraph, Move List & Summary */}
           <div
             className={`lg:col-span-5 space-y-4 ${
-              isBoardPinned ? 'flex-1 min-h-0 lg:h-full overflow-y-auto pr-0.5 sm:pr-1 pb-4' : ''
+              isBoardPinned ? 'pb-4 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-y-auto lg:pr-1' : ''
             }`}
           >
+            {/* Telefon/dar ekran: Varyant Dene paneli (masaüstünde tahta sütununda gösterilir) */}
+            <div className="lg:hidden w-full flex justify-center">{sandboxPanel}</div>
+
             {showGameEnd && gameEnd && (
               <GameEndBanner info={gameEnd} result={metadata.result} className="lg:hidden w-full" />
             )}
