@@ -12,6 +12,8 @@ interface EvalBarProps {
   hasEval?: boolean;
   /** Konumda mat verilmiş. Etiket "M1" yerine "1-0" / "0-1" olur. */
   isCheckmate?: boolean;
+  /** Yatay çubuk (telefon): tahtanın üstünde ince bir şerit. Beyaz, yönelime göre sol/sağ tarafta. */
+  horizontal?: boolean;
 }
 
 export const EvalBar: React.FC<EvalBarProps> = ({
@@ -21,6 +23,7 @@ export const EvalBar: React.FC<EvalBarProps> = ({
   height = '100%',
   hasEval = true,
   isCheckmate = false,
+  horizontal = false,
 }) => {
   const score = hasEval ? normalizeScore({ cp, mate }) ?? { mate: null, cp: 0 } : null;
 
@@ -52,6 +55,42 @@ export const EvalBar: React.FC<EvalBarProps> = ({
   const title = score
     ? `Değerlendirme: ${label}${ahead === 'w' ? ' (Beyaz önde)' : ahead === 'b' ? ' (Siyah önde)' : ' (Eşit)'}`
     : 'Henüz analiz edilmedi';
+
+  if (horizontal) {
+    const leftIsWhite = isWhiteOrientation;
+    const leftPercent = leftIsWhite ? whitePercent : 100 - whitePercent;
+    const rightPercent = 100 - leftPercent;
+    const leftBg = leftIsWhite ? 'bg-[#f1f1f1]' : 'bg-[#1b1a17]';
+    const rightBg = leftIsWhite ? 'bg-[#1b1a17]' : 'bg-[#f1f1f1]';
+    const leftText = leftIsWhite ? 'text-gray-900' : 'text-gray-200';
+    const rightText = leftIsWhite ? 'text-gray-200' : 'text-gray-900';
+    // Etiket, öndeki tarafın bölgesinde
+    const labelLeft = leftIsWhite ? labelOnWhiteSide : !labelOnWhiteSide;
+    return (
+      <div
+        role="img"
+        aria-label={title}
+        title={title}
+        className={`relative w-full h-6 flex bg-[#1f1e1b] rounded-lg overflow-hidden border border-chess-border select-none ${
+          score ? '' : 'opacity-60'
+        }`}
+      >
+        <div
+          className={`h-full ${leftBg} transition-all duration-500 ease-out flex items-center justify-start pl-2`}
+          style={{ width: `${leftPercent}%` }}
+        >
+          {labelLeft && <span className={`text-[11px] font-black font-mono ${leftText}`}>{label}</span>}
+        </div>
+        <div
+          className={`h-full ${rightBg} transition-all duration-500 ease-out flex items-center justify-end pr-2`}
+          style={{ width: `${rightPercent}%` }}
+        >
+          {!labelLeft && <span className={`text-[11px] font-black font-mono ${rightText}`}>{label}</span>}
+        </div>
+        <div className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-px bg-red-500/70 z-20" />
+      </div>
+    );
+  }
 
   return (
     <div

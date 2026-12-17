@@ -66,8 +66,8 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
   const currentProfile = ENGINE_PROFILES[profileId] || ENGINE_PROFILES[DEFAULT_PROFILE_ID];
   return (
     <div className="w-full space-y-4">
-      {/* Navigation Buttons Row */}
-      <div className="flex items-center justify-between gap-1.5 bg-chess-surface p-2 rounded-xl border border-chess-border shadow-md">
+      {/* Navigation Buttons Row (telefonda tahtanın altındaki hızlı çubuk kullanılır; burada yinelenmesin) */}
+      <div className="hidden lg:flex items-center justify-between gap-1.5 bg-chess-surface p-2 rounded-xl border border-chess-border shadow-md">
         <button
           type="button"
           onClick={onFirst}
@@ -144,7 +144,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
             <Cpu className="w-3.5 h-3.5 text-chess-accent" />
             <span>Analiz Modu</span>
           </span>
-          <span className={`text-[10px] px-2 py-0.5 rounded-full border font-mono font-bold ${currentProfile.badgeColor}`}>
+          <span className={`text-[11px] px-2 py-0.5 rounded-full border font-mono font-bold ${currentProfile.badgeColor}`}>
             {currentProfile.shortName}
           </span>
         </div>
@@ -173,9 +173,9 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
                     <Icon className="w-4 h-4 shrink-0" />
                     <span>{prof.shortName}</span>
                   </span>
-                  <span className="text-[10px] font-mono opacity-80">{estimate}</span>
+                  <span className="text-[11px] font-mono opacity-80">{estimate}</span>
                 </div>
-                <div className="text-[10px] mt-1 leading-snug opacity-80">{prof.tagline}</div>
+                <div className="text-[11px] mt-1 leading-snug opacity-80">{prof.tagline}</div>
               </button>
             );
           })}
@@ -188,18 +188,18 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
             {currentProfile.highlights.map((h) => (
               <li
                 key={h}
-                className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/25 text-gray-200"
+                className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/25 text-gray-200"
               >
                 {h}
               </li>
             ))}
           </ul>
           {!currentProfile.canAwardBrilliant && (
-            <p className="text-[10px] text-amber-300/90 leading-snug">
+            <p className="text-[11px] text-amber-300/90 leading-snug">
               Bu modda Parlak (!!) hamle verilmez; derin doğrulama gerektiren etiketler için NORMAL veya üstünü seçin.
             </p>
           )}
-          <p className="text-[10px] text-gray-400 leading-snug">
+          <p className="text-[11px] text-gray-400 leading-snug">
             Süreler {totalSteps} hamlelik bu oyun için tahminidir; cihazınıza göre değişir.
           </p>
         </div>
@@ -229,7 +229,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
               <button
                 type="button"
                 onClick={onStopAnalysis}
-                className="w-full py-2 px-3 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full py-2.5 sm:py-2 px-3 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
                 <span>Analizi Durdur</span>
@@ -254,13 +254,13 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
                   }}
                 />
               </div>
-              <p className="text-[10px] text-gray-500 leading-snug">
+              <p className="text-[11px] text-gray-500 leading-snug">
                 Kritik hamleler derin taramayla doğrulanıyor; bitince etiketler (özellikle Brilliant) güncellenebilir.
               </p>
               <button
                 type="button"
                 onClick={onStopAnalysis}
-                className="w-full py-2 px-3 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full py-2.5 sm:py-2 px-3 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
                 <span>Hassas taramayı durdur</span>

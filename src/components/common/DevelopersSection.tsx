@@ -53,7 +53,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
                   <h3 className="font-extrabold text-sm sm:text-base text-white tracking-tight truncate">
                     DevErennn
                   </h3>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-chess-accent/20 text-chess-accent font-bold uppercase tracking-wide">
+                  <span className="text-[11px] px-1.5 py-0.2 rounded bg-chess-accent/20 text-chess-accent font-bold uppercase tracking-wide">
                     Dev
                   </span>
                 </div>
@@ -72,7 +72,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
                 href="https://github.com/DevErennn/chess-analysis-site"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors font-medium text-xs"
+                className="inline-flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors font-medium text-xs min-h-11 px-2 -mx-2"
               >
                 <GithubIcon className="w-3.5 h-3.5" />
                 <span>GitHub</span>
@@ -91,7 +91,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
                   <h3 className="font-extrabold text-sm sm:text-base text-white tracking-tight truncate">
                     DevOnurrr
                   </h3>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-400 font-bold uppercase tracking-wide">
+                  <span className="text-[11px] px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-400 font-bold uppercase tracking-wide">
                     Dev
                   </span>
                 </div>
@@ -110,7 +110,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
                 href="https://github.com/DevErennn/chess-analysis-site"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors font-medium text-xs"
+                className="inline-flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors font-medium text-xs min-h-11 px-2 -mx-2"
               >
                 <GithubIcon className="w-3.5 h-3.5" />
                 <span>GitHub</span>
@@ -125,7 +125,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
             <button
               type="button"
               onClick={onOpenFeedback}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-200 hover:text-white transition-colors cursor-pointer shadow-sm"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-200 hover:text-white transition-colors cursor-pointer shadow-sm"
             >
               <MessageSquareHeart className="w-4 h-4 text-chess-accent" />
               <span>Görüş ve Önerileriniz Penceresi</span>
@@ -136,7 +136,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
             href="https://github.com/DevErennn/chess-analysis-site"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-200 hover:text-white transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-200 hover:text-white transition-colors"
           >
             <GithubIcon className="w-4 h-4 text-gray-300" />
             <span>GitHub Proje Deposu</span>
@@ -146,7 +146,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
             <button
               type="button"
               onClick={onOpenAdminFeedbacks}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-300 hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-300 hover:text-white transition-colors cursor-pointer"
               title="Kullanıcılardan gelen görüş ve önerileri inceleyin"
             >
               <Database className="w-4 h-4 text-emerald-400" />

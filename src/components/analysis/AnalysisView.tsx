@@ -93,7 +93,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isMoveShareModalOpen, setIsMoveShareModalOpen] = useState(false);
   const [isMistakeTrainerOpen, setIsMistakeTrainerOpen] = useState(false);
-  const [isBoardPinned, setIsBoardPinned] = useState(true);
+  // Kısa ekranlarda (küçük telefon) sabit tahta içeriğe yer bırakmaz; varsayılan olarak serbest başlar.
+  // Telefon dik tutulduğunda yükseklik >= 720px ise sabit, değilse serbest. Kullanıcı üstteki düğmeyle değiştirebilir.
+  const [isBoardPinned, setIsBoardPinned] = useState(
+    () => typeof window === 'undefined' || window.innerHeight >= 720 || window.innerWidth >= 1024
+  );
   const [isDebugMode, setIsDebugMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
@@ -109,6 +113,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const [sandboxActiveMove, setSandboxActiveMove] = useState<MoveAnalysis | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const [sandboxSelected, setSandboxSelected] = useState<string | null>(null);
   const sandboxRequestIdRef = useRef<number>(0);
   // Her denenen hamleden ÖNCEKİ durum: "Geri Al" için (konum, motor değerlendirmesi, son hamle bilgisi).
   const sandboxHistoryRef = useRef<
@@ -346,6 +351,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     setIsPlaying(false);
     setIsSandboxMode(true);
     sandboxHistoryRef.current = [];
+    setSandboxSelected(null);
     setSandboxFen(currentFen);
     setSandboxMoves([]);
     setSandboxActiveMove(null);
@@ -364,6 +370,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const handleExitSandbox = () => {
     sandboxRequestIdRef.current++;
     sandboxHistoryRef.current = [];
+    setSandboxSelected(null);
     setIsSandboxMode(false);
     setSandboxFen('');
     setSandboxMoves([]);
@@ -374,6 +381,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
   const handleResetSandbox = () => {
     sandboxHistoryRef.current = [];
+    setSandboxSelected(null);
     setSandboxFen(currentFen);
     setSandboxMoves([]);
     setSandboxActiveMove(null);
@@ -392,6 +400,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const handleUndoSandbox = () => {
     const snap = sandboxHistoryRef.current.pop();
     if (!snap) return;
+    setSandboxSelected(null);
 
     // Süren hesaplamaların sonuçları artık geçersiz.
     const reqId = ++sandboxRequestIdRef.current;
@@ -416,6 +425,32 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     }
   };
 
+  /** Dokunarak taşıma: önce taşa, sonra hedef kareye dokun. */
+  const handleSandboxSquareClick = (square: string) => {
+    if (!isSandboxMode) return;
+    try {
+      const chess = new Chess(sandboxFen);
+      if (sandboxSelected && sandboxSelected !== square) {
+        if (handleSandboxPieceDrop(sandboxSelected, square)) return; // hamle yapıldı (seçim temizlenir)
+      }
+      const piece = chess.get(square as never);
+      setSandboxSelected(piece && piece.color === chess.turn() && sandboxSelected !== square ? square : null);
+    } catch {
+      setSandboxSelected(null);
+    }
+  };
+
+  const sandboxLegalTargets = useMemo(() => {
+    if (!isSandboxMode || !sandboxSelected) return [];
+    try {
+      return new Chess(sandboxFen)
+        .moves({ square: sandboxSelected as never, verbose: true })
+        .map((m) => ({ square: m.to as string, capture: !!m.captured || m.flags.includes('e') }));
+    } catch {
+      return [];
+    }
+  }, [isSandboxMode, sandboxSelected, sandboxFen]);
+
   const handleSandboxPieceDrop = (sourceSquare: string, targetSquare: string): boolean => {
     try {
       const chess = new Chess(sandboxFen);
@@ -430,6 +465,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       const prevFen = sandboxFen;
       const prevEval = sandboxEval;
       sandboxHistoryRef.current.push({ fen: sandboxFen, evalRes: sandboxEval, activeMove: sandboxActiveMove });
+      setSandboxSelected(null);
 
       setSandboxFen(nextFen);
       setSandboxMoves((prev) => [...prev, { san: move.san, from: sourceSquare, to: targetSquare }]);
@@ -651,6 +687,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   };
 
   // Evaluation display scores
+  // Telefonda tahta genişliği: sabitken ekran yüksekliğinin %40'ı ile sınırlı (altında içerik kalsın),
+  // serbestken tüm genişlik. Oyuncu satırları ve kontroller tahtayla aynı genişlikte hizalanır.
+  const boardColWidth = isBoardPinned
+    ? 'max-w-[min(100%,37dvh)] sm:max-w-[min(72vw,46dvh)]'
+    : 'max-w-[min(100%,560px)] sm:max-w-[min(72vw,560px)]';
+
+  // Oyuncu satırları ve hızlı kontroller tahtadan bağımsız, daha geniştir (düğmeler ve isimler sığsın).
+  const rowColWidth = 'max-w-[420px] sm:max-w-[440px]';
+
   // Oyunun nasıl bittiği (mat, terk, süre, pat, hamle tekrarı...). Son hamlede tahtada ve kartta gösterilir.
   const gameEnd = useMemo(
     () =>
@@ -697,7 +742,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   <div className="flex items-center gap-2 min-w-0">
                     <FlaskConical className="w-4 h-4 text-indigo-400 animate-spin shrink-0" />
                     <span className="text-xs font-bold text-indigo-300">Varyant Deneme Modu</span>
-                    <span className="hidden sm:inline text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">
+                    <span className="hidden sm:inline text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">
                       Taşları sürükleyebilirsiniz
                     </span>
                   </div>
@@ -797,14 +842,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   title="Farklı bir hamle denemek için serbest modu açın"
                 >
                   <FlaskConical className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>🧪 Bu hamleyi oynasaydım ne olurdu? (Varyant Dene)</span>
+                  <span className="sm:hidden">🧪 Ben oynasam? (Varyant Dene)</span>
+                  <span className="hidden sm:inline">🧪 Bu hamleyi oynasaydım ne olurdu? (Varyant Dene)</span>
                 </button>
               </div>
             );
 
   return (
     <div
-      className={`bg-chess-dark text-gray-100 flex flex-col select-none min-h-screen ${
+      className={`bg-chess-dark text-gray-100 flex flex-col select-none min-h-dvh ${
         isBoardPinned ? 'lg:h-screen lg:supports-[height:100dvh]:h-[100dvh] lg:overflow-hidden' : ''
       }`}
     >
@@ -862,7 +908,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             <button
               type="button"
               onClick={handleToggleMute}
-              className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+              className={`p-2.5 sm:p-2 rounded-lg border transition-colors cursor-pointer ${
                 isMuted
                   ? 'bg-red-500/10 text-red-400 border-red-500/30 hover:bg-red-500/20'
                   : 'bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-300'
@@ -890,7 +936,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             <button
               type="button"
               onClick={() => setIsMoveShareModalOpen(true)}
-              className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-500/20 via-orange-500/20 to-amber-500/20 hover:from-red-500/30 hover:to-amber-500/30 border border-red-500/40 hover:border-red-500/60 text-xs font-black text-amber-300 transition-all cursor-pointer shadow-sm shadow-red-500/10"
+              className="inline-flex items-center gap-1 min-h-10 min-w-10 justify-center px-2 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-500/20 via-orange-500/20 to-amber-500/20 hover:from-red-500/30 hover:to-amber-500/30 border border-red-500/40 hover:border-red-500/60 text-xs font-black text-amber-300 transition-all cursor-pointer shadow-sm shadow-red-500/10"
               title="Hey yaptığım hamleye bak! (Instagram ve WhatsApp kartı)"
             >
               <Flame className="w-3.5 h-3.5 text-red-400 animate-pulse" />
@@ -902,7 +948,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             <button
               type="button"
               onClick={() => setIsShareModalOpen(true)}
-              className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg bg-chess-accent/15 hover:bg-chess-accent/25 border border-chess-accent/40 text-xs font-bold text-chess-accent transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 min-h-10 min-w-10 justify-center px-2 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-chess-accent/15 hover:bg-chess-accent/25 border border-chess-accent/40 text-xs font-bold text-chess-accent transition-colors cursor-pointer"
               title="Analiz Raporunu Paylaş ve İndir"
             >
               <Share2 className="w-3.5 h-3.5" />
@@ -913,7 +959,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             <button
               type="button"
               onClick={handleCopyPgn}
-              className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border text-xs text-gray-300 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 min-h-10 min-w-10 justify-center px-2 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border text-xs text-gray-300 transition-colors cursor-pointer"
               title="Orijinal PGN'i Kopyala"
             >
               {copied ? (
@@ -951,7 +997,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           >
             {/* Opening Tag Banner */}
             {openingInfo && (
-              <div className="w-full max-w-[360px] sm:max-w-[440px] lg:max-w-[500px] flex items-center justify-between px-3 py-1.5 rounded-xl bg-chess-surface border border-chess-border text-xs shadow-sm">
+              <div className={`w-full ${rowColWidth} lg:max-w-[500px] flex items-center justify-between px-3 py-1 sm:py-1.5 rounded-xl bg-chess-surface border border-chess-border text-xs shadow-sm`}>
                 <div className="flex items-center gap-2 overflow-hidden">
                   <BookOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span className="font-mono font-bold text-chess-accent shrink-0 text-[11px] sm:text-xs">
@@ -965,7 +1011,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   type="button"
                   onClick={() => setIsBoardPinned((p) => !p)}
                   title={isBoardPinned ? 'Tahtayı serbest bırak' : 'Tahtayı sabitle'}
-                  className="lg:hidden inline-flex items-center gap-1 text-[10px] text-gray-300 bg-chess-card px-2 py-0.5 rounded border border-chess-border shrink-0 font-medium ml-2 cursor-pointer"
+                  className="lg:hidden inline-flex items-center gap-1 text-[11px] text-gray-300 bg-chess-card px-2.5 py-1.5 min-h-9 rounded-lg border border-chess-border shrink-0 font-medium ml-2 cursor-pointer"
                 >
                   {isBoardPinned ? <Pin className="w-3 h-3 text-chess-accent" /> : <PinOff className="w-3 h-3" />}
                   <span>{isBoardPinned ? 'Sabit' : 'Serbest'}</span>
@@ -974,7 +1020,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             )}
 
             {/* Top Player Info */}
-            <div className="w-full max-w-[360px] sm:max-w-[440px] lg:max-w-[500px] flex items-center justify-between text-xs px-1">
+            <div className={`w-full ${rowColWidth} lg:max-w-[500px] flex items-center justify-between text-xs px-1`}>
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   className={`w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border shadow shrink-0 ${
@@ -988,7 +1034,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               </div>
               <div className="flex items-center gap-1.5">
                 {topPlayerWon && (
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[10px] sm:text-[11px] border border-emerald-500/30">
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[11px] border border-emerald-500/30 whitespace-nowrap shrink-0">
                     Kazandı ({metadata.result})
                   </span>
                 )}
@@ -997,7 +1043,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                     type="button"
                     onClick={() => setIsBoardPinned((p) => !p)}
                     title={isBoardPinned ? 'Tahtayı serbest bırak' : 'Tahtayı sabitle'}
-                    className="lg:hidden inline-flex items-center gap-1 text-[10px] text-gray-300 bg-chess-card px-2 py-0.5 rounded border border-chess-border shrink-0 font-medium cursor-pointer"
+                    className="lg:hidden inline-flex items-center gap-1 text-[11px] text-gray-300 bg-chess-card px-2.5 py-1.5 min-h-9 rounded-lg border border-chess-border shrink-0 font-medium cursor-pointer"
                   >
                     {isBoardPinned ? <Pin className="w-3 h-3 text-chess-accent" /> : <PinOff className="w-3 h-3" />}
                     <span>{isBoardPinned ? 'Sabit' : 'Serbest'}</span>
@@ -1007,9 +1053,19 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             </div>
 
             {/* Board and Eval Bar Area */}
-            <div className="w-full max-w-[min(78vw,34dvh)] sm:max-w-[min(74vw,38dvh)] lg:max-w-[min(480px,54dvh)] flex items-stretch gap-2 sm:gap-3">
-              {/* Eval Bar */}
-              <div className="self-stretch">
+            <div className={`w-full ${boardColWidth} lg:max-w-[min(480px,54dvh)] flex flex-col lg:flex-row lg:items-stretch gap-1.5 lg:gap-3`}>
+              {/* Eval Bar: telefonda tahtanın üstünde ince yatay şerit (yer kazandırır), masaüstünde dikey */}
+              <div className="lg:hidden">
+                <EvalBar
+                  horizontal
+                  cp={currentEvalCp}
+                  mate={currentEvalMate}
+                  hasEval={hasBarEval}
+                  isCheckmate={barIsCheckmate}
+                  orientation={orientation}
+                />
+              </div>
+              <div className="hidden lg:block self-stretch">
                 <EvalBar
                   cp={currentEvalCp}
                   mate={currentEvalMate}
@@ -1032,12 +1088,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   customArrows={isSandboxMode ? sandboxArrows : undefined}
                   endBadges={showGameEnd ? endBadges : undefined}
                   isEvaluating={isSandboxMode && isSandboxThinking}
+                  onSquareClick={handleSandboxSquareClick}
+                  selectedSquare={sandboxSelected}
+                  legalTargets={sandboxLegalTargets}
                 />
               </div>
             </div>
 
             {/* Bottom Player Info */}
-            <div className="w-full max-w-[360px] sm:max-w-[440px] lg:max-w-[500px] flex items-center justify-between text-xs px-1">
+            <div className={`w-full ${rowColWidth} lg:max-w-[500px] flex items-center justify-between text-xs px-1`}>
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   className={`w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border shadow shrink-0 ${
@@ -1050,19 +1109,19 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 )}
               </div>
               {bottomPlayerWon && (
-                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[10px] sm:text-[11px] border border-emerald-500/30">
+                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[11px] border border-emerald-500/30 whitespace-nowrap shrink-0">
                   Kazandı ({metadata.result})
                 </span>
               )}
             </div>
 
             {/* Mobile Quick Playback Bar (always visible right under sticky board on mobile) */}
-            <div className="lg:hidden w-full max-w-[360px] sm:max-w-[440px] flex items-center gap-1.5">
+            <div className={`lg:hidden w-full ${rowColWidth} flex items-center gap-1.5`}>
               <button
                 type="button"
                 onClick={handleFirst}
                 disabled={currentStep === 0}
-                className="p-2 rounded-lg bg-chess-surface border border-chess-border text-gray-300 disabled:opacity-40 cursor-pointer"
+                className="min-h-11 min-w-11 flex items-center justify-center rounded-lg bg-chess-surface border border-chess-border text-gray-300 disabled:opacity-40 cursor-pointer"
                 title="İlk hamle"
               >
                 <ChevronsLeft className="w-4 h-4" />
@@ -1071,7 +1130,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 type="button"
                 onClick={handlePrev}
                 disabled={currentStep === 0}
-                className="flex-1 py-2 rounded-lg bg-chess-surface border border-chess-border text-gray-200 disabled:opacity-40 cursor-pointer flex items-center justify-center"
+                className="flex-1 min-h-11 rounded-lg bg-chess-surface border border-chess-border text-gray-200 disabled:opacity-40 cursor-pointer flex items-center justify-center"
                 title="Önceki hamle"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -1079,7 +1138,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               <button
                 type="button"
                 onClick={handleTogglePlay}
-                className="p-2 px-3 rounded-lg bg-chess-accent text-chess-dark font-bold cursor-pointer flex items-center justify-center"
+                className="min-h-11 min-w-12 px-3 rounded-lg bg-chess-accent text-chess-dark font-bold cursor-pointer flex items-center justify-center"
                 title={isPlaying ? 'Duraklat' : 'Oynat'}
               >
                 {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -1088,7 +1147,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 type="button"
                 onClick={handleNext}
                 disabled={currentStep >= fens.length - 1}
-                className="flex-1 py-2 rounded-lg bg-chess-surface border border-chess-border text-gray-200 disabled:opacity-40 cursor-pointer flex items-center justify-center"
+                className="flex-1 min-h-11 rounded-lg bg-chess-surface border border-chess-border text-gray-200 disabled:opacity-40 cursor-pointer flex items-center justify-center"
                 title="Sonraki hamle"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -1097,7 +1156,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 type="button"
                 onClick={handleLast}
                 disabled={currentStep >= fens.length - 1}
-                className="p-2 rounded-lg bg-chess-surface border border-chess-border text-gray-300 disabled:opacity-40 cursor-pointer"
+                className="min-h-11 min-w-11 flex items-center justify-center rounded-lg bg-chess-surface border border-chess-border text-gray-300 disabled:opacity-40 cursor-pointer"
                 title="Son hamle"
               >
                 <ChevronsRight className="w-4 h-4" />
@@ -1105,7 +1164,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               <button
                 type="button"
                 onClick={handleFlipBoard}
-                className="p-2 rounded-lg bg-chess-surface border border-chess-border text-gray-300 cursor-pointer"
+                className="min-h-11 min-w-11 flex items-center justify-center rounded-lg bg-chess-surface border border-chess-border text-gray-300 cursor-pointer"
                 title="Tahtayı çevir"
               >
                 <RotateCw className="w-4 h-4" />
@@ -1340,8 +1399,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       />
 
       {/* Footer */}
-      <footer className="border-t border-chess-border/60 py-3 text-center text-xs text-gray-500 bg-chess-surface/40 flex flex-col sm:flex-row items-center justify-between px-6 gap-3">
-        <div className="flex items-center gap-2">
+      <footer className="border-t border-chess-border/60 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-xs text-gray-500 bg-chess-surface/40 flex flex-col sm:flex-row items-center justify-between px-4 sm:px-6 gap-3">
+        <div className="hidden sm:flex items-center gap-2">
           <span>Klavye: <kbd className="px-1.5 py-0.5 rounded bg-chess-card border border-chess-border text-gray-300">←</kbd> <kbd className="px-1.5 py-0.5 rounded bg-chess-card border border-chess-border text-gray-300">→</kbd>, <kbd className="px-1.5 py-0.5 rounded bg-chess-card border border-chess-border text-gray-300">Boşluk</kbd> Oynat, <kbd className="px-1.5 py-0.5 rounded bg-chess-card border border-chess-border text-gray-300">F</kbd> Çevir</span>
         </div>
         
@@ -1350,12 +1409,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             <img src="/turkish.png" alt="Türk Bayrağı" className="w-3.5 h-3.5 object-contain rounded-full shadow-sm" />
             <span>%100 Türk Geliştiriciler Tarafından Geliştirildi</span>
           </div>
-          <span>Geliştiriciler: <a href="https://github.com/DevErennn/chess-analysis-site" target="_blank" rel="noreferrer" className="text-gray-400 hover:text-white underline font-medium">DevErennn & DevOnurrr</a></span>
+          <span>Geliştiriciler: <a href="https://github.com/DevErennn/chess-analysis-site" target="_blank" rel="noreferrer" className="inline-flex items-center min-h-10 px-1 text-gray-400 hover:text-white underline font-medium">DevErennn & DevOnurrr</a></span>
           {onOpenFeedback && (
             <button
               type="button"
               onClick={onOpenFeedback}
-              className="text-chess-accent hover:underline cursor-pointer"
+              className="inline-flex items-center min-h-10 px-2 text-chess-accent hover:underline cursor-pointer"
             >
               💬 Görüş & Öneri
             </button>
@@ -1363,7 +1422,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           <button
             type="button"
             onClick={() => setIsDebugMode((p) => !p)}
-            className="text-amber-400 hover:text-amber-300 font-mono underline cursor-pointer"
+            className="inline-flex items-center min-h-10 px-2 text-amber-400 hover:text-amber-300 font-mono underline cursor-pointer"
           >
             {isDebugMode ? '🛠️ Debug Gizle' : '🛠️ Debug'}
           </button>

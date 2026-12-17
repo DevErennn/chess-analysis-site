@@ -33,6 +33,12 @@ interface BoardWithArrowsProps {
   endBadges?: EndBadge[];
   /** Sandbox: motor oynanan hamleyi hâlâ değerlendiriyor (rozet henüz kesin değil). */
   isEvaluating?: boolean;
+  /** Sandbox: dokunarak taşıma (önce taşa, sonra hedef kareye dokun). */
+  onSquareClick?: (square: string) => void;
+  /** Sandbox: seçili taşın karesi. */
+  selectedSquare?: string | null;
+  /** Sandbox: seçili taşın gidebileceği kareler (capture: o karede rakip taş var). */
+  legalTargets?: Array<{ square: string; capture: boolean }>;
 }
 
 /**
@@ -65,6 +71,9 @@ export const BoardWithArrows: React.FC<BoardWithArrowsProps> = ({
   customArrows,
   endBadges,
   isEvaluating = false,
+  onSquareClick,
+  selectedSquare = null,
+  legalTargets = [],
 }) => {
   const boardRef = useRef<HTMLDivElement>(null);
   const [boardSize, setBoardSize] = useState(0);
@@ -136,6 +145,19 @@ export const BoardWithArrows: React.FC<BoardWithArrowsProps> = ({
     squareStyles[activeMove.to] = { backgroundColor: c };
   }
 
+  // Sandbox: seçili taş ve gidebileceği kareler (dokunarak taşıma için)
+  if (isSandboxMode && selectedSquare) {
+    squareStyles[selectedSquare] = { ...squareStyles[selectedSquare], backgroundColor: 'rgba(255, 221, 51, 0.5)' };
+    for (const t of legalTargets) {
+      squareStyles[t.square] = {
+        ...squareStyles[t.square],
+        background: t.capture
+          ? 'radial-gradient(circle, transparent 58%, rgba(20, 20, 20, 0.3) 60%, rgba(20, 20, 20, 0.3) 78%, transparent 80%)'
+          : 'radial-gradient(circle, rgba(20, 20, 20, 0.3) 20%, transparent 22%)',
+      };
+    }
+  }
+
   const handlePieceDrop = ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }): boolean => {
     if (!isSandboxMode || !onPieceDrop || !targetSquare) return false;
     return onPieceDrop(sourceSquare, targetSquare);
@@ -182,6 +204,9 @@ export const BoardWithArrows: React.FC<BoardWithArrowsProps> = ({
             boardOrientation: orientation,
             allowDragging: isSandboxMode,
             onPieceDrop: handlePieceDrop as any,
+            onSquareClick: isSandboxMode && onSquareClick
+              ? ({ square }: { square: string }) => onSquareClick(square)
+              : undefined,
             arrows,
             squareStyles,
             darkSquareStyle: { backgroundColor: '#769656' },

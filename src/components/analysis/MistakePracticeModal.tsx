@@ -187,7 +187,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-chess-card border border-chess-border rounded-2xl max-w-2xl w-full shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
+      <div className="bg-chess-card border border-chess-border rounded-2xl max-w-2xl w-full shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-chess-border/70 flex items-center justify-between bg-chess-surface/60">
           <div className="flex items-center gap-2.5">

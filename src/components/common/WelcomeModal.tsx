@@ -38,7 +38,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
       <div 
-        className="relative w-full max-w-2xl bg-chess-card border border-chess-border rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col text-gray-100"
+        className="relative w-full max-w-2xl bg-chess-card border border-chess-border rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col text-gray-100"
         role="dialog"
         aria-modal="true"
         aria-labelledby="welcome-modal-title"

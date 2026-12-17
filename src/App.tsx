@@ -103,7 +103,7 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-chess-dark text-gray-100 selection:bg-chess-accent selection:text-chess-dark">
+    <div className="min-h-dvh bg-chess-dark text-gray-100 selection:bg-chess-accent selection:text-chess-dark">
       {/* Açılış Yükleme Ekranı (Devrilen Beyaz Şah Animasyonu) */}
       {showSplash && (
         <SplashScreen onFinish={handleSplashFinish} minDuration={2200} />

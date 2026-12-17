@@ -75,9 +75,9 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
   };
 
   return (
-    <div className="bg-chess-card border border-chess-border rounded-2xl p-6 sm:p-7 shadow-xl shadow-black/40 transition-all duration-200 hover:border-chess-border/80">
-      <div className="flex items-center justify-between gap-4 mb-4 pb-4 border-b border-chess-border/60">
-        <div className="flex items-center gap-3">
+    <div className="bg-chess-card border border-chess-border rounded-2xl p-4 sm:p-7 shadow-xl shadow-black/40 transition-all duration-200 hover:border-chess-border/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 pb-4 border-b border-chess-border/60">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-chess-accent/15 border border-chess-accent/30 flex items-center justify-center text-chess-accent">
             <FileText className="w-5 h-5" />
           </div>
@@ -91,7 +91,7 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 [&>button]:flex-1 [&>button]:justify-center [&>button]:min-h-10 sm:[&>button]:flex-none sm:[&>button]:min-h-0">
           <button
             type="button"
             onClick={handleLoadSample}

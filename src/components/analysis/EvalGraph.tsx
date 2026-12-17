@@ -84,7 +84,7 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
                   %{activeHoverCoord?.winChance.toFixed(0)} Kazanma
                 </span>
                 {hoveredMove.evalAfter !== undefined && (
-                  <span className="text-gray-400 text-[10px]">
+                  <span className="text-gray-400 text-[11px]">
                     ({(hoveredMove.evalAfter / 100 > 0 ? '+' : '') + (hoveredMove.evalAfter / 100).toFixed(1)})
                   </span>
                 )}

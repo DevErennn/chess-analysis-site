@@ -3,7 +3,7 @@ import { Wrench, ShieldAlert, Sparkles, RefreshCw } from 'lucide-react';
 
 export const MaintenancePage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6 selection:bg-amber-500 selection:text-black relative overflow-hidden">
+    <div className="min-h-dvh bg-slate-950 text-white flex flex-col items-center justify-center p-6 selection:bg-amber-500 selection:text-black relative overflow-hidden">
       {/* Background Glow */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 

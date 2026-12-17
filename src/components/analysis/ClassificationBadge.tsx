@@ -38,7 +38,7 @@ export const ClassificationBadge: React.FC<ClassificationBadgeProps> = ({
   }
 
   const sizeClasses = {
-    sm: 'px-1.5 py-0.5 text-[10px] gap-1.5',
+    sm: 'px-1.5 py-0.5 text-[11px] gap-1.5',
     md: 'px-2 py-0.5 text-xs gap-1.5',
     lg: 'px-2.5 py-1 text-xs gap-2',
   }[size];
@@ -55,7 +55,7 @@ export const ClassificationBadge: React.FC<ClassificationBadgeProps> = ({
         className="object-contain shrink-0 drop-shadow-sm select-none"
       />
       <span>{config.label}</span>
-      <span className="font-mono text-[10px] opacity-75">({config.symbol})</span>
+      <span className="font-mono text-[11px] opacity-75">({config.symbol})</span>
     </span>
   );
 };

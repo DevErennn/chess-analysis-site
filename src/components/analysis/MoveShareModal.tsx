@@ -481,7 +481,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-xl bg-chess-card border border-chess-border rounded-2xl shadow-2xl max-h-[94vh] flex flex-col text-gray-100 overflow-hidden"
+        className="relative w-full max-w-xl bg-chess-card border border-chess-border rounded-2xl shadow-2xl max-h-[94dvh] flex flex-col text-gray-100 overflow-hidden"
         role="dialog"
         aria-modal="true"
         aria-labelledby="move-share-title"
@@ -507,7 +507,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
           <div>
             <h3 id="move-share-title" className="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-2">
               Hey, Yaptığım Hamleye Bak!
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-bold uppercase tracking-wide">
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-bold uppercase tracking-wide">
                 Görsel Kart
               </span>
             </h3>
@@ -557,15 +557,15 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
           {/* Real Live Card Preview Image */}
           <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-black/40 border border-chess-border/80 shadow-inner">
             {previewDataUrl ? (
-              <div className="relative group max-h-[46vh] flex items-center justify-center">
+              <div className="relative group max-h-[46dvh] flex items-center justify-center">
                 <img
                   src={previewDataUrl}
                   alt="Hey yaptığım hamleye bak kartı"
-                  className={`rounded-xl shadow-2xl object-contain border border-chess-border/80 max-h-[44vh] ${
+                  className={`rounded-xl shadow-2xl object-contain border border-chess-border/80 max-h-[44dvh] ${
                     aspectRatio === '1:1' ? 'aspect-square' : 'aspect-[9/16]'
                   }`}
                 />
-                <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/75 text-[10px] text-gray-300 font-mono border border-white/10 pointer-events-none">
+                <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/75 text-[11px] text-gray-300 font-mono border border-white/10 pointer-events-none">
                   {aspectRatio === '1:1' ? '1200 x 1200' : '1080 x 1920'}
                 </div>
               </div>

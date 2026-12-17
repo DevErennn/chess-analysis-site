@@ -77,7 +77,7 @@ export const MultiPvPanel: React.FC<MultiPvPanelProps> = ({
         <div className="flex items-center gap-2">
           <Layers className="w-4 h-4 text-cyan-400" />
           <span className="text-xs font-bold text-white">Alternatif Motor Hatları (Multi-PV)</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono font-medium">
+          <span className="text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono font-medium">
             En İyi 3
           </span>
         </div>
@@ -90,7 +90,7 @@ export const MultiPvPanel: React.FC<MultiPvPanelProps> = ({
               fetchMultiPv(fen);
             }}
             disabled={loading}
-            className="p-1 rounded text-gray-400 hover:text-white hover:bg-chess-card transition-colors"
+            className="p-2.5 -m-1.5 sm:p-1 sm:m-0 rounded text-gray-400 hover:text-white hover:bg-chess-card transition-colors"
             title="Yeniden Hesapla"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
@@ -165,12 +165,12 @@ export const MultiPvPanel: React.FC<MultiPvPanelProps> = ({
               <Cpu className="w-3 h-3 text-gray-500" />
               Stockfish 10 & 16 WASM Derinlik 11
             </span>
-            <label className="flex items-center gap-1.5 cursor-pointer text-gray-300 hover:text-white select-none">
+            <label className="flex items-center gap-2 py-2 -my-2 cursor-pointer text-gray-300 hover:text-white select-none">
               <input
                 type="checkbox"
                 checked={autoEvaluate}
                 onChange={(e) => setAutoEvaluate(e.target.checked)}
-                className="w-3 h-3 rounded bg-chess-surface accent-cyan-400 cursor-pointer"
+                className="w-4 h-4 sm:w-3 sm:h-3 rounded bg-chess-surface accent-cyan-400 cursor-pointer"
               />
               <span>Otomatik Analiz</span>
             </label>

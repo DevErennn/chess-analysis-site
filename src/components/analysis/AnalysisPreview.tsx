@@ -82,7 +82,7 @@ export const AnalysisPreview: React.FC<AnalysisPreviewProps> = ({
   );
 
   return (
-    <div className="min-h-screen bg-chess-dark text-gray-100 flex flex-col justify-between">
+    <div className="min-h-dvh bg-chess-dark text-gray-100 flex flex-col justify-between">
       {/* Top Navbar */}
       <header className="border-b border-chess-border/70 bg-chess-surface/80 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">

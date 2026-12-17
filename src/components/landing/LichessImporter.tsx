@@ -286,7 +286,7 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
                         </span>
                       )}
 
-                      <span className="text-gray-500 flex items-center gap-1 ml-auto sm:ml-0 font-mono text-[10px]">
+                      <span className="text-gray-500 flex items-center gap-1 ml-auto sm:ml-0 font-mono text-[11px]">
                         <Clock className="w-3 h-3" />
                         <span>{formatDate(g.endTime)}</span>
                       </span>
@@ -300,7 +300,7 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
                         <span className={`truncate font-semibold ${isUserWhite ? 'text-white' : 'text-gray-300'}`}>
                           {g.white.username}
                         </span>
-                        <span className="text-gray-500 font-mono text-[10px]">({g.white.rating})</span>
+                        <span className="text-gray-500 font-mono text-[11px]">({g.white.rating})</span>
                       </div>
 
                       {/* Black Player */}
@@ -309,7 +309,7 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
                         <span className={`truncate font-semibold ${!isUserWhite ? 'text-white' : 'text-gray-300'}`}>
                           {g.black.username}
                         </span>
-                        <span className="text-gray-500 font-mono text-[10px]">({g.black.rating})</span>
+                        <span className="text-gray-500 font-mono text-[11px]">({g.black.rating})</span>
                       </div>
                     </div>
                   </div>

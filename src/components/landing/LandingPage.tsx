@@ -47,7 +47,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between overflow-x-hidden">
+    <div className="min-h-dvh flex flex-col justify-between overflow-x-hidden">
       {/* Navigation / Header */}
       <header className="border-b border-chess-border/70 bg-chess-dark/80 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
@@ -60,7 +60,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="min-w-0">
               <span className="font-extrabold text-base sm:text-lg tracking-tight text-white flex items-center gap-1.5">
                 Chess<span className="text-chess-accent">Review</span>
-                <span className="hidden sm:inline-block text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-chess-surface border border-chess-border text-chess-accent">
+                <span className="hidden sm:inline-block text-[11px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-chess-surface border border-chess-border text-chess-accent">
                   Açık Kaynak
                 </span>
               </span>
@@ -89,7 +89,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={onOpenWelcome}
-                className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-300 hover:text-white transition-colors flex items-center gap-1.5 font-medium cursor-pointer text-xs"
+                className="min-h-10 min-w-10 justify-center px-2.5 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-300 hover:text-white transition-colors flex items-center gap-1.5 font-medium cursor-pointer text-xs"
                 title="Sitenin Kullanımı ve Özellikleri"
               >
                 <Sparkles className="w-3.5 h-3.5 text-chess-accent" />
@@ -101,7 +101,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={onOpenFeedback}
-                className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-chess-accent hover:text-white transition-colors flex items-center gap-1.5 font-medium cursor-pointer text-xs"
+                className="min-h-10 min-w-10 justify-center px-2.5 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-chess-accent hover:text-white transition-colors flex items-center gap-1.5 font-medium cursor-pointer text-xs"
                 title="Görüş ve Önerileriniz"
               >
                 <MessageSquareHeart className="w-3.5 h-3.5" />
@@ -113,7 +113,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               href="https://github.com/DevErennn/chess-analysis-site"
               target="_blank"
               rel="noreferrer"
-              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-300 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-xs"
+              className="min-h-10 min-w-10 justify-center px-2.5 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-300 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-xs"
             >
               <GithubIcon className="w-3.5 h-3.5 text-gray-400" />
               <span className="hidden sm:inline">GitHub</span>
@@ -162,7 +162,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-gray-200">%100 Ücretsiz</div>
-                <div className="text-[11px] text-gray-400 truncate">Sınırsız İnceleme</div>
+                <div className="text-[11px] text-gray-400 leading-snug">Sınırsız İnceleme</div>
               </div>
             </div>
 
@@ -172,7 +172,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-gray-200">Sıfır Sunucu Kaydı</div>
-                <div className="text-[11px] text-gray-400 truncate">Gizli & İstemci Tabanlı</div>
+                <div className="text-[11px] text-gray-400 leading-snug">Gizli & İstemci Tabanlı</div>
               </div>
             </div>
 
@@ -182,7 +182,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-gray-200">Stockfish Motoru</div>
-                <div className="text-[11px] text-gray-400 truncate">WebAssembly Gücü</div>
+                <div className="text-[11px] text-gray-400 leading-snug">WebAssembly Gücü</div>
               </div>
             </div>
 
@@ -192,7 +192,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-gray-200">Hamle Rozetleri</div>
-                <div className="text-[11px] text-gray-400 truncate">Brilliant & Blunders</div>
+                <div className="text-[11px] text-gray-400 leading-snug">Brilliant & Blunders</div>
               </div>
             </div>
           </div>
@@ -225,7 +225,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               <User className="w-4 h-4" />
               <span>Chess.com</span>
-              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] bg-chess-accent/20 text-chess-accent font-bold">
+              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] bg-chess-accent/20 text-chess-accent font-bold">
                 API
               </span>
             </button>
@@ -241,7 +241,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               <Swords className="w-4 h-4 text-cyan-400" />
               <span>Lichess</span>
-              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] bg-cyan-500/20 text-cyan-400 font-bold">
+              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] bg-cyan-500/20 text-cyan-400 font-bold">
                 Açık API
               </span>
             </button>
@@ -257,7 +257,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               <BookOpen className="w-4 h-4 text-emerald-400" />
               <span>Açılışlar</span>
-              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] bg-emerald-500/20 text-emerald-400 font-bold">
+              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] bg-emerald-500/20 text-emerald-400 font-bold">
                 Kitap
               </span>
             </button>
@@ -274,7 +274,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               >
                 <Gamepad2 className="w-4 h-4 text-amber-400" />
                 <span>Oyna</span>
-                <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] bg-amber-500/20 text-amber-400 font-bold">
+                <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] bg-amber-500/20 text-amber-400 font-bold">
                   Bot
                 </span>
               </button>

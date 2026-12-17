@@ -100,7 +100,7 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
                 %{accuracy.white}
               </div>
             )}
-            <div className="text-[10px] text-gray-400 mt-0.5">
+            <div className="text-[11px] text-gray-400 mt-0.5">
               {isAnalyzing ? 'Hesaplanıyor...' : 'Doğruluk Oranı'}
             </div>
           </div>
@@ -122,7 +122,7 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
                 %{accuracy.black}
               </div>
             )}
-            <div className="text-[10px] text-gray-400 mt-0.5">
+            <div className="text-[11px] text-gray-400 mt-0.5">
               {isAnalyzing ? 'Hesaplanıyor...' : 'Doğruluk Oranı'}
             </div>
           </div>
@@ -141,7 +141,7 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
               <Zap className="w-4 h-4 text-amber-400 animate-pulse" />
               <span>Oyunun Kırılma Noktası</span>
             </div>
-            <span className="text-[10px] text-amber-300 font-mono flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
+            <span className="text-[11px] text-amber-300 font-mono flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
               Hamleye Git <ChevronRight className="w-3 h-3" />
             </span>
           </div>
@@ -166,7 +166,7 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
                 className="text-[11px] text-gray-300 hover:text-white flex items-center justify-between cursor-pointer py-0.5"
               >
                 <span>{mw.description}</span>
-                <span className="text-red-400 font-mono text-[10px] shrink-0 ml-2">İncele →</span>
+                <span className="text-red-400 font-mono text-[11px] shrink-0 ml-2">İncele →</span>
               </div>
             ))}
           </div>
@@ -182,15 +182,15 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className={`p-2 rounded-lg border ${phaseAdvice.weakestPhase === 'opening' ? 'border-amber-500/40 bg-amber-500/5' : 'border-chess-border bg-chess-card'}`}>
-              <div className="text-[10px] text-gray-400 font-medium">Açılış</div>
+              <div className="text-[11px] text-gray-400 font-medium">Açılış</div>
               <div className="text-sm font-bold text-white font-mono mt-0.5">%{phaseAdvice.opening.score}</div>
             </div>
             <div className={`p-2 rounded-lg border ${phaseAdvice.weakestPhase === 'middlegame' ? 'border-amber-500/40 bg-amber-500/5' : 'border-chess-border bg-chess-card'}`}>
-              <div className="text-[10px] text-gray-400 font-medium">Orta Oyun</div>
+              <div className="text-[11px] text-gray-400 font-medium">Orta Oyun</div>
               <div className="text-sm font-bold text-white font-mono mt-0.5">%{phaseAdvice.middlegame.score}</div>
             </div>
             <div className={`p-2 rounded-lg border ${phaseAdvice.weakestPhase === 'endgame' ? 'border-amber-500/40 bg-amber-500/5' : 'border-chess-border bg-chess-card'}`}>
-              <div className="text-[10px] text-gray-400 font-medium">Oyun Sonu</div>
+              <div className="text-[11px] text-gray-400 font-medium">Oyun Sonu</div>
               <div className="text-sm font-bold text-white font-mono mt-0.5">%{phaseAdvice.endgame.score}</div>
             </div>
           </div>
@@ -229,7 +229,7 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
             <Trophy className="w-3.5 h-3.5 text-amber-400" />
             <span>Hamle Dağılımı</span>
           </div>
-          <span className="text-[10px] text-gray-400 font-normal">
+          <span className="text-[11px] text-gray-400 font-normal">
             {isAnalyzing ? `Hesaplanıyor (%${analysisProgress})...` : 'Hamleye gitmek için tıkla'}
           </span>
         </div>
@@ -247,7 +247,7 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
                 key={key}
                 disabled={total === 0}
                 onClick={() => onSelectClassification && onSelectClassification(key)}
-                className={`w-full flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg border transition-all ${
+                className={`w-full flex items-center justify-between text-xs py-2.5 sm:py-1.5 px-2.5 rounded-lg border transition-all ${
                   total > 0
                     ? 'bg-chess-surface/60 border-chess-border/40 hover:bg-chess-surface hover:border-chess-accent/40 cursor-pointer active:scale-[0.99]'
                     : 'bg-chess-surface/30 border-chess-border/20 opacity-60 cursor-default'

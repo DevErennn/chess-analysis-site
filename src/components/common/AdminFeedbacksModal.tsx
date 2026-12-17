@@ -55,7 +55,7 @@ export const AdminFeedbacksModal: React.FC<AdminFeedbacksModalProps> = ({ isOpen
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
       <div 
-        className="relative w-full max-w-2xl bg-chess-card border border-chess-border rounded-2xl shadow-2xl max-h-[85vh] flex flex-col text-gray-100 overflow-hidden"
+        className="relative w-full max-w-2xl bg-chess-card border border-chess-border rounded-2xl shadow-2xl max-h-[85dvh] flex flex-col text-gray-100 overflow-hidden"
         role="dialog"
         aria-modal="true"
       >
@@ -123,7 +123,7 @@ export const AdminFeedbacksModal: React.FC<AdminFeedbacksModalProps> = ({ isOpen
               >
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2 py-0.5 rounded font-bold uppercase tracking-wider text-[10px] bg-chess-accent/20 text-chess-accent border border-chess-accent/30 flex items-center gap-1">
+                    <span className="px-2 py-0.5 rounded font-bold uppercase tracking-wider text-[11px] bg-chess-accent/20 text-chess-accent border border-chess-accent/30 flex items-center gap-1">
                       <Tag className="w-3 h-3" />
                       {item.type}
                     </span>

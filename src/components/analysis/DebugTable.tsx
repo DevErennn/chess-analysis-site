@@ -28,10 +28,10 @@ export const DebugTable: React.FC<DebugTableProps> = ({
           <div className="flex items-center gap-2">
           <Bug className="w-4 h-4 text-amber-400" />
           <span className="font-bold text-amber-200">Geliştirici Teşhis & Debug Tablosu (?debug=1)</span>
-          <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+          <span className="text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
             {moves.length} Hamle
           </span>
-          <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">
+          <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">
             Engine: Stockfish 16 NNUE WASM (MultiPV: 3)
           </span>
         </div>
@@ -95,7 +95,7 @@ export const DebugTable: React.FC<DebugTableProps> = ({
                       {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />}
                     </td>
                     <td className="p-2">
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] ${m.color === 'w' ? 'bg-white/10 text-gray-200' : 'bg-black/40 text-gray-400'}`}>
+                      <span className={`px-1.5 py-0.5 rounded text-[11px] ${m.color === 'w' ? 'bg-white/10 text-gray-200' : 'bg-black/40 text-gray-400'}`}>
                         {m.color === 'w' ? 'Beyaz' : 'Siyah'}
                       </span>
                     </td>
@@ -133,7 +133,7 @@ export const DebugTable: React.FC<DebugTableProps> = ({
                     </td>
                     <td className="p-2">
                       {cfg && (
-                        <span className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${cfg.bgColor} ${cfg.textColor} ${cfg.borderColor}`}>
+                        <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${cfg.bgColor} ${cfg.textColor} ${cfg.borderColor}`}>
                           {cfg.symbol} {cfg.label}
                         </span>
                       )}

@@ -522,7 +522,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
   const isBottomTurn = !isTopTurn;
 
   return (
-    <div className="min-h-screen bg-chess-dark text-gray-100 flex flex-col">
+    <div className="min-h-dvh bg-chess-dark text-gray-100 flex flex-col">
       {/* Top Navigation */}
       <header className="border-b border-chess-border/70 bg-chess-dark/90 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
@@ -805,7 +805,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                       <span>
                         {bot.badge} {bot.name}
                       </span>
-                      <span className="text-[10px] font-mono text-chess-accent">{bot.elo}</span>
+                      <span className="text-[11px] font-mono text-chess-accent">{bot.elo}</span>
                     </div>
                   </button>
                 ))}

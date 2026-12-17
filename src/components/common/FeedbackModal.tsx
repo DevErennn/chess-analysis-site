@@ -146,7 +146,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        className="relative w-full max-w-lg bg-chess-card border border-chess-border rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col text-gray-100"
+        className="relative w-full max-w-lg bg-chess-card border border-chess-border rounded-2xl shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col text-gray-100"
         role="dialog"
         aria-modal="true"
         aria-labelledby="feedback-title"
@@ -175,7 +175,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 <div>
                   <h3 id="feedback-title" className="text-xl font-black text-white tracking-tight flex items-center gap-2">
                     Görüş ve Önerileriniz
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-chess-accent/20 text-chess-accent font-bold uppercase tracking-wider">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-chess-accent/20 text-chess-accent font-bold uppercase tracking-wider">
                       Geri Bildirim
                     </span>
                   </h3>
@@ -293,7 +293,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                   <div>
                     <label htmlFor="feedback-email" className="block text-xs font-semibold text-gray-300 mb-1.5 flex items-center justify-between">
                       <span>E-posta Adresi <span className="text-red-400 font-bold">*</span></span>
-                      <span className="text-[10px] text-chess-accent font-medium">Zorunlu</span>
+                      <span className="text-[11px] text-chess-accent font-medium">Zorunlu</span>
                     </label>
                     <input
                       id="feedback-email"

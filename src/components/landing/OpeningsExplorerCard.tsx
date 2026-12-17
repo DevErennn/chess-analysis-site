@@ -295,11 +295,11 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
               }`}
             >
               <div className="flex items-center justify-between gap-1 mb-1">
-                <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-chess-dark/80 border border-chess-border text-emerald-400">
+                <span className="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded bg-chess-dark/80 border border-chess-border text-emerald-400">
                   {opening.eco}
                 </span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
+                  className={`text-[11px] px-1.5 py-0.5 rounded font-semibold ${
                     opening.side === 'white'
                       ? 'bg-white/15 text-gray-100'
                       : 'bg-black/40 text-gray-300 border border-gray-700'
@@ -336,7 +336,7 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
                 }`}
               >
                 <span
-                  className={`text-[10px] font-mono ${
+                  className={`text-[11px] font-mono ${
                     isActive ? 'text-slate-900' : 'text-emerald-400'
                   }`}
                 >
