@@ -24,7 +24,7 @@ export const PuzzleFilters: React.FC<PuzzleFiltersProps> = ({ theme, difficulty,
             type="button"
             aria-pressed={difficulty === id}
             onClick={() => onChange({ difficulty: id })}
-            className={`flex-1 min-h-10 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+            className={`flex-1 min-h-11 lg:min-h-10 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
               difficulty === id ? 'bg-chess-accent text-chess-dark' : 'text-gray-400 hover:text-gray-200'
             }`}
           >
@@ -43,7 +43,7 @@ export const PuzzleFilters: React.FC<PuzzleFiltersProps> = ({ theme, difficulty,
             type="button"
             aria-pressed={theme === id}
             onClick={() => onChange({ theme: id })}
-            className={`min-h-9 px-3 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+            className={`min-h-11 lg:min-h-9 px-3 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
               theme === id
                 ? 'bg-chess-accent/20 border-chess-accent text-white'
                 : 'bg-chess-surface border-chess-border text-gray-300 hover:border-gray-500'

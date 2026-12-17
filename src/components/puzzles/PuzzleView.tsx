@@ -300,8 +300,8 @@ export const PuzzleView: React.FC<PuzzleViewProps> = ({ onBack }) => {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-3 sm:px-6 py-3 lg:py-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4 lg:gap-8">
-        <div className="relative w-full aspect-square max-w-[min(100%,calc(100dvh-260px))] lg:max-w-[min(640px,calc(100dvh-120px))] mx-auto rounded-xl overflow-hidden border-2 border-chess-border shadow-2xl self-start">
+      <main className="max-w-6xl mx-auto px-3 sm:px-6 py-3 lg:py-6 grid grid-cols-1 max-lg:landscape:grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] gap-4 lg:gap-8">
+        <div className="relative w-full aspect-square max-w-[min(100%,calc(100dvh-260px))] max-lg:landscape:w-[min(55vw,calc(100dvh-84px))] max-lg:landscape:max-w-none max-lg:landscape:sticky max-lg:landscape:top-[72px] lg:max-w-[min(640px,calc(100dvh-120px))] mx-auto rounded-xl overflow-hidden border-2 border-chess-border shadow-2xl self-start">
           <Chessboard
             options={{
               id: boardId,
@@ -394,7 +394,7 @@ export const PuzzleView: React.FC<PuzzleViewProps> = ({ onBack }) => {
                   href={`https://lichess.org/training/${round.puzzle.id}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-9 text-xs text-gray-400 hover:text-white underline"
+                  className="inline-flex items-center gap-1.5 min-h-11 text-xs text-gray-400 hover:text-white underline"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Lichess’te aç</span>
