@@ -119,14 +119,22 @@ Turning Point Detection, Phase Analysis & Interactive Practice
 
 ---
 
-## 👥 Geliştiriciler (Developers)
+## 👥 Geliştirici (Developer)
 
 - **DevErennn** - Full-Stack Geliştirici & Satranç Motoru Mimarı ([GitHub](https://github.com/DevErennn/chess-analysis-site))
-- **DevOnurrr** - Full-Stack Geliştirici & UI/UX Tasarım ([GitHub](https://github.com/DevErennn/chess-analysis-site))
+
+## Teşekkür
+
+Projeye katkıları için Onur'a teşekkürler.
 
 ---
 
 ## 📄 License
 
-This project is open-source and available under the [MIT License](LICENSE).
+This project is open-source and available under the [MIT License](LICENSE). Copies must keep the copyright notice.
+
+Bundled third-party work keeps its own license:
+
+- **Stockfish** (`public/stockfish/`): [GPLv3](public/stockfish/COPYING.txt). Sources: [nmrugg/stockfish.js](https://github.com/nmrugg/stockfish.js), [niklasf/stockfish.js](https://github.com/niklasf/stockfish.js)
+- **Lichess chess-openings** (`data/chess-openings/`): [license](data/chess-openings/COPYING.txt)
 

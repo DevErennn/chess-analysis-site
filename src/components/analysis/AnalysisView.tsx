@@ -1290,9 +1290,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         <div className="flex items-center gap-3 text-[11px] flex-wrap justify-center">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/15 border border-red-500/35 text-red-200 font-semibold shadow-sm">
             <img src="/turkish.png" alt="Türk Bayrağı" className="w-3.5 h-3.5 object-contain rounded-full shadow-sm" />
-            <span>%100 Türk Geliştiriciler Tarafından Geliştirildi</span>
+            <span>Türkiye’de Geliştirildi</span>
           </div>
-          <span>Geliştiriciler: <a href="https://github.com/DevErennn/chess-analysis-site" target="_blank" rel="noreferrer" className="inline-flex items-center min-h-10 lg:min-h-0 px-1 text-gray-400 hover:text-white underline font-medium">DevErennn & DevOnurrr</a></span>
+          <span>Geliştirici: <a href="https://github.com/DevErennn/chess-analysis-site" target="_blank" rel="noreferrer" className="inline-flex items-center min-h-10 lg:min-h-0 px-1 text-gray-400 hover:text-white underline font-medium">DevErennn</a></span>
           {onOpenFeedback && (
             <button
               type="button"

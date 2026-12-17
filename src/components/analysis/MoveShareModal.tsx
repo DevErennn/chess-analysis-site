@@ -370,7 +370,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
 
     ctx.fillStyle = '#71717a';
     ctx.font = '500 17px Inter, system-ui, sans-serif';
-    ctx.fillText('Geliştiriciler: DevErennn & DevOnurrr • github.com/DevErennn/chess-analysis-site', width / 2, footerY + 28);
+    ctx.fillText('Geliştirici: DevErennn • github.com/DevErennn/chess-analysis-site', width / 2, footerY + 28);
 
     return canvas;
   }, [

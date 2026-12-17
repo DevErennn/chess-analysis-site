@@ -323,7 +323,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 {/* Developer note */}
                 <div className="p-3 rounded-xl bg-chess-surface/70 border border-chess-border/60 text-[11px] text-gray-400 leading-relaxed flex items-center gap-2">
                   <span>
-                    Geri bildirimler doğrudan geliştiricilerimiz <strong className="text-gray-200">DevErennn</strong> ve <strong className="text-gray-200">DevOnurrr</strong> tarafından incelenmektedir.
+                    Geri bildirimler doğrudan geliştirici <strong className="text-gray-200">DevErennn</strong> tarafından incelenmektedir.
                   </span>
                 </div>
 
@@ -385,7 +385,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 {discordDelivered ? (
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold">
                     <Sparkles className="w-3 h-3 text-indigo-400" />
-                    <span>Geliştiricilere ulaştırıldı</span>
+                    <span>Geliştiriciye ulaştırıldı</span>
                   </div>
                 ) : (
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">
@@ -394,7 +394,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                   </div>
                 )}
                 <p className="text-xs text-gray-300 max-w-sm mx-auto mt-2 leading-relaxed">
-                  Değerli görüş ve önerileriniz için çok teşekkür ederiz. DevErennn & DevOnurrr olarak mesajınızı inceleyeceğiz.
+                  Değerli görüş ve önerileriniz için çok teşekkür ederim. Mesajınızı inceleyeceğim.
                 </p>
               </div>
 

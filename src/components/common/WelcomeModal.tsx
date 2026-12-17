@@ -78,14 +78,14 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
               </div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-200 text-[11px] font-bold">
                 <img src="/turkish.png" alt="Türk Bayrağı" className="w-3.5 h-3.5 object-contain rounded-full shadow-sm" />
-                <span>%100 Türk Geliştiriciler Tarafından Geliştirildi</span>
+                <span>Türkiye’de Geliştirildi</span>
               </div>
             </div>
             <h2 id="welcome-modal-title" className="text-xl sm:text-2xl font-black text-white tracking-tight leading-snug">
               Görüşleriniz bizim için değerli, bize destek olmak ister misiniz?
             </h2>
             <p className="text-xs sm:text-sm text-gray-300 leading-relaxed">
-              DevErennn ve DevOnurrr tarafından açık kaynak ve tamamen ücretsiz olarak geliştirilen satranç analiz platformumuzda maçlarınızı derinlemesine inceleyin.
+              DevErennn tarafından açık kaynak ve tamamen ücretsiz olarak geliştirilen satranç analiz platformumuzda maçlarınızı derinlemesine inceleyin.
             </p>
           </div>
 
@@ -158,7 +158,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                 <span>Görüşünüz veya Öneriniz Var mı?</span>
               </div>
               <p className="text-gray-300 text-[11px] leading-relaxed">
-                Platformu birlikte mükemmelleştirmek için geri bildirimleriniz doğrudan geliştiricilere ulaşıyor.
+                Platformu birlikte mükemmelleştirmek için geri bildirimleriniz doğrudan geliştiriciye ulaşıyor.
               </p>
             </div>
             <button

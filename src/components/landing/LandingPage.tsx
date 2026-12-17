@@ -82,11 +82,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* %100 Türk Geliştirici Logosu - Büyütülmüş & Görünür */}
             <div 
               className="flex items-center pl-2 sm:pl-3 border-l border-chess-border/70 shrink-0"
-              title="%100 Türk Geliştiriciler Tarafından Geliştirildi"
+              title="Türkiye’de Geliştirildi"
             >
               <img 
                 src="/turkish.png" 
-                alt="%100 Türk Geliştiriciler Tarafından Geliştirildi" 
+                alt="Türkiye’de Geliştirildi" 
                 className="h-9 sm:h-11 w-auto object-contain shrink-0 drop-shadow hover:scale-105 transition-transform"
               />
             </div>
@@ -151,7 +151,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 alt="Türk Bayrağı" 
                 className="w-4 h-4 object-contain rounded-full shadow-sm" 
               />
-              <span>%100 Türk Geliştiriciler Tarafından Geliştirildi</span>
+              <span>Türkiye’de Geliştirildi</span>
             </div>
           </div>
 
