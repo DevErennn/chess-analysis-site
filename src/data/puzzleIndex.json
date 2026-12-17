@@ -1,0 +1,25 @@
+{
+  "firstBand": 400,
+  "lastBand": 2600,
+  "bandWidth": 200,
+  "count": 14583,
+  "themes": [
+    "mateIn1",
+    "mateIn2",
+    "mateIn3",
+    "fork",
+    "pin",
+    "skewer",
+    "discoveredAttack",
+    "sacrifice",
+    "deflection",
+    "attraction",
+    "hangingPiece",
+    "trappedPiece",
+    "backRankMate",
+    "promotion",
+    "defensiveMove",
+    "quietMove",
+    "endgame"
+  ]
+}

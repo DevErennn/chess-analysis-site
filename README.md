@@ -136,5 +136,6 @@ This project is open-source and available under the [MIT License](LICENSE). Copi
 Bundled third-party work keeps its own license:
 
 - **Stockfish** (`public/stockfish/`): [GPLv3](public/stockfish/COPYING.txt). Sources: [nmrugg/stockfish.js](https://github.com/nmrugg/stockfish.js), [niklasf/stockfish.js](https://github.com/niklasf/stockfish.js)
+- **Lichess puzzle database** (`public/puzzles/`): [CC0](https://database.lichess.org/#puzzles), selected with `scripts/build-puzzles.mjs`
 - **Lichess chess-openings** (`data/chess-openings/`): [license](data/chess-openings/COPYING.txt)
 

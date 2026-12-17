@@ -40,6 +40,9 @@ const TABS: Array<{ id: LandingTab; label: string; Icon: LucideIcon }> = [
 interface LandingPageProps {
   onSelectGame: (pgn: string, metadata: GameMetadata) => void;
   onOpenPlayMode?: (mode: PlayMode) => void;
+  onOpenPuzzles?: () => void;
+  /** Sayfa başka bir ekranın arkasında gizliyken false olur. */
+  isActive?: boolean;
   onOpenFeedback?: () => void;
   onOpenWelcome?: () => void;
   onOpenAdminFeedbacks?: () => void;
@@ -48,6 +51,8 @@ interface LandingPageProps {
 export const LandingPage: React.FC<LandingPageProps> = ({ 
   onSelectGame, 
   onOpenPlayMode,
+  onOpenPuzzles,
+  isActive = true,
   onOpenFeedback,
   onOpenWelcome,
   onOpenAdminFeedbacks 
@@ -250,7 +255,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           ) : activeTab === 'openings' ? (
             <OpeningsExplorerCard onSelectGame={onSelectGame} />
           ) : activeTab === 'puzzles' ? (
-            <PuzzlesCard />
+            isActive && <PuzzlesCard onStart={() => onOpenPuzzles?.()} />
           ) : (
             <PlayModesCard onOpenPlayMode={(m) => onOpenPlayMode?.(m)} />
           )}

@@ -3,6 +3,7 @@ import type { GameMetadata } from './types/chess';
 import { LandingPage } from './components/landing/LandingPage';
 import { AnalysisView } from './components/analysis/AnalysisView';
 import { PlayArenaView, type PlayMode } from './components/play/PlayArenaView';
+import { PuzzleView } from './components/puzzles/PuzzleView';
 import { MaintenancePage } from './components/maintenance/MaintenancePage';
 import { FeedbackModal } from './components/common/FeedbackModal';
 import { WelcomeModal } from './components/common/WelcomeModal';
@@ -92,7 +93,7 @@ function App() {
   };
 
   const handleBackToLanding = () => {
-    if (window.history.state?.viewMode === 'analysis' || window.history.state?.viewMode === 'play') {
+    if (['analysis', 'play', 'puzzles'].includes(window.history.state?.viewMode)) {
       window.history.back();
       return;
     }
@@ -100,6 +101,13 @@ function App() {
     requestAnimationFrame(() => {
       window.scrollTo({ top: landingScrollYRef.current, behavior: 'instant' as ScrollBehavior });
     });
+  };
+
+  const handleOpenPuzzles = () => {
+    landingScrollYRef.current = window.scrollY;
+    setViewMode('puzzles');
+    window.history.pushState({ viewMode: 'puzzles' }, '');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
   const handleOpenPlayMode = (mode: PlayMode) => {
@@ -124,6 +132,8 @@ function App() {
         <LandingPage 
           onSelectGame={handleSelectGame} 
           onOpenPlayMode={handleOpenPlayMode}
+          onOpenPuzzles={handleOpenPuzzles}
+          isActive={viewMode === 'landing'}
           onOpenFeedback={() => setIsFeedbackOpen(true)} 
           onOpenWelcome={() => setIsWelcomeOpen(true)}
           onOpenAdminFeedbacks={() => setIsAdminFeedbacksOpen(true)}
@@ -137,6 +147,12 @@ function App() {
             onBack={handleBackToLanding}
             onAnalyzeGame={handleSelectGame}
           />
+        </ErrorBoundary>
+      )}
+
+      {viewMode === 'puzzles' && (
+        <ErrorBoundary onBack={handleBackToLanding} fallbackTitle="Bulmaca ekranı yüklenemedi">
+          <PuzzleView onBack={handleBackToLanding} />
         </ErrorBoundary>
       )}
 

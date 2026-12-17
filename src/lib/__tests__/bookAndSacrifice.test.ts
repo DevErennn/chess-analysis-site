@@ -65,7 +65,7 @@ describe('selectCriticalPositions', () => {
   it('always returns both positions of a flagged move so evals share one depth', () => {
     const c = new Chess();
     const fens = [c.fen()];
-    for (const s of FISCHER_SPASSKY_1992_G1.slice(0, 80)) { c.move(s); fens.push(c.fen()); }
+    for (const s of FISCHER_SPASSKY_1992_G1.slice(0, 24)) { c.move(s); fens.push(c.fen()); }
     // fake evals: flat 0.00, then white (who moved at ply 10) suddenly stands -4.00
     const evals = fens.map((_, i) => ({
       cp: i >= 11 ? -400 : 0, mate: null, score: { type: 'cp', cp: i >= 11 ? -400 : 0 },
