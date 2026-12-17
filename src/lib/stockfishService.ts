@@ -1,3 +1,4 @@
+import { ENGINE_NAME, ENGINE_FALLBACK_NAME } from './engineInfo';
 import { Chess } from 'chess.js';
 import type { EngineEvaluation, MultiPvCandidate, EngineScore } from '../types/chess';
 import { evaluationToWinProbability, detectSacrifice } from './moveClassifier';
@@ -93,7 +94,7 @@ export interface EngineStatus {
   engine: string;
   message?: string;
 }
-let engineStatus: EngineStatus = { state: 'idle', engine: 'Stockfish 18 Lite' };
+let engineStatus: EngineStatus = { state: 'idle', engine: ENGINE_NAME };
 const engineStatusListeners = new Set<(s: EngineStatus) => void>();
 export function getEngineStatus(): EngineStatus {
   return engineStatus;
@@ -128,7 +129,7 @@ export function resetEngineAssetsPreload(): void {
 export function preloadEngineAssets(): Promise<boolean> {
   if (preloadPromise) return preloadPromise;
   preloadPromise = (async () => {
-    const name = 'Stockfish 18 Lite';
+    const name = ENGINE_NAME;
     try {
       setEngineStatus({ state: 'loading', engine: name, message: 'indiriliyor %0' });
       const js = await fetch(ENGINE_URL_PRIMARY, { cache: 'force-cache' });
@@ -322,7 +323,7 @@ export class StockfishService {
 
   public getEngineMetadata() {
     return {
-      name: 'Stockfish 18 Lite NNUE WASM',
+      name: `${ENGINE_NAME} NNUE WASM`,
       version: '18.0.8',
       runtime: 'WebAssembly (Web Worker)',
       defaultDepth: 16,
@@ -355,7 +356,7 @@ export class StockfishService {
     client.readyPromise = null;
     setEngineStatus({
       state: 'loading',
-      engine: url === ENGINE_URL_PRIMARY ? 'Stockfish 18 Lite' : 'Stockfish (yedek, asm.js)',
+      engine: url === ENGINE_URL_PRIMARY ? ENGINE_NAME : ENGINE_FALLBACK_NAME,
     });
 
     try {
@@ -384,7 +385,7 @@ export class StockfishService {
         worker.removeEventListener('message', initHandler);
         setEngineStatus({
           state: url === ENGINE_URL_PRIMARY ? 'ready' : 'fallback',
-          engine: url === ENGINE_URL_PRIMARY ? 'Stockfish 18 Lite' : 'Stockfish (yedek, asm.js)',
+          engine: url === ENGINE_URL_PRIMARY ? ENGINE_NAME : ENGINE_FALLBACK_NAME,
         });
       }
     };

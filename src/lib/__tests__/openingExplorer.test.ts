@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { Chess } from 'chess.js';
 import { isBookMove, detectOpening, FEATURED_OPENINGS } from '../openingExplorer';
 import { classifyMove } from '../moveClassifier';
+import { detectLichessOpening, isLichessBookMove, isNamedBookPosition } from '../lichessBook';
+import { MORE_FEATURED_OPENINGS } from '../../data/featuredOpenings';
 
 describe('openingExplorer & book move detection', () => {
   it('marks every move of Danish Gambit Accepted as a book move', () => {
@@ -54,5 +56,47 @@ describe('openingExplorer & book move detection', () => {
         }
       }
     }
+  });
+
+  it('ek açılışların ECO kodları ve adları Lichess tablosuyla uyuşur, kimlikler benzersizdir', () => {
+    for (const v of MORE_FEATURED_OPENINGS.flatMap((o) => o.variants)) {
+      const found = detectLichessOpening(v.moves);
+      expect(`${v.id} ${found?.eco}`).toBe(`${v.id} ${v.eco}`);
+      expect(found?.name.split(':')[0]).toBe(v.name.split(':')[0]);
+    }
+    const ids = FEATURED_OPENINGS.map((o) => o.id);
+    const variantIds = FEATURED_OPENINGS.flatMap((o) => o.variants.map((v) => v.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(variantIds).size).toBe(variantIds.length);
+    expect(FEATURED_OPENINGS.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it('isimli varyant bittikten sonra da yaygın devam yolları kitap sayılır', () => {
+    // Londra Sistemi: isimli satırlardan sonra gelen çok oynanan kurulum hamleleri
+    const sans = 'd4 d5 Nf3 Nf6 Bf4 e6 e3 Bd6 Bg3 O-O Bd3 c5 c3 Nc6 Nbd2'.split(' ');
+    let last = -1;
+    while (last + 1 < sans.length && isLichessBookMove(sans, last + 1)) last++;
+    expect(last + 1).toBeGreaterThanOrEqual(12);
+    expect(isNamedBookPosition(sans, last)).toBe(false);
+  });
+
+  it('isimsiz ama yaygın bir hamle belirgin kayıp yaşatıyorsa kitap sayılmaz', () => {
+    const sans = 'd4 d5 Nf3 Nf6 Bf4 e6 e3 Bd6 Bg3 O-O Bd3 c5 c3 Nc6 Nbd2'.split(' ');
+    const idx = sans.findIndex((_, i) => isLichessBookMove(sans, i) && !isNamedBookPosition(sans, i));
+    expect(idx).toBeGreaterThan(0);
+    const chess = new Chess();
+    for (const san of sans.slice(0, idx)) chess.move(san);
+    const fenBefore = chess.fen();
+    const m = chess.move(sans[idx]);
+    const sign = m.color === 'w' ? 1 : -1;
+    const run = (cpAfter: number) =>
+      classifyMove(
+        m.san, m.from, m.to, m.color, fenBefore, chess.fen(),
+        { cp: 0, mate: null, depth: 14, bestMoveUci: 'a2a3', bestMoveSan: 'a3', pv: 'a2a3' },
+        { cp: cpAfter * sign, mate: null, depth: 14, bestMoveUci: 'a2a3', bestMoveSan: 'a3', pv: 'a2a3' },
+        idx, sans.slice(0, idx + 1)
+      ).classification;
+    expect(run(-15)).toBe('book');
+    expect(run(-90)).not.toBe('book');
   });
 });

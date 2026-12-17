@@ -1,4 +1,5 @@
 import React from 'react';
+import { ENGINE_NAME } from '../../lib/engineInfo';
 import { Wrench, ShieldAlert, Sparkles, RefreshCw } from 'lucide-react';
 
 export const MaintenancePage: React.FC = () => {
@@ -41,7 +42,7 @@ export const MaintenancePage: React.FC = () => {
           </div>
           <div className="flex items-center justify-between text-xs text-gray-400">
             <span>Motor:</span>
-            <span className="font-mono text-gray-300">Stockfish 16 NNUE</span>
+            <span className="font-mono text-gray-300">{ENGINE_NAME}</span>
           </div>
         </div>
 

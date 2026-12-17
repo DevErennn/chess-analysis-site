@@ -1,12 +1,11 @@
 import React, { useState, useId } from 'react';
 import { 
   FileText, 
-  Sparkles, 
+  ClipboardPaste, 
   Play, 
   Trash2, 
   AlertCircle, 
   CheckCircle2, 
-  Swords, 
   Calendar,
   Layers
 } from 'lucide-react';
@@ -78,10 +77,10 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
     <div className="bg-chess-card border border-chess-border rounded-2xl p-4 sm:p-7 shadow-xl shadow-black/40 transition-all duration-200 hover:border-chess-border/80">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 pb-4 border-b border-chess-border/60">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-chess-accent/15 border border-chess-accent/30 flex items-center justify-center text-chess-accent">
+          <div className="w-10 h-10 shrink-0 rounded-xl bg-chess-accent/15 border border-chess-accent/30 flex items-center justify-center text-chess-accent">
             <FileText className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-lg font-semibold text-gray-100 flex items-center gap-2">
               PGN Metni Yapıştır
             </h2>
@@ -91,16 +90,15 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 [&>button]:flex-1 [&>button]:justify-center [&>button]:min-h-10 sm:[&>button]:flex-none sm:[&>button]:min-h-0">
+        <div className="flex items-center gap-2 shrink-0 [&>button]:whitespace-nowrap [&>button]:flex-1 [&>button]:justify-center [&>button]:min-h-10 sm:[&>button]:flex-none sm:[&>button]:min-h-0">
           <button
             type="button"
             onClick={handleLoadSample}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-xs font-medium text-gray-300 hover:text-white transition-all shadow-sm cursor-pointer"
-            title="Örnek maç PGN metnini kutuya yapıştır"
+            title="Kasparov – Topalov (1999) maçının PGN metnini kutuya yapıştır"
           >
-            <Sparkles className="w-3.5 h-3.5 text-chess-accent" />
-            <span className="hidden sm:inline">Örnek Maç</span>
-            <span>Kasparov</span>
+            <ClipboardPaste className="w-3.5 h-3.5 text-chess-accent" />
+            <span>Örnek Maç</span>
           </button>
 
           <button
@@ -113,7 +111,7 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
             title="Kasparov vs Topalov maçını tek tıkla hemen analiz etmeye başla"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
-            <span>Hemen İncele ⚡</span>
+            <span>Hemen İncele</span>
           </button>
         </div>
       </div>
@@ -222,7 +220,6 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
         >
           <Play className="w-4 h-4 fill-chess-dark transition-transform duration-200 group-hover:scale-110" />
           <span>Analizi Başlat</span>
-          <Swords className="w-4 h-4 opacity-60 ml-1" />
         </button>
       </form>
     </div>

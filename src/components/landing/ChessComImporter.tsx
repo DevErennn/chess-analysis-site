@@ -338,7 +338,6 @@ export const ChessComImporter: React.FC<ChessComImporterProps> = ({ onSelectGame
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium border text-[11px] ${timeInfo.badgeColor}`}
                       >
-                        <span>{timeInfo.icon}</span>
                         <span>{formattedTime}</span>
                         <span className="opacity-80">({timeInfo.label})</span>
                       </span>
@@ -362,7 +361,7 @@ export const ChessComImporter: React.FC<ChessComImporterProps> = ({ onSelectGame
                           ({game.white.rating})
                         </span>
                         {game.white.result === 'win' && (
-                          <span className="text-emerald-400 font-bold text-[11px]">★</span>
+                          <span className="text-emerald-400 font-bold text-[11px]">Kazandı</span>
                         )}
                       </div>
 
@@ -375,7 +374,7 @@ export const ChessComImporter: React.FC<ChessComImporterProps> = ({ onSelectGame
                           ({game.black.rating})
                         </span>
                         {game.black.result === 'win' && (
-                          <span className="text-emerald-400 font-bold text-[11px]">★</span>
+                          <span className="text-emerald-400 font-bold text-[11px]">Kazandı</span>
                         )}
                       </div>
                     </div>

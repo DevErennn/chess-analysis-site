@@ -19,6 +19,8 @@ export const ClassificationBadge: React.FC<ClassificationBadgeProps> = ({
 
   const config = CLASSIFICATION_CONFIG[classification];
 
+  const title = config.symbol ? `${config.label} (${config.symbol})` : config.label;
+
   const px = {
     sm: 15,
     md: 18,
@@ -30,7 +32,7 @@ export const ClassificationBadge: React.FC<ClassificationBadgeProps> = ({
       <img
         src={config.image}
         alt={config.label}
-        title={`${config.label} (${config.symbol})`}
+        title={title}
         style={{ width: `${px}px`, height: `${px}px` }}
         className={`object-contain inline-block shrink-0 drop-shadow-sm select-none ${className}`}
       />
@@ -46,7 +48,7 @@ export const ClassificationBadge: React.FC<ClassificationBadgeProps> = ({
   return (
     <span
       className={`inline-flex items-center font-bold rounded-lg border ${config.bgColor} ${config.borderColor} ${config.textColor} ${sizeClasses} ${className}`}
-      title={`${config.label} (${config.symbol})`}
+      title={title}
     >
       <img
         src={config.image}
@@ -55,7 +57,7 @@ export const ClassificationBadge: React.FC<ClassificationBadgeProps> = ({
         className="object-contain shrink-0 drop-shadow-sm select-none"
       />
       <span>{config.label}</span>
-      <span className="font-mono text-[11px] opacity-75">({config.symbol})</span>
+      {config.symbol && <span className="font-mono text-[11px] opacity-75">{config.symbol}</span>}
     </span>
   );
 };

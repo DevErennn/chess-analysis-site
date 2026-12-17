@@ -6,6 +6,7 @@ export const CLASSIFICATION_CONFIG: Record<
   MoveClassification,
   {
     label: string;
+    /** Satranç notasyonu işareti (!!, !, ?!, ?, ??); karşılığı olmayan sınıflarda boş. */
     symbol: string;
     color: string;
     bgColor: string;
@@ -16,7 +17,7 @@ export const CLASSIFICATION_CONFIG: Record<
   }
 > = {
   brilliant: {
-    label: 'Brilliant',
+    label: 'Parlak',
     symbol: '!!',
     color: '#26c2a3',
     bgColor: 'bg-teal-500/20',
@@ -37,7 +38,7 @@ export const CLASSIFICATION_CONFIG: Record<
   },
   best: {
     label: 'En İyi',
-    symbol: '⭐',
+    symbol: '',
     color: '#81b64c',
     bgColor: 'bg-emerald-500/20',
     borderColor: 'border-emerald-400/40',
@@ -47,7 +48,7 @@ export const CLASSIFICATION_CONFIG: Record<
   },
   excellent: {
     label: 'Mükemmel',
-    symbol: '✅',
+    symbol: '',
     color: '#96bc4b',
     bgColor: 'bg-lime-500/20',
     borderColor: 'border-lime-400/40',
@@ -57,7 +58,7 @@ export const CLASSIFICATION_CONFIG: Record<
   },
   good: {
     label: 'İyi',
-    symbol: '👍',
+    symbol: '',
     color: '#a88865',
     bgColor: 'bg-stone-500/20',
     borderColor: 'border-stone-400/40',
@@ -67,7 +68,7 @@ export const CLASSIFICATION_CONFIG: Record<
   },
   book: {
     label: 'Kitap',
-    symbol: '📖',
+    symbol: '',
     color: '#a88865',
     bgColor: 'bg-amber-900/20',
     borderColor: 'border-amber-700/40',
@@ -97,7 +98,7 @@ export const CLASSIFICATION_CONFIG: Record<
   },
   miss: {
     label: 'Kaçırma',
-    symbol: '❌',
+    symbol: '',
     color: '#ee5656',
     bgColor: 'bg-red-500/20',
     borderColor: 'border-red-400/40',

@@ -5,13 +5,14 @@ import {
   Copy,
   Check,
   Share2,
-  Flame,
+  ImageIcon,
   Smartphone,
   Square,
   MessageCircle,
   Sparkles,
   Layers
 } from 'lucide-react';
+import { ENGINE_NAME } from '../../lib/engineInfo';
 import type { GameMetadata, MoveAnalysis } from '../../types/chess';
 import { CLASSIFICATION_CONFIG } from './constants';
 import { getPieceImage, preloadAllPieces } from '../../lib/chessPieceSvgs';
@@ -79,9 +80,11 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     return `${cp >= 0 ? '+' : ''}${scoreVal} Değerlendirme`;
   }, [activeMove]);
 
+  const moveLabel = [classConfig.label, classConfig.symbol].filter(Boolean).join(' ');
+
   // Social share text
   const shareText = useMemo(() => {
-    return `🔥 Hey, satrançta yaptığım şu hamleye bak!\n\n♟️ Hamle: ${moveFullText} (${classConfig.label} ${classConfig.symbol})\n📊 Değerlendirme: ${evalScoreText}\n⚪ ${whiteName} vs ⚫ ${blackName}\n\nSen de maçlarını ücretsiz analiz et: https://github.com/DevErennn/chess-analysis-site`;
+    return `Hey, satrançta yaptığım şu hamleye bak!\n\nHamle: ${moveFullText} (${moveLabel})\nDeğerlendirme: ${evalScoreText}\n⚪ ${whiteName} vs ⚫ ${blackName}\n\nSen de maçlarını ücretsiz analiz et: https://github.com/DevErennn/chess-analysis-site`;
   }, [moveFullText, classConfig, evalScoreText, whiteName, blackName]);
 
   // Draw card on canvas
@@ -141,7 +144,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     ctx.fillStyle = '#f87171';
     ctx.font = 'bold 24px Inter, system-ui, sans-serif';
     ctx.textBaseline = 'middle';
-    ctx.fillText('🔥 HEY, YAPTIĞIM HAMLEYE BAK!', width / 2, badgeY + badgeH / 2);
+    ctx.fillText('HEY, YAPTIĞIM HAMLEYE BAK!', width / 2, badgeY + badgeH / 2);
 
     // Match Players
     ctx.fillStyle = '#ffffff';
@@ -336,7 +339,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     // Classification tag
     ctx.fillStyle = classConfig.color;
     ctx.font = 'bold 28px Inter, system-ui, sans-serif';
-    ctx.fillText(`${classConfig.label} ${classConfig.symbol}`, cardX + 30, infoY + 104);
+    ctx.fillText(moveLabel, cardX + 30, infoY + 104);
 
     // Right: Evaluation & Accuracy
     ctx.textAlign = 'right';
@@ -346,7 +349,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
 
     ctx.fillStyle = '#9ca3af';
     ctx.font = '600 20px Inter, system-ui, sans-serif';
-    ctx.fillText('Stockfish 16 WASM', cardX + cardW - 30, infoY + 100);
+    ctx.fillText(ENGINE_NAME, cardX + cardW - 30, infoY + 100);
 
     // Coach summary snippet
     if (activeMove?.comment) {
@@ -363,7 +366,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     ctx.textAlign = 'center';
     ctx.fillStyle = '#81b64c';
     ctx.font = 'bold 24px Inter, system-ui, sans-serif';
-    ctx.fillText('♟️ Chess Review • Ücretsiz Satranç Oyun Analizi', width / 2, footerY);
+    ctx.fillText('Chess Review • Ücretsiz Satranç Oyun Analizi', width / 2, footerY);
 
     ctx.fillStyle = '#71717a';
     ctx.font = '500 17px Inter, system-ui, sans-serif';
@@ -466,7 +469,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Hey, yaptığım hamleye bak! 🔥',
+          title: 'Hey, yaptığım hamleye bak!',
           text: shareText,
           url: 'https://github.com/DevErennn/chess-analysis-site',
         });
@@ -486,7 +489,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
         aria-modal="true"
         aria-labelledby="move-share-title"
       >
-        {/* Top Flame Highlight */}
+        {/* Top highlight */}
         <div className="h-1.5 w-full bg-gradient-to-r from-red-500 via-amber-500 to-chess-accent shrink-0" />
 
         {/* Close Button */}
@@ -502,7 +505,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
         {/* Modal Header */}
         <div className="p-4 sm:p-5 pb-3 border-b border-chess-border/70 flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0 shadow-inner">
-            <Flame className="w-5 h-5 animate-pulse" />
+            <ImageIcon className="w-5 h-5" />
           </div>
           <div>
             <h3 id="move-share-title" className="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-2">
@@ -588,7 +591,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
                 className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-chess-accent hover:bg-chess-accent/90 text-chess-dark font-extrabold text-xs transition-all shadow-md shadow-chess-accent/20 cursor-pointer disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />
-                <span>{downloadSuccess ? 'Görsel İndirildi! 🎉' : 'Görseli İndir (PNG)'}</span>
+                <span>{downloadSuccess ? 'Görsel İndirildi!' : 'Görseli İndir (PNG)'}</span>
               </button>
 
               {/* WhatsApp Share Button */}
@@ -636,7 +639,6 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
 
           {/* Social tip alert */}
           <div className="p-2.5 rounded-xl bg-chess-surface/60 border border-chess-border/60 text-[11px] text-gray-400 leading-relaxed flex items-center gap-2">
-            <span className="text-sm">💡</span>
             <span>
               <strong>İpucu:</strong> "Görseli İndir" butonuna basarak kartı doğrudan <strong>Instagram Hikayeler</strong> veya <strong>WhatsApp Durum</strong>'a yükleyebilirsiniz!
             </span>

@@ -1,8 +1,9 @@
 import React from 'react';
+import { ENGINE_NAME } from '../../lib/engineInfo';
 import { 
   X, 
   Sparkles, 
-  Flame, 
+  MessageSquareHeart, 
   Cpu, 
   Share2, 
   HeartHandshake, 
@@ -114,9 +115,9 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                   <Cpu className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-xs mb-0.5">2. Stockfish 16 WASM</h4>
+                  <h4 className="font-bold text-white text-xs mb-0.5">2. {ENGINE_NAME}</h4>
                   <p className="text-gray-400 text-[11px] leading-relaxed">
-                    Tarayıcınızda doğrudan çalışan en yeni Stockfish motoru ile anlık centipawn kaybı ve derinlikli hamle analizi.
+                    Tarayıcınızda doğrudan çalışan Stockfish motoru ile anlık centipawn kaybı ve derinlikli hamle analizi.
                   </p>
                 </div>
               </div>
@@ -153,7 +154,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
           <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-chess-surface via-chess-surface to-chess-accent/10 border border-chess-accent/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
             <div className="space-y-1">
               <div className="flex items-center gap-1.5 font-bold text-chess-accent">
-                <Flame className="w-4 h-4 text-amber-400" />
+                <MessageSquareHeart className="w-4 h-4" />
                 <span>Görüşünüz veya Öneriniz Var mı?</span>
               </div>
               <p className="text-gray-300 text-[11px] leading-relaxed">

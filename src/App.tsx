@@ -11,11 +11,12 @@ import { AdminFeedbacksModal } from './components/common/AdminFeedbacksModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { VersionFooter } from './components/common/VersionFooter';
 import { preloadEngineAssets } from './lib/stockfishService';
+import { resolveHistoryView, type AppView } from './lib/appView';
 
 function App() {
   const [currentPgn, setCurrentPgn] = useState<string | null>(null);
   const [gameMetadata, setGameMetadata] = useState<GameMetadata | null>(null);
-  const [viewMode, setViewMode] = useState<'landing' | 'analysis' | 'play'>('landing');
+  const [viewMode, setViewMode] = useState<AppView>('landing');
   const [playInitialMode, setPlayInitialMode] = useState<PlayMode>('vs_stockfish');
   const landingScrollYRef = useRef<number>(0);
 
@@ -29,11 +30,20 @@ function App() {
     return () => clearTimeout(t);
   }, []);
 
+  // Analiz geçmiş kaydı, sayfa yenilendikten sonra da tarayıcıda kalır; ama maç bellekte değildir.
+  const hasGameRef = useRef(false);
+  useEffect(() => {
+    hasGameRef.current = Boolean(currentPgn && gameMetadata);
+  }, [currentPgn, gameMetadata]);
+
   // Sync browser Back/Forward buttons with in-app viewMode
   useEffect(() => {
+    // Uygulama her zaman ana sayfadan açılır: önceki oturumdan kalan kayıt bunu yansıtsın.
+    window.history.replaceState({ viewMode: 'landing' }, '');
+
     const handlePopState = (event: PopStateEvent) => {
-      const stateView = event.state?.viewMode as 'landing' | 'analysis' | 'play' | undefined;
-      const nextView = stateView || 'landing';
+      const nextView = resolveHistoryView(event.state?.viewMode, hasGameRef.current);
+      if (nextView !== event.state?.viewMode) window.history.replaceState({ viewMode: nextView }, '');
       setViewMode(nextView);
       if (nextView === 'landing') {
         requestAnimationFrame(() => {

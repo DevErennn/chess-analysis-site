@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Layers, ChevronDown, ChevronUp, RefreshCw, Cpu } from 'lucide-react';
+import { ENGINE_NAME } from '../../lib/engineInfo';
 import type { MultiPvCandidate } from '../../types/chess';
 import { getStockfishService } from '../../lib/stockfishService';
 
@@ -68,7 +69,7 @@ export const MultiPvPanel: React.FC<MultiPvPanelProps> = ({
   };
 
   return (
-    <div className="w-full max-w-[500px] rounded-xl bg-chess-card/90 border border-chess-border shadow-md overflow-hidden transition-all">
+    <div className="w-full rounded-xl bg-chess-card/90 border border-chess-border shadow-md overflow-hidden transition-all">
       {/* Header Bar */}
       <div 
         onClick={() => setIsOpen(!isOpen)}
@@ -76,7 +77,7 @@ export const MultiPvPanel: React.FC<MultiPvPanelProps> = ({
       >
         <div className="flex items-center gap-2">
           <Layers className="w-4 h-4 text-cyan-400" />
-          <span className="text-xs font-bold text-white">Alternatif Motor Hatları (Multi-PV)</span>
+          <span className="text-xs font-bold text-white">Alternatif Hamleler</span>
           <span className="text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono font-medium">
             En İyi 3
           </span>
@@ -163,7 +164,7 @@ export const MultiPvPanel: React.FC<MultiPvPanelProps> = ({
           <div className="pt-1.5 flex items-center justify-between text-[11px] text-gray-400 border-t border-chess-border/40 px-1">
             <span className="flex items-center gap-1">
               <Cpu className="w-3 h-3 text-gray-500" />
-              Stockfish 10 & 16 WASM Derinlik 11
+              {ENGINE_NAME} · Derinlik 11
             </span>
             <label className="flex items-center gap-2 py-2 -my-2 cursor-pointer text-gray-300 hover:text-white select-none">
               <input

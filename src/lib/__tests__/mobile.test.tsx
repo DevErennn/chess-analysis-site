@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { EvalBar } from '../../components/analysis/EvalBar';
 import { AnalysisView } from '../../components/analysis/AnalysisView';
-import { AnalysisControls } from '../../components/analysis/AnalysisControls';
 import { MoveHistoryTable } from '../../components/analysis/MoveHistoryTable';
 import { BoardWithArrows } from '../../components/analysis/BoardWithArrows';
 import { parsePgnMetadata } from '../chessUtils';
@@ -82,15 +81,8 @@ describe('mobil: analiz ekranı yerleşimi', () => {
     expect(html).toContain('max-w-[min(100%,37dvh)]');
     expect(html).toContain('max-w-[420px]'); // oyuncu satırları/hızlı kontroller daha geniş
   });
-  it('REGRESYON: telefonda yinelenen oynatma satırı yok (masaüstünde var)', () => {
-    const html = renderToString(
-      <AnalysisControls
-        currentStep={0} totalSteps={10} isPlaying={false} isAnalyzing={false} analysisProgress={0}
-        onFirst={() => {}} onPrev={() => {}} onNext={() => {}} onLast={() => {}}
-        onTogglePlay={() => {}} onFlipBoard={() => {}} onStartAnalysis={() => {}} onStopAnalysis={() => {}}
-      />
-    );
-    expect(html).toContain('hidden lg:flex items-center justify-between');
+  it('REGRESYON: oynatma düğmeleri yalnızca bir kez, tahtanın altında çizilir', () => {
+    expect((view().match(/title="Sonraki hamle"/g) ?? []).length).toBe(1);
   });
   it('hızlı kontrol çubuğu düğmeleri en az 44 piksel (min-h-11)', () => {
     const html = view();

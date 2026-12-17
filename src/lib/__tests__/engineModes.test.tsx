@@ -99,14 +99,11 @@ describe('AnalysisControls arayüzü', () => {
   const render = (profileId: 'fast-scan' | 'stockfish-16' | 'tactical-depth' | 'master-deep' = 'stockfish-16') =>
     renderToString(
       <AnalysisControls
-        currentStep={0}
         totalSteps={80}
-        isPlaying={false}
         isAnalyzing={false}
         analysisProgress={0}
         profileId={profileId}
-        onFirst={() => {}} onPrev={() => {}} onNext={() => {}} onLast={() => {}}
-        onTogglePlay={() => {}} onFlipBoard={() => {}} onStartAnalysis={() => {}} onStopAnalysis={() => {}}
+        onStartAnalysis={() => {}} onStopAnalysis={() => {}}
         onChangeProfile={() => {}}
       />
     );

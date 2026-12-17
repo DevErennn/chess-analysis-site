@@ -1,6 +1,7 @@
 import type { GameMetadata } from '../types/chess';
 import openingsJson from '../data/openings.json';
-import { isLichessBookMove, detectLichessOpening } from './lichessBook';
+import { isLichessBookMove, isNamedBookPosition, detectLichessOpening } from './lichessBook';
+import { MORE_FEATURED_OPENINGS } from '../data/featuredOpenings';
 
 export interface OpeningInfo {
   eco: string;
@@ -704,6 +705,7 @@ export const FEATURED_OPENINGS: FeaturedOpening[] = [
       },
     ],
   },
+  ...MORE_FEATURED_OPENINGS,
 ];
 
 const ALL_OPENINGS: OpeningDefinition[] = [
@@ -821,9 +823,19 @@ export function detectOpening(
 export function isBookMove(playedSans: string[], moveIndex: number): boolean {
   if (moveIndex < 0 || moveIndex >= playedSans.length) return false;
 
-  // 0. Lichess chess-openings (position based => transpositions are book too)
-  if (isLichessBookMove(playedSans, moveIndex)) return true;
+  // Lichess chess-openings + popular continuations (position based => transpositions are book too)
+  return isLichessBookMove(playedSans, moveIndex) || isCuratedBookMove(playedSans, moveIndex);
+}
 
+/**
+ * True for moves on a NAMED line. Other book moves are only popular among strong players, so the
+ * classifier accepts them as "Kitap" with a much smaller evaluation loss.
+ */
+export function isNamedTheoryMove(playedSans: string[], moveIndex: number): boolean {
+  return isNamedBookPosition(playedSans, moveIndex) || isCuratedBookMove(playedSans, moveIndex);
+}
+
+function isCuratedBookMove(playedSans: string[], moveIndex: number): boolean {
   // 1. Check against the site's own curated ALL_OPENINGS database
   for (const def of ALL_OPENINGS) {
     if (def.moves.length > moveIndex) {

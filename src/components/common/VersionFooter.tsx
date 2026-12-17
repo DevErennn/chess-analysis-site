@@ -7,7 +7,7 @@ const ANALYSIS_REVISION = 'r3';
 const STATE_LABEL: Record<EngineStatus['state'], string> = {
   idle: 'beklemede',
   loading: 'yükleniyor…',
-  ready: 'hazır ✓',
+  ready: 'hazır',
   fallback: 'yedek motor (yavaş)',
   error: 'HATA',
 };

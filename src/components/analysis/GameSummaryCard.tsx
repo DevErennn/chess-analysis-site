@@ -13,12 +13,12 @@ import {
   Award, 
   MessageSquare, 
   Share2, 
-  Zap, 
+  TrendingUp, 
   AlertCircle, 
   Compass, 
   ChevronRight,
   Sparkles,
-  Target
+  GraduationCap
 } from 'lucide-react';
 
 interface GameSummaryCardProps {
@@ -138,7 +138,7 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
         >
           <div className="flex items-center justify-between mb-1.5">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
-              <Zap className="w-4 h-4 text-amber-400 animate-pulse" />
+              <TrendingUp className="w-4 h-4 text-amber-400" />
               <span>Oyunun Kırılma Noktası</span>
             </div>
             <span className="text-[11px] text-amber-300 font-mono flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
@@ -270,9 +270,9 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
                   <span className={`font-semibold ${config.textColor}`}>
                     {config.label}
                   </span>
-                  <span className="text-[11px] opacity-75 font-mono">
-                    ({config.symbol})
-                  </span>
+                  {config.symbol && (
+                    <span className="text-[11px] opacity-75 font-mono">{config.symbol}</span>
+                  )}
                 </div>
 
                 {/* Black count */}
@@ -292,8 +292,8 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
           onClick={onOpenMistakes}
           className="w-full py-2.5 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-bold text-amber-300 flex items-center justify-center gap-2 transition-all cursor-pointer shadow hover:border-amber-400 active:scale-[0.99]"
         >
-          <Target className="w-4 h-4 text-amber-400" />
-          <span>🎯 Hatalarımdan Öğren ({mistakesCount} Pozisyon)</span>
+          <GraduationCap className="w-4 h-4 text-amber-400" />
+          <span>Hatalarımdan Öğren ({mistakesCount} Pozisyon)</span>
         </button>
       )}
 

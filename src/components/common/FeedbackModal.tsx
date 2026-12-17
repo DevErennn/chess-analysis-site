@@ -322,7 +322,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
                 {/* Developer note */}
                 <div className="p-3 rounded-xl bg-chess-surface/70 border border-chess-border/60 text-[11px] text-gray-400 leading-relaxed flex items-center gap-2">
-                  <span className="text-chess-accent text-sm">💡</span>
                   <span>
                     Geri bildirimler doğrudan geliştiricilerimiz <strong className="text-gray-200">DevErennn</strong> ve <strong className="text-gray-200">DevOnurrr</strong> tarafından incelenmektedir.
                   </span>
@@ -330,7 +329,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
                 {cooldownError && (
                   <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[12px] text-amber-300 flex items-center gap-2">
-                    <span className="text-amber-400">⚠️</span>
                     <span>{cooldownError}</span>
                   </div>
                 )}
@@ -387,12 +385,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 {discordDelivered ? (
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold">
                     <Sparkles className="w-3 h-3 text-indigo-400" />
-                    <span>Discord Webhook ile geliştiricilere ulaştırıldı ✨</span>
+                    <span>Geliştiricilere ulaştırıldı</span>
                   </div>
                 ) : (
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">
                     <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                    <span>Geri bildiriminiz kaydedildi ✨</span>
+                    <span>Geri bildiriminiz kaydedildi</span>
                   </div>
                 )}
                 <p className="text-xs text-gray-300 max-w-sm mx-auto mt-2 leading-relaxed">

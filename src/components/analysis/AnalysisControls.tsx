@@ -1,19 +1,5 @@
 import React from 'react';
-import { 
-  ChevronsLeft, 
-  ChevronLeft, 
-  Play, 
-  Pause, 
-  ChevronRight, 
-  ChevronsRight, 
-  RotateCcw, 
-  Cpu, 
-  Square,
-  Sparkles,
-  Flame,
-  Crown,
-  Zap
-} from 'lucide-react';
+import { Cpu, Square, Sparkles } from 'lucide-react';
 import type { EngineProfileId } from '../../types/chess';
 import {
   ENGINE_PROFILES,
@@ -24,41 +10,25 @@ import {
 import type { EngineProfile } from '../../lib/engineProfiles';
 
 interface AnalysisControlsProps {
-  currentStep: number;
   totalSteps: number;
-  isPlaying: boolean;
   isAnalyzing: boolean;
   analysisProgress: number; // 0 - 100
   /** Second, deep pass is still running in the background (results are already shown). */
   isRefining?: boolean;
   refineProgress?: { done: number; total: number };
   profileId?: EngineProfileId;
-  onFirst: () => void;
-  onPrev: () => void;
-  onNext: () => void;
-  onLast: () => void;
-  onTogglePlay: () => void;
-  onFlipBoard: () => void;
   onStartAnalysis: () => void;
   onStopAnalysis: () => void;
   onChangeProfile?: (profileId: EngineProfileId) => void;
 }
 
 export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
-  currentStep,
   totalSteps,
-  isPlaying,
   isAnalyzing,
   analysisProgress,
   isRefining = false,
   refineProgress = { done: 0, total: 0 },
   profileId = DEFAULT_PROFILE_ID,
-  onFirst,
-  onPrev,
-  onNext,
-  onLast,
-  onTogglePlay,
-  onFlipBoard,
   onStartAnalysis,
   onStopAnalysis,
   onChangeProfile,
@@ -66,77 +36,6 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
   const currentProfile = ENGINE_PROFILES[profileId] || ENGINE_PROFILES[DEFAULT_PROFILE_ID];
   return (
     <div className="w-full space-y-4">
-      {/* Navigation Buttons Row (telefonda tahtanın altındaki hızlı çubuk kullanılır; burada yinelenmesin) */}
-      <div className="hidden lg:flex items-center justify-between gap-1.5 bg-chess-surface p-2 rounded-xl border border-chess-border shadow-md">
-        <button
-          type="button"
-          onClick={onFirst}
-          disabled={currentStep === 0}
-          className="p-2 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border disabled:opacity-40 disabled:cursor-not-allowed text-gray-200 transition-colors cursor-pointer"
-          title="İlk Hamle (Yukarı Ok)"
-        >
-          <ChevronsLeft className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onPrev}
-          disabled={currentStep === 0}
-          className="p-2 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border disabled:opacity-40 disabled:cursor-not-allowed text-gray-200 transition-colors cursor-pointer"
-          title="Önceki Hamle (Sol Ok)"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onTogglePlay}
-          className="flex-1 py-2 px-3 rounded-lg bg-chess-accent hover:bg-chess-accentHover text-chess-dark font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer"
-          title="Otomatik Oynat / Durdur (Boşluk Tuşu)"
-        >
-          {isPlaying ? (
-            <>
-              <Pause className="w-4 h-4 fill-current" />
-              <span>Durdur</span>
-            </>
-          ) : (
-            <>
-              <Play className="w-4 h-4 fill-current" />
-              <span>Oynat</span>
-            </>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onNext}
-          disabled={currentStep >= totalSteps}
-          className="p-2 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border disabled:opacity-40 disabled:cursor-not-allowed text-gray-200 transition-colors cursor-pointer"
-          title="Sonraki Hamle (Sağ Ok)"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onLast}
-          disabled={currentStep >= totalSteps}
-          className="p-2 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border disabled:opacity-40 disabled:cursor-not-allowed text-gray-200 transition-colors cursor-pointer"
-          title="Son Hamle (Aşağı Ok)"
-        >
-          <ChevronsRight className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onFlipBoard}
-          className="p-2 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-200 transition-colors cursor-pointer"
-          title="Tahtayı Döndür (F Tuşu)"
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
-      </div>
-
       {/* Engine Mode Selector */}
       <div className="bg-chess-surface p-3.5 rounded-xl border border-chess-border space-y-3">
         <div className="flex items-center justify-between">
@@ -152,7 +51,6 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Analiz modu">
           {(Object.values(ENGINE_PROFILES) as EngineProfile[]).map((prof) => {
             const isSelected = prof.id === profileId;
-            const Icon = prof.id === 'tactical-depth' ? Flame : prof.id === 'master-deep' ? Crown : prof.id === 'fast-scan' ? Zap : Cpu;
             const estimate = formatEstimate(estimateAnalysisSeconds(prof, totalSteps + 1));
             return (
               <button
@@ -170,7 +68,6 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                    <Icon className="w-4 h-4 shrink-0" />
                     <span>{prof.shortName}</span>
                   </span>
                   <span className="text-[11px] font-mono opacity-80">{estimate}</span>
@@ -255,7 +152,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
                 />
               </div>
               <p className="text-[11px] text-gray-500 leading-snug">
-                Kritik hamleler derin taramayla doğrulanıyor; bitince etiketler (özellikle Brilliant) güncellenebilir.
+                Kritik hamleler derin taramayla doğrulanıyor; bitince etiketler (özellikle Parlak) güncellenebilir.
               </p>
               <button
                 type="button"
@@ -273,7 +170,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
               className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-chess-accent to-emerald-500 hover:from-chess-accentHover hover:to-emerald-400 text-chess-dark font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-chess-accent/20 transition-all cursor-pointer"
             >
               <Sparkles className="w-4 h-4 fill-current" />
-              <span>{analysisProgress === 100 ? 'Yeniden Analiz Et' : 'Tüm Oyunu İncele (Game Review)'}</span>
+              <span>{analysisProgress === 100 ? 'Yeniden Analiz Et' : 'Tüm Oyunu İncele'}</span>
             </button>
           )}
         </div>

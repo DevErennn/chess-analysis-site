@@ -4,7 +4,7 @@ import { Chessboard } from 'react-chessboard';
 import type { Arrow } from 'react-chessboard';
 import { 
   X, 
-  Target, 
+  GraduationCap, 
   AlertCircle, 
   ChevronRight, 
   ChevronLeft, 
@@ -192,7 +192,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
         <div className="p-4 sm:p-5 border-b border-chess-border/70 flex items-center justify-between bg-chess-surface/60">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
-              <Target className="w-5 h-5" />
+              <GraduationCap className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -292,7 +292,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
                   onClick={handleResetCurrent}
                   className="px-2 py-0.5 rounded bg-white text-red-800 font-bold text-[11px] hover:bg-gray-100 transition-colors"
                 >
-                  Yenile 🔄
+                  Yenile
                 </button>
               </div>
             )}

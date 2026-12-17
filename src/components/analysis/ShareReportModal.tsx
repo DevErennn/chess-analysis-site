@@ -11,6 +11,7 @@ import {
   BookOpen,
   Image as ImageIcon
 } from 'lucide-react';
+import { ENGINE_NAME } from '../../lib/engineInfo';
 import type { GameMetadata, GameAnalysisResult } from '../../types/chess';
 import type { OpeningInfo } from '../../lib/openingExplorer';
 import { CLASSIFICATION_CONFIG } from './constants';
@@ -48,34 +49,34 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
     const blackRat = black.rating ? ` (${black.rating})` : '';
 
     const openingStr = openingInfo
-      ? `\n📖 Açılış: ${openingInfo.eco} - ${openingInfo.turkishName || openingInfo.name}`
+      ? `\nAçılış: ${openingInfo.eco} - ${openingInfo.turkishName || openingInfo.name}`
       : metadata.opening
-      ? `\n📖 Açılış: ${metadata.opening}`
+      ? `\nAçılış: ${metadata.opening}`
       : '';
 
     const brilliantCount = (counts.white.brilliant || 0) + (counts.black.brilliant || 0);
     const greatCount = (counts.white.great || 0) + (counts.black.great || 0);
 
     const highlights: string[] = [];
-    if (brilliantCount > 0) highlights.push(`‼️ ${brilliantCount} Göz Alıcı Hamle (Brilliant)`);
-    if (greatCount > 0) highlights.push(`! ${greatCount} Üstün Hamle (Great)`);
-    highlights.push(`⭐ En İyi: ⚪ ${counts.white.best} | ⚫ ${counts.black.best}`);
-    highlights.push(`❌ Hata/Gaf: ⚪ ${(counts.white.mistake || 0) + (counts.white.blunder || 0)} | ⚫ ${(counts.black.mistake || 0) + (counts.black.blunder || 0)}`);
+    if (brilliantCount > 0) highlights.push(`!! ${brilliantCount} Parlak Hamle`);
+    if (greatCount > 0) highlights.push(`! ${greatCount} Harika Hamle`);
+    highlights.push(`En İyi: ⚪ ${counts.white.best} | ⚫ ${counts.black.best}`);
+    highlights.push(`Hata/Büyük Hata: ⚪ ${(counts.white.mistake || 0) + (counts.white.blunder || 0)} | ⚫ ${(counts.black.mistake || 0) + (counts.black.blunder || 0)}`);
 
     return [
-      `♟️ Satranç Maç İncelemesi | Chess Game Review`,
+      `Satranç Maç İncelemesi | Chess Game Review`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
       `⚪ ${whiteName}${whiteRat}: %${accuracy.white} Doğruluk`,
       `⚫ ${blackName}${blackRat}: %${accuracy.black} Doğruluk`,
-      `🏆 Sonuç: ${result || '*'}`,
+      `Sonuç: ${result || '*'}`,
       openingStr,
       ``,
-      `📊 Öne Çıkanlar:`,
+      `Öne Çıkanlar:`,
       ...highlights.map((h) => `• ${h}`),
       ``,
-      `💬 Koç: "${coachSummary.slice(0, 120)}${coachSummary.length > 120 ? '...' : ''}"`,
+      `Koç: "${coachSummary.slice(0, 120)}${coachSummary.length > 120 ? '...' : ''}"`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      `⚡ Analiz Platformu: Stockfish WebAssembly & Doğruluk Modeli`,
+      `Analiz: Chess Review (${ENGINE_NAME})`,
     ]
       .filter((line) => line !== undefined)
       .join('\n');
@@ -101,7 +102,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
       const comments: string[] = [];
       if (m.classification) {
         const cfg = CLASSIFICATION_CONFIG[m.classification];
-        comments.push(`[${cfg.symbol}] ${cfg.label}`);
+        comments.push(cfg.symbol ? `[${cfg.symbol}] ${cfg.label}` : cfg.label);
       }
       if (m.evalAfter !== undefined) {
         if (m.mateAfter !== undefined && m.mateAfter !== null) {
@@ -213,7 +214,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
       // Top Title Bar
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 22px Inter, sans-serif';
-      ctx.fillText('⚡ SATRANÇ OYUN İNCELEMESİ • GAME REVIEW', 60, 75);
+      ctx.fillText('SATRANÇ OYUN İNCELEMESİ • GAME REVIEW', 60, 75);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '500 18px Inter, sans-serif';
@@ -325,27 +326,27 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
 
       ctx.font = 'bold 18px Inter, sans-serif';
       ctx.fillStyle = '#38bdf8';
-      ctx.fillText(`‼️ Göz Alıcı: ${(counts.white.brilliant || 0) + (counts.black.brilliant || 0)}`, 90, 430);
+      ctx.fillText(`Parlak: ${(counts.white.brilliant || 0) + (counts.black.brilliant || 0)}`, 90, 430);
 
       ctx.fillStyle = '#34d399';
-      ctx.fillText(`⭐ En İyi: ${(counts.white.best || 0) + (counts.black.best || 0)}`, 320, 430);
+      ctx.fillText(`En İyi: ${(counts.white.best || 0) + (counts.black.best || 0)}`, 320, 430);
 
       ctx.fillStyle = '#fbbf24';
-      ctx.fillText(`⚠️ Yanılgı: ${(counts.white.inaccuracy || 0) + (counts.black.inaccuracy || 0)}`, 560, 430);
+      ctx.fillText(`Şüpheli: ${(counts.white.inaccuracy || 0) + (counts.black.inaccuracy || 0)}`, 560, 430);
 
       ctx.fillStyle = '#f87171';
-      ctx.fillText(`❌ Hata & Gaf: ${(counts.white.mistake || 0) + (counts.white.blunder || 0) + (counts.black.mistake || 0) + (counts.black.blunder || 0)}`, 820, 430);
+      ctx.fillText(`Hata: ${(counts.white.mistake || 0) + (counts.white.blunder || 0) + (counts.black.mistake || 0) + (counts.black.blunder || 0)}`, 820, 430);
 
       // Coach comment
       ctx.fillStyle = '#94a3b8';
       ctx.font = 'italic 16px Inter, sans-serif';
       const cleanCoach = (coachSummary || 'Kapsamlı oyun analizi ve hamle sınıflandırması.').replace(/\n/g, ' ');
-      ctx.fillText(`💬 "${cleanCoach.slice(0, 95)}${cleanCoach.length > 95 ? '...' : ''}"`, 90, 468);
+      ctx.fillText(`"${cleanCoach.slice(0, 95)}${cleanCoach.length > 95 ? '...' : ''}"`, 90, 468);
 
       // Bottom Watermark
       ctx.fillStyle = '#64748b';
       ctx.font = '600 15px Inter, sans-serif';
-      ctx.fillText('Stockfish 16 WASM & Açık Kaynak Doğruluk Modeli', 60, 545);
+      ctx.fillText(`${ENGINE_NAME} & Açık Kaynak Doğruluk Modeli`, 60, 545);
 
       ctx.textAlign = 'right';
       ctx.fillText('Chess Analysis Site', 1140, 545);
@@ -443,7 +444,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
             <div className="p-2.5 rounded-lg bg-chess-surface/70 border border-chess-border/50 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-cyan-400 font-semibold">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Göz Alıcı (!!)</span>
+                <span>Parlak (!!)</span>
               </div>
               <span className="font-mono font-bold text-white">
                 {(counts.white.brilliant || 0) + (counts.black.brilliant || 0)}
@@ -453,7 +454,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
             <div className="p-2.5 rounded-lg bg-chess-surface/70 border border-chess-border/50 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-emerald-400 font-semibold">
                 <Award className="w-3.5 h-3.5" />
-                <span>En İyi (⭐)</span>
+                <span>En İyi</span>
               </div>
               <span className="font-mono font-bold text-white">
                 {(counts.white.best || 0) + (counts.black.best || 0)}
@@ -463,7 +464,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
             <div className="p-2.5 rounded-lg bg-chess-surface/70 border border-chess-border/50 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-amber-400 font-semibold">
                 <Trophy className="w-3.5 h-3.5" />
-                <span>Kaçırılan / Yanılgı</span>
+                <span>Şüpheli (?!)</span>
               </div>
               <span className="font-mono font-bold text-white">
                 {(counts.white.inaccuracy || 0) + (counts.black.inaccuracy || 0)}
@@ -472,7 +473,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
 
             <div className="p-2.5 rounded-lg bg-chess-surface/70 border border-chess-border/50 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-red-400 font-semibold">
-                <span>❌ Hata & Gaf</span>
+                <span>Hata &amp; Büyük Hata</span>
               </div>
               <span className="font-mono font-bold text-white">
                 {(counts.white.mistake || 0) + (counts.white.blunder || 0) + (counts.black.mistake || 0) + (counts.black.blunder || 0)}

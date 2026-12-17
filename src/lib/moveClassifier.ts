@@ -10,7 +10,7 @@ import type {
   MissedWin,
   PhaseAdvice,
 } from '../types/chess';
-import { isBookMove } from './openingExplorer';
+import { isBookMove, isNamedTheoryMove } from './openingExplorer';
 import { explainMove } from './moveExplainer';
 
 /**
@@ -43,6 +43,7 @@ export const CLASSIFICATION_THRESHOLDS = {
 
   // Book move tolerance
   BOOK_MAX_LOSS: 12.0,       // Book moves (including gambits like Danish/King's Gambit) with <= 12% loss are classified as book
+  BOOK_POPULAR_MAX_LOSS: 4.0, // Popular but unnamed continuations: book only while they cost next to nothing
 
   // Great move conditions  
   GREAT_TURN_AROUND_BEFORE: 45.0,    // winBefore < 45% (was losing/equal)
@@ -581,7 +582,10 @@ function classifyMoveCore(
   // ---------------------------------------------------------------
   // 1. Opening Book Moves
   // ---------------------------------------------------------------
-  if (isBook && winLoss <= CLASSIFICATION_THRESHOLDS.BOOK_MAX_LOSS) {
+  const bookMaxLoss = isBook && isNamedTheoryMove(allSans, moveIndex)
+    ? CLASSIFICATION_THRESHOLDS.BOOK_MAX_LOSS
+    : CLASSIFICATION_THRESHOLDS.BOOK_POPULAR_MAX_LOSS;
+  if (isBook && winLoss <= bookMaxLoss) {
     return {
       classification: 'book',
       winChanceBefore: winBefore,
@@ -618,7 +622,7 @@ function classifyMoveCore(
       classification = 'brilliant';
       const pieceName = sac.pieceName || 'Taş';
       const square = sac.square || to;
-      comment = `‼️ Göz Alıcı Feda (Brilliant): ${pieceName} fedası (${square} karesinde)! Malzeme vererek avantajını koruyan dahiyane devam yolu.`;
+      comment = `Göz Alıcı Feda (Brilliant): ${pieceName} fedası (${square} karesinde)! Malzeme vererek avantajını koruyan dahiyane devam yolu.`;
       return {
         classification,
         winChanceBefore: winBefore,

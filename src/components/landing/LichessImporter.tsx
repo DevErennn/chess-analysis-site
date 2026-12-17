@@ -266,7 +266,6 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
                     {/* Time control & result badge */}
                     <div className="flex items-center gap-2 text-[11px]">
                       <span className={`px-2 py-0.5 rounded-full border font-mono font-semibold flex items-center gap-1 ${timeInfo.badgeColor}`}>
-                        <span>{timeInfo.icon}</span>
                         <span>{g.timeControl}</span>
                       </span>
 

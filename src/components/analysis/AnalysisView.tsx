@@ -8,12 +8,12 @@ import {
   Volume2, 
   VolumeX, 
   BookOpen, 
-  FlaskConical, 
+  GitBranch, 
   RotateCcw, 
   Undo2,
   X,
-  Target,
-  Flame,
+  GraduationCap,
+  ImageIcon,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -65,7 +65,7 @@ import { ClassificationBadge } from './ClassificationBadge';
 import { ShareReportModal } from './ShareReportModal';
 import { MistakePracticeModal } from './MistakePracticeModal';
 import { MultiPvPanel } from './MultiPvPanel';
-import { DebugTable } from './DebugTable';
+import { MoveInsightCard } from './MoveInsightCard';
 import { MoveShareModal } from './MoveShareModal';
 
 interface AnalysisViewProps {
@@ -98,12 +98,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const [isBoardPinned, setIsBoardPinned] = useState(
     () => typeof window === 'undefined' || window.innerHeight >= 720 || window.innerWidth >= 1024
   );
-  const [isDebugMode, setIsDebugMode] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const params = new URLSearchParams(window.location.search);
-    return params.get('debug') === '1' || params.get('debug') === 'true';
-  });
-
   // Interactive Sandbox ("Ne Olurdu?") mode state
   const [isSandboxMode, setIsSandboxMode] = useState(false);
   const [sandboxFen, setSandboxFen] = useState<string>('');
@@ -693,6 +687,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     ? 'max-w-[min(100%,37dvh)] sm:max-w-[min(72vw,46dvh)]'
     : 'max-w-[min(100%,560px)] sm:max-w-[min(72vw,560px)]';
 
+  // Masaüstünde tahta, üst/alt çubuklar ve oyuncu satırları çıktıktan sonra kalan yüksekliğe sığar.
+  const desktopBoardWidth = 'lg:max-w-[min(680px,calc(100dvh-272px))]';
+
   // Oyuncu satırları ve hızlı kontroller tahtadan bağımsız, daha geniştir (düğmeler ve isimler sığsın).
   const rowColWidth = 'max-w-[420px] sm:max-w-[440px]';
 
@@ -737,10 +734,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
   // "Ne olurdu?" paneli: hem masaüstünde hem telefonda aynı panel gösterilir.
   const sandboxPanel = isSandboxMode ? (
-              <div className="w-full max-w-[500px] p-3.5 rounded-2xl bg-indigo-950/40 border-2 border-indigo-500/60 shadow-xl space-y-2.5">
+              <div className="w-full p-3.5 rounded-2xl bg-indigo-950/40 border-2 border-indigo-500/60 shadow-xl space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <FlaskConical className="w-4 h-4 text-indigo-400 animate-spin shrink-0" />
+                    <GitBranch className="w-4 h-4 text-indigo-400 shrink-0" />
                     <span className="text-xs font-bold text-indigo-300">Varyant Deneme Modu</span>
                     <span className="hidden sm:inline text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">
                       Taşları sürükleyebilirsiniz
@@ -834,16 +831,16 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 )}
               </div>
             ) : (
-              <div className="w-full max-w-[500px] flex items-center justify-between gap-2">
+              <div className="w-full flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={handleStartSandbox}
                   className="w-full py-2 px-3 rounded-xl bg-chess-surface hover:bg-chess-surface/90 border border-chess-border hover:border-indigo-500/50 text-xs font-bold text-indigo-300 hover:text-indigo-200 flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
                   title="Farklı bir hamle denemek için serbest modu açın"
                 >
-                  <FlaskConical className="w-3.5 h-3.5 text-indigo-400" />
-                  <span className="sm:hidden">🧪 Ben oynasam? (Varyant Dene)</span>
-                  <span className="hidden sm:inline">🧪 Bu hamleyi oynasaydım ne olurdu? (Varyant Dene)</span>
+                  <GitBranch className="w-3.5 h-3.5 text-indigo-400" />
+                  <span className="sm:hidden">Varyant Dene</span>
+                  <span className="hidden sm:inline">Başka hamle oynasaydım? Varyant Dene</span>
                 </button>
               </div>
             );
@@ -870,13 +867,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             <div className="h-4 w-px bg-chess-border hidden sm:block" />
 
             {/* Players summary */}
-            <div className="hidden sm:flex items-center gap-2 text-xs">
-              <span className="font-bold text-white truncate max-w-[130px]">
+            <div className="hidden md:flex items-center gap-2 text-xs min-w-0">
+              <span className="font-bold text-white truncate max-w-[110px] xl:max-w-[160px]">
                 {metadata.white.name}
               </span>
               <span className="text-gray-500 font-mono">({metadata.white.rating || '?'})</span>
               <span className="text-gray-500 font-bold">vs</span>
-              <span className="font-bold text-white truncate max-w-[130px]">
+              <span className="font-bold text-white truncate max-w-[110px] xl:max-w-[160px]">
                 {metadata.black.name}
               </span>
               <span className="text-gray-500 font-mono">({metadata.black.rating || '?'})</span>
@@ -885,7 +882,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Accuracy quick pill */}
-            <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-lg bg-chess-surface border border-chess-border text-xs font-mono">
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-lg bg-chess-surface border border-chess-border text-xs font-mono whitespace-nowrap">
               <span className="text-gray-400">Doğruluk:</span>
               {isAnalyzing ? (
                 <span className="text-chess-accent font-semibold animate-pulse">
@@ -926,9 +923,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-bold text-amber-300 transition-colors cursor-pointer shadow-sm hover:border-amber-400"
                 title="Hatalı pozisyonları bulmaca şeklinde çözün"
               >
-                <Target className="w-3.5 h-3.5 text-amber-400" />
-                <span className="hidden sm:inline">🎯 Hatalarımdan Öğren ({mistakesCount} Pozisyon)</span>
-                <span className="sm:hidden font-mono font-bold">🎯 ({mistakesCount})</span>
+                <GraduationCap className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden lg:inline">Hatalarımdan Öğren</span>
+                <span className="font-mono font-bold">{mistakesCount}</span>
               </button>
             )}
 
@@ -936,12 +933,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             <button
               type="button"
               onClick={() => setIsMoveShareModalOpen(true)}
-              className="inline-flex items-center gap-1 min-h-10 min-w-10 justify-center px-2 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-500/20 via-orange-500/20 to-amber-500/20 hover:from-red-500/30 hover:to-amber-500/30 border border-red-500/40 hover:border-red-500/60 text-xs font-black text-amber-300 transition-all cursor-pointer shadow-sm shadow-red-500/10"
+              className="inline-flex items-center gap-1 min-h-10 min-w-10 justify-center px-2 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border text-xs text-gray-300 hover:text-white transition-colors cursor-pointer"
               title="Hey yaptığım hamleye bak! (Instagram ve WhatsApp kartı)"
             >
-              <Flame className="w-3.5 h-3.5 text-red-400 animate-pulse" />
-              <span className="hidden md:inline">Hey yaptığım hamleye bak! 🔥</span>
-              <span className="hidden sm:inline md:hidden font-bold">Paylaş</span>
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">Hamleyi Paylaş</span>
             </button>
 
             {/* Share / Export Modal Button */}
@@ -952,7 +948,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               title="Analiz Raporunu Paylaş ve İndir"
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Paylaş &amp; İndir</span>
+              <span className="hidden lg:inline">Rapor</span>
             </button>
 
             {/* Copy PGN Button */}
@@ -989,15 +985,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             isBoardPinned ? 'lg:min-h-0 lg:overflow-hidden' : ''
           }`}
         >
-          {/* Left / Top Pane: Board + Eval Bar (Always visible, never scrolls off-screen) */}
+          {/* Left / Top Pane: yalnızca tahta, oyuncular ve oynatma çubuğu. Uzayabilen içerik sağ panele konur. */}
           <div
-            className={`lg:col-span-7 shrink-0 lg:h-full flex flex-col items-center lg:justify-center gap-1.5 sm:gap-2 pb-1 lg:pb-0 border-b border-chess-border/50 lg:border-b-0 overflow-hidden ${
+            className={`lg:col-span-7 shrink-0 lg:h-full flex flex-col items-center lg:[justify-content:safe_center] gap-1.5 sm:gap-2 pb-1 lg:pb-0 border-b border-chess-border/50 lg:border-b-0 overflow-hidden lg:overflow-y-auto ${
               isBoardPinned ? 'sticky top-0 z-20 bg-chess-dark lg:static lg:z-auto' : ''
             }`}
           >
             {/* Opening Tag Banner */}
             {openingInfo && (
-              <div className={`w-full ${rowColWidth} lg:max-w-[500px] flex items-center justify-between px-3 py-1 sm:py-1.5 rounded-xl bg-chess-surface border border-chess-border text-xs shadow-sm`}>
+              <div className={`w-full ${rowColWidth} ${desktopBoardWidth} flex items-center justify-between px-3 py-1 sm:py-1.5 rounded-xl bg-chess-surface border border-chess-border text-xs shadow-sm`}>
                 <div className="flex items-center gap-2 overflow-hidden">
                   <BookOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span className="font-mono font-bold text-chess-accent shrink-0 text-[11px] sm:text-xs">
@@ -1020,7 +1016,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             )}
 
             {/* Top Player Info */}
-            <div className={`w-full ${rowColWidth} lg:max-w-[500px] flex items-center justify-between text-xs px-1`}>
+            <div className={`w-full ${rowColWidth} ${desktopBoardWidth} flex items-center justify-between text-xs px-1`}>
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   className={`w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border shadow shrink-0 ${
@@ -1053,7 +1049,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             </div>
 
             {/* Board and Eval Bar Area */}
-            <div className={`w-full ${boardColWidth} lg:max-w-[min(480px,54dvh)] flex flex-col lg:flex-row lg:items-stretch gap-1.5 lg:gap-3`}>
+            <div className={`w-full ${boardColWidth} ${desktopBoardWidth} flex flex-col lg:flex-row lg:items-stretch gap-1.5 lg:gap-3`}>
               {/* Eval Bar: telefonda tahtanın üstünde ince yatay şerit (yer kazandırır), masaüstünde dikey */}
               <div className="lg:hidden">
                 <EvalBar
@@ -1096,7 +1092,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             </div>
 
             {/* Bottom Player Info */}
-            <div className={`w-full ${rowColWidth} lg:max-w-[500px] flex items-center justify-between text-xs px-1`}>
+            <div className={`w-full ${rowColWidth} ${desktopBoardWidth} flex items-center justify-between text-xs px-1`}>
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   className={`w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border shadow shrink-0 ${
@@ -1115,8 +1111,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               )}
             </div>
 
-            {/* Mobile Quick Playback Bar (always visible right under sticky board on mobile) */}
-            <div className={`lg:hidden w-full ${rowColWidth} flex items-center gap-1.5`}>
+            {/* Oynatma çubuğu: her ekran boyutunda tahtanın hemen altında */}
+            <div className={`w-full ${rowColWidth} ${desktopBoardWidth} flex items-center gap-1.5`}>
               <button
                 type="button"
                 onClick={handleFirst}
@@ -1171,68 +1167,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               </button>
             </div>
 
-            {/* Desktop-only Sandbox & Move Explanation inside sticky board column */}
-            <div className="hidden lg:flex lg:flex-col lg:items-center lg:gap-3 w-full">
-            {sandboxPanel}
-
-            {/* Oyun nasıl bitti? (yalnızca son hamlede) */}
-            {showGameEnd && gameEnd && (
-              <GameEndBanner info={gameEnd} result={metadata.result} className="w-full max-w-[500px]" />
-            )}
-
-            {/* Oynanan hamlenin değerlendirme puanı */}
-            {!isSandboxMode && activeMove && (
-              <MoveScoreStrip move={activeMove} className="w-full max-w-[500px] px-1" />
-            )}
-
-            {/* Move Explanation Bar (When not in sandbox) */}
-            {!isSandboxMode && activeMove && (
-              <div className={`w-full max-w-[500px] p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-md transition-all ${
-                activeMove.classification === 'brilliant'
-                  ? 'bg-cyan-950/40 border-cyan-400/50 shadow-cyan-500/10'
-                  : activeMove.classification === 'blunder'
-                  ? 'bg-red-950/20 border-red-500/40 shadow-red-500/5'
-                  : 'bg-chess-card border-chess-border'
-              }`}>
-                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                  {activeMove.classification && (
-                    <div className="shrink-0 mt-0.5 sm:mt-0">
-                      <ClassificationBadge
-                        classification={activeMove.classification}
-                        size="md"
-                      />
-                    </div>
-                  )}
-                  <div className="text-xs text-gray-200 leading-snug">
-                    <span className="font-bold text-white mr-1.5">{activeMove.san}:</span>
-                    <span className={activeMove.classification === 'brilliant' ? 'text-cyan-200 font-medium' : 'text-gray-300'}>
-                      {activeMove.comment || 'İyi hamle.'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
-                  {activeMove.bestMoveSan && activeMove.bestMoveSan !== activeMove.san && (
-                    <div className="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 rounded-md font-mono">
-                      En iyi: <strong className="font-bold">{activeMove.bestMoveSan}</strong>
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setIsMoveShareModalOpen(true)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-red-500/15 to-amber-500/15 hover:from-red-500/25 hover:to-amber-500/25 border border-red-500/35 text-[11px] font-bold text-amber-300 transition-colors cursor-pointer"
-                    title="Bu hamleyi Instagram veya WhatsApp'ta paylaş"
-                  >
-                    <Flame className="w-3 h-3 text-red-400" />
-                    <span>Paylaş 🔥</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Multi-PV & EvalGraph moved to right column so left board stays compact and sticky */}
-            </div>
           </div>
 
           {/* Right / Bottom Pane: Independently scrollable Controls, Move Explanation, MultiPV, EvalGraph, Move List & Summary */}
@@ -1241,65 +1175,27 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               isBoardPinned ? 'pb-4 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-y-auto lg:pr-1' : ''
             }`}
           >
-            {/* Telefon/dar ekran: Varyant Dene paneli (masaüstünde tahta sütununda gösterilir) */}
-            <div className="lg:hidden w-full flex justify-center">{sandboxPanel}</div>
+            {/* Varyant denenirken panel en üstte; denenmiyorken önce hamle açıklaması gelir. */}
+            {isSandboxMode && sandboxPanel}
 
             {showGameEnd && gameEnd && (
-              <GameEndBanner info={gameEnd} result={metadata.result} className="lg:hidden w-full" />
+              <GameEndBanner info={gameEnd} result={metadata.result} className="w-full" />
             )}
 
-            {/* Mobile-only Move Score, Explanation & Sandbox */}
             {!isSandboxMode && activeMove && (
-              <MoveScoreStrip move={activeMove} className="lg:hidden w-full px-1" />
+              <MoveInsightCard move={activeMove} onShare={() => setIsMoveShareModalOpen(true)} />
             )}
-            {!isSandboxMode && activeMove && (
-              <div className={`lg:hidden w-full p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-md transition-all ${
-                activeMove.classification === 'brilliant'
-                  ? 'bg-cyan-950/40 border-cyan-400/50 shadow-cyan-500/10'
-                  : activeMove.classification === 'blunder'
-                  ? 'bg-red-950/20 border-red-500/40 shadow-red-500/5'
-                  : 'bg-chess-card border-chess-border'
-              }`}>
-                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                  {activeMove.classification && (
-                    <div className="shrink-0 mt-0.5 sm:mt-0">
-                      <ClassificationBadge
-                        classification={activeMove.classification}
-                        size="md"
-                      />
-                    </div>
-                  )}
-                  <div className="text-xs text-gray-200 leading-snug">
-                    <span className="font-bold text-white mr-1.5">{activeMove.san}:</span>
-                    <span className={activeMove.classification === 'brilliant' ? 'text-cyan-200 font-medium' : 'text-gray-300'}>
-                      {activeMove.comment || 'İyi hamle.'}
-                    </span>
-                  </div>
-                </div>
-                {activeMove.bestMoveSan && activeMove.bestMoveSan !== activeMove.san && (
-                  <div className="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 rounded-md font-mono self-end sm:self-center">
-                    En iyi: <strong className="font-bold">{activeMove.bestMoveSan}</strong>
-                  </div>
-                )}
-              </div>
-            )}
+
+            {!isSandboxMode && sandboxPanel}
 
             {/* Analysis Controls */}
             <AnalysisControls
-              currentStep={currentStep}
               totalSteps={fens.length - 1}
-              isPlaying={isPlaying}
               isAnalyzing={isAnalyzing}
               analysisProgress={analysisProgress}
               isRefining={isRefining}
               refineProgress={refineProgress}
               profileId={profileId}
-              onFirst={handleFirst}
-              onPrev={handlePrev}
-              onNext={handleNext}
-              onLast={handleLast}
-              onTogglePlay={handleTogglePlay}
-              onFlipBoard={handleFlipBoard}
               onStartAnalysis={startFullAnalysis}
               onStopAnalysis={stopAnalysis}
               onChangeProfile={setProfileId}
@@ -1351,19 +1247,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               }}
               onSelectClassification={handleSelectClassification}
             />
-            {/* Developer Diagnostics Debug Table */}
-            {isDebugMode && (
-              <div className="w-full pt-2">
-                <DebugTable
-                  moves={analyzedMoves}
-                  currentStep={currentStep}
-                  onSelectStep={(step) => {
-                    if (isSandboxMode) handleExitSandbox();
-                    setCurrentStep(step);
-                  }}
-                />
-              </div>
-            )}
           </div>
         </div>
       </main>
@@ -1399,7 +1282,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       />
 
       {/* Footer */}
-      <footer className="border-t border-chess-border/60 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-xs text-gray-500 bg-chess-surface/40 flex flex-col sm:flex-row items-center justify-between px-4 sm:px-6 gap-3">
+      <footer className="shrink-0 border-t border-chess-border/60 pt-3 lg:pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-1.5 text-center text-xs text-gray-500 bg-chess-surface/40 flex flex-col sm:flex-row items-center justify-between px-4 sm:px-6 gap-3">
         <div className="hidden sm:flex items-center gap-2">
           <span>Klavye: <kbd className="px-1.5 py-0.5 rounded bg-chess-card border border-chess-border text-gray-300">←</kbd> <kbd className="px-1.5 py-0.5 rounded bg-chess-card border border-chess-border text-gray-300">→</kbd>, <kbd className="px-1.5 py-0.5 rounded bg-chess-card border border-chess-border text-gray-300">Boşluk</kbd> Oynat, <kbd className="px-1.5 py-0.5 rounded bg-chess-card border border-chess-border text-gray-300">F</kbd> Çevir</span>
         </div>
@@ -1409,23 +1292,16 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             <img src="/turkish.png" alt="Türk Bayrağı" className="w-3.5 h-3.5 object-contain rounded-full shadow-sm" />
             <span>%100 Türk Geliştiriciler Tarafından Geliştirildi</span>
           </div>
-          <span>Geliştiriciler: <a href="https://github.com/DevErennn/chess-analysis-site" target="_blank" rel="noreferrer" className="inline-flex items-center min-h-10 px-1 text-gray-400 hover:text-white underline font-medium">DevErennn & DevOnurrr</a></span>
+          <span>Geliştiriciler: <a href="https://github.com/DevErennn/chess-analysis-site" target="_blank" rel="noreferrer" className="inline-flex items-center min-h-10 lg:min-h-0 px-1 text-gray-400 hover:text-white underline font-medium">DevErennn & DevOnurrr</a></span>
           {onOpenFeedback && (
             <button
               type="button"
               onClick={onOpenFeedback}
-              className="inline-flex items-center min-h-10 px-2 text-chess-accent hover:underline cursor-pointer"
+              className="inline-flex items-center min-h-10 lg:min-h-0 px-2 text-chess-accent hover:underline cursor-pointer"
             >
-              💬 Görüş & Öneri
+              Görüş &amp; Öneri
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setIsDebugMode((p) => !p)}
-            className="inline-flex items-center min-h-10 px-2 text-amber-400 hover:text-amber-300 font-mono underline cursor-pointer"
-          >
-            {isDebugMode ? '🛠️ Debug Gizle' : '🛠️ Debug'}
-          </button>
         </div>
       </footer>
     </div>

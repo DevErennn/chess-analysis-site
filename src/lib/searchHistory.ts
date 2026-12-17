@@ -1,5 +1,5 @@
 export type ImporterPlatform = 'chesscom' | 'lichess';
-export type LandingTab = 'pgn' | 'chesscom' | 'lichess' | 'openings' | 'play';
+export type LandingTab = 'pgn' | 'chesscom' | 'lichess' | 'openings' | 'puzzles' | 'play';
 
 const MAX_HISTORY_ITEMS = 8;
 
@@ -43,6 +43,7 @@ export function getLastActiveTab(): LandingTab {
     saved === 'chesscom' ||
     saved === 'lichess' ||
     saved === 'openings' ||
+    saved === 'puzzles' ||
     saved === 'play'
   ) {
     return saved;

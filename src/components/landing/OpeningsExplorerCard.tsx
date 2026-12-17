@@ -11,13 +11,14 @@ import {
   RotateCcw,
   Undo2,
   Cpu,
-  Sparkles,
+  Search,
 } from 'lucide-react';
 import {
   FEATURED_OPENINGS,
   type FeaturedOpening,
   type OpeningVariant,
 } from '../../lib/openingExplorer';
+import { filterOpenings } from '../../lib/openingFilter';
 import type { GameMetadata } from '../../types/chess';
 
 interface OpeningsExplorerCardProps {
@@ -103,6 +104,9 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
   const [orientation, setOrientation] = useState<'white' | 'black'>(FEATURED_OPENINGS[0].side);
   const [customMoves, setCustomMoves] = useState<string[] | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
+  const [query, setQuery] = useState('');
+  const [sideFilter, setSideFilter] = useState<'all' | 'white' | 'black'>('all');
+  const visibleOpenings = useMemo(() => filterOpenings(FEATURED_OPENINGS, query, sideFilter), [query, sideFilter]);
   const boardId = `openings-board-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const selectedOpening = useMemo(
@@ -280,8 +284,40 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
       </div>
 
       {/* Opening Selector Chips */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
-        {FEATURED_OPENINGS.map((opening) => {
+      <div className="flex flex-col sm:flex-row gap-2 mb-3">
+        <label className="relative flex-1">
+          <span className="sr-only">Açılış ara</span>
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Açılış, varyant veya ECO kodu ara"
+            className="w-full min-h-10 pl-9 pr-3 rounded-xl bg-chess-surface border border-chess-border focus:border-chess-accent text-sm text-gray-100 placeholder-gray-500 outline-none"
+          />
+        </label>
+        <div className="flex gap-1 p-1 rounded-xl bg-chess-surface border border-chess-border" role="group" aria-label="Taraf">
+          {([['all', 'Hepsi'], ['white', 'Beyaz'], ['black', 'Siyah']] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={sideFilter === id}
+              onClick={() => setSideFilter(id)}
+              className={`flex-1 min-h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                sideFilter === id ? 'bg-chess-card text-white' : 'text-gray-400 hover:text-gray-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 max-h-72 overflow-y-auto overscroll-contain-y pr-1">
+        {visibleOpenings.length === 0 && (
+          <p className="col-span-full py-6 text-center text-sm text-gray-400">Bu aramayla eşleşen açılış yok.</p>
+        )}
+        {visibleOpenings.map((opening) => {
           const isSelected = opening.id === selectedOpening.id;
           return (
             <button
@@ -484,7 +520,6 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
           <div className="p-4 rounded-xl bg-chess-surface/50 border border-chess-border/70">
             <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center justify-between gap-1.5">
               <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{customMoves ? 'Oynanan Hamleler' : 'Kitap Hamleleri (Tahtada Oynayabilirsin)'}</span>
               </span>
             </div>

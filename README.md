@@ -1,12 +1,12 @@
 # ♟️ Chess Game Review - Client-Side Chess Analysis Platform
 
-A modern, high-performance, and open-source chess analysis platform running **Stockfish 16 NNUE** directly in the browser via WebAssembly and Web Workers. Zero server costs, privacy-focused, and completely free.
+A modern, high-performance, and open-source chess analysis platform running **Stockfish 18 Lite NNUE** directly in the browser via WebAssembly and Web Workers. Zero server costs, privacy-focused, and completely free.
 
 ---
 
 ## ✨ Features
 
-- **🚀 100% Client-Side Engine:** Powered by Stockfish 16 NNUE WASM running in dedicated Web Workers without slowing down the UI thread.
+- **🚀 100% Client-Side Engine:** Powered by Stockfish 18 Lite NNUE WASM running in dedicated Web Workers without slowing down the UI thread.
 - **📊 Granular Move Classifications:**
   - `‼️` **Brilliant:** Sound tactical material sacrifices verified across PV candidate lines.
   - `!` **Great:** Game-turning moves or critical only-winning solutions based on Multi-PV gaps.
@@ -37,7 +37,7 @@ A modern, high-performance, and open-source chess analysis platform running **St
 - **Styling:** Vanilla CSS + Tailwind CSS (Custom Dark Chess Palette) + Lucide Icons
 - **Chess Logic:** `chess.js`
 - **Board UI:** `react-chessboard`
-- **Engine:** `stockfish` 16.0.0 NNUE (Single-threaded WebAssembly & Web Worker)
+- **Engine:** Stockfish 18 Lite NNUE (Single-threaded WebAssembly & Web Worker)
 - **Deployment:** Vercel (Configured with SPA rewrites and caching headers)
 
 ---
@@ -96,7 +96,7 @@ PGN Input / API Importer
 FEN Sequence Generation (chess.js)
        │
        ▼
-Stockfish 16 NNUE WASM Worker (MultiPV = 3, Depth 18)
+Stockfish 18 Lite NNUE WASM Worker (MultiPV 2-4, Depth 12-22)
        │
        ▼
 Universal Perspective Normalization (White POV vs Mover POV)

@@ -774,7 +774,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                   step={100}
                   value={botElo}
                   onChange={(e) => setBotElo(Number(e.target.value))}
-                  className="w-full accent-amber-400 cursor-pointer"
+                  className="w-full accent-chess-accent cursor-pointer"
                 />
                 <div className="flex justify-between text-[11px] text-gray-400 font-mono">
                   <span>100</span>
@@ -789,7 +789,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               </div>
 
               {/* Quick Bot Presets */}
-              <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pr-1">
+              <div className="grid grid-cols-2 gap-1.5">
                 {BOT_PRESETS.map((bot) => (
                   <button
                     key={bot.elo}
@@ -801,10 +801,8 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                         : 'bg-chess-surface/80 hover:bg-chess-cardHover border-chess-border text-gray-300'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-xs font-bold">
-                      <span>
-                        {bot.badge} {bot.name}
-                      </span>
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                      <span className="truncate">{bot.name}</span>
                       <span className="text-[11px] font-mono text-chess-accent">{bot.elo}</span>
                     </div>
                   </button>

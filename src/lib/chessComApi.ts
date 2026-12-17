@@ -79,20 +79,20 @@ export function formatTimeControl(timeControl: string, timeClass: string): strin
 }
 
 /**
- * Returns an icon label and color hint for timeClass
+ * Returns a label and color hint for timeClass
  */
-export function getTimeClassInfo(timeClass: string): { label: string; icon: string; badgeColor: string } {
+export function getTimeClassInfo(timeClass: string): { label: string; badgeColor: string } {
   switch (timeClass?.toLowerCase()) {
     case 'bullet':
-      return { label: 'Bullet', icon: '⚡', badgeColor: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' };
+      return { label: 'Bullet', badgeColor: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' };
     case 'blitz':
-      return { label: 'Blitz', icon: '🔥', badgeColor: 'bg-orange-500/20 text-orange-400 border-orange-500/30' };
+      return { label: 'Blitz', badgeColor: 'bg-orange-500/20 text-orange-400 border-orange-500/30' };
     case 'rapid':
-      return { label: 'Rapid', icon: '⏱️', badgeColor: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' };
+      return { label: 'Rapid', badgeColor: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' };
     case 'daily':
-      return { label: 'Daily', icon: '📅', badgeColor: 'bg-blue-500/20 text-blue-400 border-blue-500/30' };
+      return { label: 'Daily', badgeColor: 'bg-blue-500/20 text-blue-400 border-blue-500/30' };
     default:
-      return { label: timeClass || 'Custom', icon: '♟️', badgeColor: 'bg-gray-500/20 text-gray-300 border-gray-500/30' };
+      return { label: timeClass || 'Custom', badgeColor: 'bg-gray-500/20 text-gray-300 border-gray-500/30' };
   }
 }
 

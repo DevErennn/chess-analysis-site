@@ -2,27 +2,40 @@ import React, { useState } from 'react';
 import { 
   FileText, 
   User, 
-  Zap, 
+  Infinity as InfinityIcon, 
   ShieldCheck, 
   Cpu, 
-  Target, 
+  BadgeCheck, 
   Sparkles,
   Award,
   Swords,
   MessageSquareHeart,
   BookOpen,
-  Gamepad2
+  Gamepad2,
+  Puzzle,
+  type LucideIcon
 } from 'lucide-react';
 import { GithubIcon } from '../common/GithubIcon';
 import { PgnInputCard } from './PgnInputCard';
 import { ChessComImporter } from './ChessComImporter';
 import { LichessImporter } from './LichessImporter';
 import { OpeningsExplorerCard } from './OpeningsExplorerCard';
+import { PuzzlesCard } from './PuzzlesCard';
+import { ENGINE_NAME } from '../../lib/engineInfo';
 import { PlayModesCard } from './PlayModesCard';
 import type { PlayMode } from '../play/PlayArenaView';
 import { DevelopersSection } from '../common/DevelopersSection';
 import { getLastActiveTab, setLastActiveTab, type LandingTab } from '../../lib/searchHistory';
 import type { GameMetadata } from '../../types/chess';
+
+const TABS: Array<{ id: LandingTab; label: string; Icon: LucideIcon }> = [
+  { id: 'pgn', label: 'PGN', Icon: FileText },
+  { id: 'chesscom', label: 'Chess.com', Icon: User },
+  { id: 'lichess', label: 'Lichess', Icon: Swords },
+  { id: 'openings', label: 'Açılışlar', Icon: BookOpen },
+  { id: 'puzzles', label: 'Bulmacalar', Icon: Puzzle },
+  { id: 'play', label: 'Oyna', Icon: Gamepad2 },
+];
 
 interface LandingPageProps {
   onSelectGame: (pgn: string, metadata: GameMetadata) => void;
@@ -82,7 +95,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="flex items-center gap-1.5 sm:gap-2.5 text-xs shrink-0">
             <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-chess-surface border border-chess-border text-gray-300">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Stockfish: v16 WASM</span>
+              <span>{ENGINE_NAME}</span>
             </div>
 
             {onOpenWelcome && (
@@ -157,8 +170,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* Quick Feature Badges */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto mt-8">
             <div className="flex items-center gap-2.5 p-3 rounded-xl bg-chess-card/60 border border-chess-border/70 text-left">
-              <div className="p-2 rounded-lg bg-yellow-500/10 text-yellow-400 shrink-0">
-                <Zap className="w-4 h-4" />
+              <div className="p-2 rounded-lg bg-chess-accent/10 text-chess-accent shrink-0">
+                <InfinityIcon className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-gray-200">%100 Ücretsiz</div>
@@ -167,7 +180,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             <div className="flex items-center gap-2.5 p-3 rounded-xl bg-chess-card/60 border border-chess-border/70 text-left">
-              <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
+              <div className="p-2 rounded-lg bg-chess-accent/10 text-chess-accent shrink-0">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -177,22 +190,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             <div className="flex items-center gap-2.5 p-3 rounded-xl bg-chess-card/60 border border-chess-border/70 text-left">
-              <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 shrink-0">
+              <div className="p-2 rounded-lg bg-chess-accent/10 text-chess-accent shrink-0">
                 <Cpu className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-gray-200">Stockfish Motoru</div>
-                <div className="text-[11px] text-gray-400 leading-snug">WebAssembly Gücü</div>
+                <div className="text-[11px] text-gray-400 leading-snug">Tarayıcında çalışır</div>
               </div>
             </div>
 
             <div className="flex items-center gap-2.5 p-3 rounded-xl bg-chess-card/60 border border-chess-border/70 text-left">
-              <div className="p-2 rounded-lg bg-purple-500/10 text-purple-400 shrink-0">
-                <Target className="w-4 h-4" />
+              <div className="p-2 rounded-lg bg-chess-accent/10 text-chess-accent shrink-0">
+                <BadgeCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-gray-200">Hamle Rozetleri</div>
-                <div className="text-[11px] text-gray-400 leading-snug">Brilliant & Blunders</div>
+                <div className="text-[11px] text-gray-400 leading-snug">Parlaktan büyük hataya</div>
               </div>
             </div>
           </div>
@@ -200,85 +213,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         {/* Tab Selection */}
         <section className="max-w-3xl mx-auto">
-          <div className="flex flex-wrap sm:flex-nowrap p-1.5 rounded-2xl bg-chess-surface border border-chess-border mb-6 shadow-inner gap-1">
-            <button
-              type="button"
-              onClick={() => handleTabChange('pgn')}
-              className={`flex-1 min-w-[30%] sm:min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap ${
-                activeTab === 'pgn'
-                  ? 'bg-chess-card text-white shadow-md border border-chess-border text-chess-accent'
-                  : 'text-gray-400 hover:text-gray-200 hover:bg-chess-card/40'
-              }`}
-            >
-              <FileText className="w-4 h-4" />
-              <span>PGN Yapıştır</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange('chesscom')}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
-                activeTab === 'chesscom'
-                  ? 'bg-chess-card text-white shadow-md border border-chess-border text-chess-accent'
-                  : 'text-gray-400 hover:text-gray-200 hover:bg-chess-card/40'
-              }`}
-            >
-              <User className="w-4 h-4" />
-              <span>Chess.com</span>
-              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] bg-chess-accent/20 text-chess-accent font-bold">
-                API
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange('lichess')}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
-                activeTab === 'lichess'
-                  ? 'bg-chess-card text-white shadow-md border border-chess-border text-cyan-400'
-                  : 'text-gray-400 hover:text-gray-200 hover:bg-chess-card/40'
-              }`}
-            >
-              <Swords className="w-4 h-4 text-cyan-400" />
-              <span>Lichess</span>
-              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] bg-cyan-500/20 text-cyan-400 font-bold">
-                Açık API
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange('openings')}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
-                activeTab === 'openings'
-                  ? 'bg-chess-card text-white shadow-md border border-chess-border text-emerald-400'
-                  : 'text-gray-400 hover:text-gray-200 hover:bg-chess-card/40'
-              }`}
-            >
-              <BookOpen className="w-4 h-4 text-emerald-400" />
-              <span>Açılışlar</span>
-              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] bg-emerald-500/20 text-emerald-400 font-bold">
-                Kitap
-              </span>
-            </button>
-
-            {onOpenPlayMode && (
-              <button
-                type="button"
-                onClick={() => handleTabChange('play')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
-                  activeTab === 'play'
-                    ? 'bg-chess-card text-white shadow-md border border-chess-border text-amber-400'
-                    : 'text-gray-400 hover:text-gray-200 hover:bg-chess-card/40'
-                }`}
-              >
-                <Gamepad2 className="w-4 h-4 text-amber-400" />
-                <span>Oyna</span>
-                <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] bg-amber-500/20 text-amber-400 font-bold">
-                  Bot
-                </span>
-              </button>
-            )}
+          <div
+            role="tablist"
+            aria-label="Bölümler"
+            className="grid grid-cols-3 sm:grid-cols-6 p-1.5 rounded-2xl bg-chess-surface border border-chess-border mb-6 shadow-inner gap-1"
+          >
+            {TABS.map(({ id, label, Icon }) => {
+              const isActive = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleTabChange(id)}
+                  className={`min-h-11 flex items-center justify-center gap-1.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap border ${
+                    isActive
+                      ? 'bg-chess-card text-white border-chess-border shadow-md'
+                      : 'text-gray-400 border-transparent hover:text-gray-200 hover:bg-chess-card/40'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-chess-accent' : ''}`} />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Active Tab Component */}
@@ -290,6 +249,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <LichessImporter onSelectGame={onSelectGame} />
           ) : activeTab === 'openings' ? (
             <OpeningsExplorerCard onSelectGame={onSelectGame} />
+          ) : activeTab === 'puzzles' ? (
+            <PuzzlesCard />
           ) : (
             <PlayModesCard onOpenPlayMode={(m) => onOpenPlayMode?.(m)} />
           )}

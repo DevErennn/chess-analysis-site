@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ENGINE_NAME } from '../../lib/engineInfo';
 
 interface SplashScreenProps {
   onFinish: () => void;
@@ -10,7 +11,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   minDuration = 2200 
 }) => {
   const [progress, setProgress] = useState(0);
-  const [statusText, setStatusText] = useState('Stockfish 16 NNUE motoru hazırlanıyor...');
+  const [statusText, setStatusText] = useState(`${ENGINE_NAME} hazırlanıyor...`);
   const [isFadingOut, setIsFadingOut] = useState(false);
 
   useEffect(() => {
@@ -21,13 +22,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       setProgress(currentProgress);
 
       if (currentProgress < 35) {
-        setStatusText('Stockfish 16 NNUE WASM çekirdeği yükleniyor...');
+        setStatusText(`${ENGINE_NAME} hazırlanıyor...`);
       } else if (currentProgress < 70) {
-        setStatusText('ECO Açılış teorisi veritabanı taranıyor...');
+        setStatusText('Açılış kitabı yükleniyor...');
       } else if (currentProgress < 95) {
-        setStatusText('Konum değerlendirme matrisleri senkronize ediliyor...');
+        setStatusText('Tahta kuruluyor...');
       } else {
-        setStatusText('Chess Review hazır! Tahta kuruluyor...');
+        setStatusText('Chess Review hazır!');
       }
 
       if (elapsed >= minDuration) {
