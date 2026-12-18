@@ -26,18 +26,17 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState('');
-  const [cooldownError, setCooldownError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [discordDelivered, setDiscordDelivered] = useState(false);
 
   if (!isOpen) return null;
 
   const validateEmail = (val: string): boolean => {
     const trimmed = val.trim();
     if (!trimmed) {
-      setEmailError('E-posta adresi zorunludur.');
-      return false;
+      setEmailError(null);
+      return true;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(trimmed)) {
@@ -50,7 +49,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setCooldownError(null);
+    setFormError(null);
 
     // Bot trap: if honeypot is filled, simulate success without dispatching
     if (honeypot) {
@@ -71,7 +70,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       const now = Date.now();
       if (now - lastSent < 30000) {
         const remainingSec = Math.ceil((30000 - (now - lastSent)) / 1000);
-        setCooldownError(`Spam koruması: Lütfen ${remainingSec} saniye sonra tekrar deneyin.`);
+        setFormError(`Spam koruması: Lütfen ${remainingSec} saniye sonra tekrar deneyin.`);
         return;
       }
     } catch {
@@ -84,29 +83,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     const trimmedEmail = email.trim().slice(0, 120);
     const trimmedMessage = message.trim().slice(0, 1500);
 
-    const newFeedback = {
-      type: feedbackType,
-      message: trimmedMessage,
-      name: trimmedName,
-      email: trimmedEmail,
-      contact: trimmedName ? `${trimmedName} (${trimmedEmail})` : trimmedEmail,
-      date: new Date().toISOString(),
-    };
-
-    // 1. Store in localStorage as backup
-    try {
-      const existing = JSON.parse(localStorage.getItem('chess_review_user_feedbacks') || '[]');
-      existing.push(newFeedback);
-      localStorage.setItem('chess_review_user_feedbacks', JSON.stringify(existing));
-      localStorage.setItem('chess_review_feedback_last_sent', String(Date.now()));
-    } catch {
-      // Ignore storage errors
-    }
-
-    // 2. Dispatch to Discord Webhook
-    // Strategy: First try serverless function (/api/feedback), fallback to direct client-side call
-        // 2. Dispatch to Discord via secure serverless route (/api/feedback)
-    // Webhook URL yalnızca sunucuda (DISCORD_WEBHOOK_URL) tutulur.
+    // Webhook URL yalnızca sunucuda (DISCORD_WEBHOOK_URL) tutulur; tarayıcıda kişisel veri saklanmaz.
     let delivered = false;
 
     try {
@@ -128,8 +105,17 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       // Serverless route not available (e.g. Vite dev server without vercel CLI)
     }
 
-    setDiscordDelivered(delivered);
     setIsSending(false);
+    if (!delivered) {
+      setFormError('Mesajınız iletilemedi. Lütfen biraz sonra tekrar deneyin veya GitHub üzerinden issue açın.');
+      return;
+    }
+
+    try {
+      localStorage.setItem('chess_review_feedback_last_sent', String(Date.now()));
+    } catch {
+      // Ignore storage errors
+    }
     setSubmitted(true);
   };
 
@@ -140,6 +126,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     setName('');
     setEmail('');
     setEmailError(null);
+    setFormError(null);
     onClose();
   };
 
@@ -274,7 +261,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                   />
                 </div>
 
-                {/* Contact Section: 1. Name & 2. Email (Required) */}
+                {/* Contact Section: 1. Name & 2. Email (both optional) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="feedback-name" className="block text-xs font-semibold text-gray-300 mb-1.5">
@@ -291,14 +278,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                   </div>
 
                   <div>
-                    <label htmlFor="feedback-email" className="block text-xs font-semibold text-gray-300 mb-1.5 flex items-center justify-between">
-                      <span>E-posta Adresi <span className="text-red-400 font-bold">*</span></span>
-                      <span className="text-[11px] text-chess-accent font-medium">Zorunlu</span>
+                    <label htmlFor="feedback-email" className="block text-xs font-semibold text-gray-300 mb-1.5">
+                      E-posta Adresi <span className="text-gray-500 font-normal">(opsiyonel)</span>
                     </label>
                     <input
                       id="feedback-email"
                       type="email"
-                      required
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value);
@@ -323,13 +308,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 {/* Developer note */}
                 <div className="p-3 rounded-xl bg-chess-surface/70 border border-chess-border/60 text-[11px] text-gray-400 leading-relaxed flex items-center gap-2">
                   <span>
-                    Geri bildirimler doğrudan geliştirici <strong className="text-gray-200">DevErennn</strong> tarafından incelenmektedir.
+                    Geri bildirimler doğrudan geliştirici <strong className="text-gray-200">DevErennn</strong> tarafından incelenmektedir. Yazdığınız mesaj, isim ve e-posta Discord üzerinden geliştiriciye iletilir.
                   </span>
                 </div>
 
-                {cooldownError && (
-                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[12px] text-amber-300 flex items-center gap-2">
-                    <span>{cooldownError}</span>
+                {formError && (
+                  <div role="alert" className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[12px] text-amber-300 flex items-center gap-2">
+                    <span>{formError}</span>
                   </div>
                 )}
 
@@ -382,17 +367,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
               </div>
               <div>
                 <h4 className="text-xl font-black text-white">Görüşünüz İletildi!</h4>
-                {discordDelivered ? (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold">
-                    <Sparkles className="w-3 h-3 text-indigo-400" />
-                    <span>Geliştiriciye ulaştırıldı</span>
-                  </div>
-                ) : (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                    <span>Geri bildiriminiz kaydedildi</span>
-                  </div>
-                )}
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold">
+                  <Sparkles className="w-3 h-3 text-indigo-400" />
+                  <span>Geliştiriciye ulaştırıldı</span>
+                </div>
                 <p className="text-xs text-gray-300 max-w-sm mx-auto mt-2 leading-relaxed">
                   Değerli görüş ve önerileriniz için çok teşekkür ederim. Mesajınızı inceleyeceğim.
                 </p>

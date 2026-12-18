@@ -8,7 +8,6 @@ import { MaintenancePage } from './components/maintenance/MaintenancePage';
 import { FeedbackModal } from './components/common/FeedbackModal';
 import { WelcomeModal } from './components/common/WelcomeModal';
 import { SplashScreen } from './components/common/SplashScreen';
-import { AdminFeedbacksModal } from './components/common/AdminFeedbacksModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { VersionFooter } from './components/common/VersionFooter';
 import { preloadEngineAssets } from './lib/stockfishService';
@@ -29,6 +28,15 @@ function App() {
       void preloadEngineAssets();
     }, 2500);
     return () => clearTimeout(t);
+  }, []);
+
+  // Eski sürümlerin tarayıcıda bıraktığı geri bildirim kopyalarını (isim, e-posta) temizle
+  useEffect(() => {
+    try {
+      localStorage.removeItem('chess_review_user_feedbacks');
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
 
   // Analiz geçmiş kaydı, sayfa yenilendikten sonra da tarayıcıda kalır; ama maç bellekte değildir.
@@ -57,7 +65,6 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
-  const [isAdminFeedbacksOpen, setIsAdminFeedbacksOpen] = useState(false);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
 
@@ -72,10 +79,10 @@ function App() {
     }
   };
 
-  // Check if maintenance mode is enabled via environment variable or ?maintenance=1
+  // Check if maintenance mode is enabled via environment variable or (dev only) ?maintenance=1
   const isMaintenance =
     import.meta.env.VITE_MAINTENANCE_MODE === 'true' ||
-    (typeof window !== 'undefined' && window.location.search.includes('maintenance=1'));
+    (import.meta.env.DEV && window.location.search.includes('maintenance=1'));
 
   if (isMaintenance) {
     return <MaintenancePage />;
@@ -136,7 +143,6 @@ function App() {
           isActive={viewMode === 'landing'}
           onOpenFeedback={() => setIsFeedbackOpen(true)} 
           onOpenWelcome={() => setIsWelcomeOpen(true)}
-          onOpenAdminFeedbacks={() => setIsAdminFeedbacksOpen(true)}
         />
       </div>
 
@@ -182,12 +188,6 @@ function App() {
       <FeedbackModal
         isOpen={isFeedbackOpen}
         onClose={() => setIsFeedbackOpen(false)}
-      />
-
-      {/* Geliştirici Paneli (Gelen Görüşleri İnceleme Modalı) */}
-      <AdminFeedbacksModal
-        isOpen={isAdminFeedbacksOpen}
-        onClose={() => setIsAdminFeedbacksOpen(false)}
       />
 
       <VersionFooter />

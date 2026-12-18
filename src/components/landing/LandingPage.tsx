@@ -45,7 +45,6 @@ interface LandingPageProps {
   isActive?: boolean;
   onOpenFeedback?: () => void;
   onOpenWelcome?: () => void;
-  onOpenAdminFeedbacks?: () => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ 
@@ -54,8 +53,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onOpenPuzzles,
   isActive = true,
   onOpenFeedback,
-  onOpenWelcome,
-  onOpenAdminFeedbacks 
+  onOpenWelcome
 }) => {
   const [activeTab, setActiveTab] = useState<LandingTab>(() => getLastActiveTab());
 
@@ -276,7 +274,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <footer className="bg-chess-dark pb-8">
         <DevelopersSection 
           onOpenFeedback={onOpenFeedback} 
-          onOpenAdminFeedbacks={onOpenAdminFeedbacks} 
         />
       </footer>
     </div>
