@@ -16,6 +16,7 @@ import { ENGINE_NAME } from '../../lib/engineInfo';
 import type { GameMetadata, MoveAnalysis } from '../../types/chess';
 import { CLASSIFICATION_CONFIG } from './constants';
 import { getPieceImage, preloadAllPieces } from '../../lib/chessPieceSvgs';
+import { SITE_HOST, SITE_NAME, SITE_URL } from '../../lib/siteInfo';
 
 interface MoveShareModalProps {
   isOpen: boolean;
@@ -24,6 +25,27 @@ interface MoveShareModalProps {
   activeMove: MoveAnalysis | null;
   metadata?: GameMetadata | null;
   orientation?: 'white' | 'black';
+}
+
+// Kartta kullanılan /public görselleri (site logosu, hamle logoları) için önbellek
+const staticImages = new Map<string, HTMLImageElement>();
+function getStaticImage(src: string): HTMLImageElement | null {
+  if (typeof window === 'undefined') return null;
+  let img = staticImages.get(src);
+  if (!img) {
+    img = new Image();
+    img.src = src;
+    staticImages.set(src, img);
+  }
+  return img;
+}
+function loadStaticImage(src: string): Promise<void> {
+  const img = getStaticImage(src);
+  if (!img || (img.complete && img.naturalWidth > 0)) return Promise.resolve();
+  return new Promise((resolve) => {
+    img.addEventListener('load', () => resolve(), { once: true });
+    img.addEventListener('error', () => resolve(), { once: true });
+  });
 }
 
 // Fallback Unicode glyphs if vector piece is still loading
@@ -46,14 +68,25 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [previewDataUrl, setPreviewDataUrl] = useState<string>('');
-  const [piecesLoaded, setPiecesLoaded] = useState(false);
+  const [assetsLoaded, setAssetsLoaded] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  // Taşlar, logolar ve yazı tipi hazır olunca kart yeniden çizilir
   useEffect(() => {
-    preloadAllPieces().then(() => {
-      setPiecesLoaded(true);
+    if (!isOpen) return;
+    let cancelled = false;
+    Promise.all([
+      preloadAllPieces(),
+      loadStaticImage('/mini-logo.png'),
+      ...Object.values(CLASSIFICATION_CONFIG).map((c) => loadStaticImage(c.image)),
+      document.fonts?.ready ?? Promise.resolve(),
+    ]).then(() => {
+      if (!cancelled) setAssetsLoaded(true);
     });
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   // Safe names and details
   const whiteName = metadata?.white?.name || 'Beyaz Oyuncu';
@@ -71,26 +104,37 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
 
   // Format evaluation score
   const evalScoreText = useMemo(() => {
-    if (!activeMove) return 'Eşit Pozisyon';
+    if (!activeMove) return '0.0';
     if (activeMove.mateAfter !== undefined && activeMove.mateAfter !== null) {
-      return activeMove.mateAfter > 0 ? `+M${activeMove.mateAfter} Mat` : `-M${Math.abs(activeMove.mateAfter)} Mat`;
+      return activeMove.mateAfter > 0 ? `+M${activeMove.mateAfter}` : `-M${Math.abs(activeMove.mateAfter)}`;
     }
     const cp = activeMove.evalAfter ?? 0;
     const scoreVal = (cp / 100).toFixed(1);
-    return `${cp >= 0 ? '+' : ''}${scoreVal} Değerlendirme`;
+    return `${cp >= 0 ? '+' : ''}${scoreVal}`;
   }, [activeMove]);
 
-  const moveLabel = [classConfig.label, classConfig.symbol].filter(Boolean).join(' ');
+  const moveLabel = classConfig.label;
 
   // Social share text
   const shareText = useMemo(() => {
-    return `Hey, satrançta yaptığım şu hamleye bak!\n\nHamle: ${moveFullText} (${moveLabel})\nDeğerlendirme: ${evalScoreText}\n⚪ ${whiteName} vs ⚫ ${blackName}\n\nSen de maçlarını ücretsiz analiz et: https://github.com/DevErennn/chess-analysis-site`;
-  }, [moveFullText, classConfig, evalScoreText, whiteName, blackName]);
+    const moveLine = activeMove ? `Hamle: ${moveFullText} (${moveLabel})` : 'Pozisyon';
+    return [
+      'Hey, satrançta yaptığım şu hamleye bak!',
+      '',
+      moveLine,
+      `Değerlendirme: ${evalScoreText}`,
+      `${whiteName} - ${blackName}`,
+      '',
+      `Sen de maçlarını ${SITE_NAME} ile ücretsiz analiz et: ${SITE_URL}`,
+    ].join('\n');
+  }, [activeMove, moveFullText, moveLabel, evalScoreText, whiteName, blackName]);
 
   // Draw card on canvas
   const drawCard = useCallback((ratio: '1:1' | '9:16'): HTMLCanvasElement => {
-    const width = ratio === '1:1' ? 1200 : 1080;
-    const height = ratio === '1:1' ? 1200 : 1920;
+    const square = ratio === '1:1';
+    const width = square ? 1200 : 1080;
+    const height = square ? 1200 : 1920;
+    const pad = square ? 72 : 64;
 
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -99,125 +143,109 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return canvas;
 
-    // 1. Background gradient
-    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-    bgGrad.addColorStop(0, '#100f0d');
-    bgGrad.addColorStop(0.4, '#181714');
-    bgGrad.addColorStop(1, '#0c0b09');
-    ctx.fillStyle = bgGrad;
+    const FONT = 'Inter, system-ui, sans-serif';
+    const ACCENT = '#81b64c';
+    const MUTED = '#8b8987';
+    const TEXT = '#f2f1ef';
+    const ready = (img: HTMLImageElement | null | undefined): img is HTMLImageElement =>
+      !!img && img.complete && img.naturalWidth > 0;
+    /** Yazıyı verilen genişliğe sığana kadar küçültür, gerekirse sonunu "…" ile keser. */
+    const fitText = (text: string, maxWidth: number, size: number, weight: number, minSize = 18) => {
+      let s = size;
+      ctx.font = `${weight} ${s}px ${FONT}`;
+      while (s > minSize && ctx.measureText(text).width > maxWidth) {
+        s -= 1;
+        ctx.font = `${weight} ${s}px ${FONT}`;
+      }
+      let t = text;
+      while (t.length > 1 && ctx.measureText(t).width > maxWidth) t = t.slice(0, -2) + '…';
+      return t;
+    };
+
+    // 1. Sade arka plan
+    ctx.fillStyle = '#161512';
     ctx.fillRect(0, 0, width, height);
 
-    // Neon ambient glows
-    const glow1 = ctx.createRadialGradient(width / 2, ratio === '1:1' ? 220 : 380, 20, width / 2, ratio === '1:1' ? 220 : 380, 550);
-    glow1.addColorStop(0, 'rgba(239, 68, 68, 0.20)');
-    glow1.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow1;
-    ctx.fillRect(0, 0, width, height);
-
-    const glow2 = ctx.createRadialGradient(width / 2, height - 250, 20, width / 2, height - 250, 500);
-    glow2.addColorStop(0, 'rgba(129, 182, 76, 0.16)');
-    glow2.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow2;
-    ctx.fillRect(0, 0, width, height);
-
-    // Outer subtle border
-    ctx.strokeStyle = '#2d2b27';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(24, 24, width - 48, height - 48);
-
-    // 2. Top Banner Header
-    const topY = ratio === '1:1' ? 95 : 180;
-    ctx.textAlign = 'center';
-
-    // Glowing badge pill
-    const badgeW = 540;
-    const badgeH = 50;
-    const badgeX = (width - badgeW) / 2;
-    const badgeY = topY - 45;
-
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.15)';
-    ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(badgeX, badgeY, badgeW, badgeH);
-
-    ctx.fillStyle = '#f87171';
-    ctx.font = 'bold 24px Inter, system-ui, sans-serif';
+    // 2. Üst bant: site logosu + adı, sağda başlık
+    const headerY = square ? 64 : 120;
+    const logoSize = 52;
+    const logo = getStaticImage('/mini-logo.png');
+    if (ready(logo)) ctx.drawImage(logo, pad, headerY, logoSize, logoSize);
     ctx.textBaseline = 'middle';
-    ctx.fillText('HEY, YAPTIĞIM HAMLEYE BAK!', width / 2, badgeY + badgeH / 2);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = TEXT;
+    ctx.font = `800 30px ${FONT}`;
+    ctx.fillText(SITE_NAME, pad + logoSize + 16, headerY + logoSize / 2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 24px ${FONT}`;
+    ctx.fillText('Hey, yaptığım hamleye bak!', width - pad, headerY + logoSize / 2);
 
-    // Match Players
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 36px Inter, system-ui, sans-serif';
-    ctx.fillText(`⚪ ${whiteName} ${whiteRating} vs ⚫ ${blackName} ${blackRating}`, width / 2, topY + 45);
+    // 3. Oyuncular (renk noktaları emoji yerine çizilir)
+    const playersY = headerY + logoSize + (square ? 58 : 110);
+    const sideW = (width - pad * 2 - 80) / 2;
+    const dot = (x: number, y: number, white: boolean) => {
+      ctx.beginPath();
+      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.fillStyle = white ? '#f2f1ef' : '#0b0a09';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = white ? '#bdbbb8' : '#5a5856';
+      ctx.stroke();
+    };
+    const whiteLabel = fitText(`${whiteName} ${whiteRating}`.trim(), sideW - 34, 30, 700);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = TEXT;
+    ctx.fillText(whiteLabel, width / 2 - 40, playersY);
+    dot(width / 2 - 40 - ctx.measureText(whiteLabel).width - 24, playersY, true);
+    const blackLabel = fitText(`${blackName} ${blackRating}`.trim(), sideW - 34, 30, 700);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = TEXT;
+    ctx.fillText(blackLabel, width / 2 + 40, playersY);
+    dot(width / 2 + 40 + ctx.measureText(blackLabel).width + 24, playersY, false);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 22px ${FONT}`;
+    ctx.fillText(matchResult === '*' ? 'vs' : matchResult, width / 2, playersY);
 
-    ctx.fillStyle = '#9ca3af';
-    ctx.font = '500 20px Inter, system-ui, sans-serif';
-    ctx.fillText(`Sonuç: ${matchResult} • Chess Review Doğrulanmış Analiz`, width / 2, topY + 80);
-
-    // 3. Chessboard Rendering
-    const boardSize = ratio === '1:1' ? 620 : 760;
+    // 4. Tahta
+    const boardSize = square ? 640 : 900;
     const boardX = (width - boardSize) / 2;
-    const boardY = ratio === '1:1' ? 230 : 360;
+    const boardY = playersY + (square ? 44 : 80);
     const squareSize = boardSize / 8;
 
-    // Board Outer Frame with subtle rounded bevel & wood border
-    ctx.fillStyle = '#211f1c';
-    ctx.fillRect(boardX - 16, boardY - 16, boardSize + 32, boardSize + 32);
-    ctx.strokeStyle = '#363431';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(boardX - 16, boardY - 16, boardSize + 32, boardSize + 32);
-
-    // Parse FEN piece positions
     const cleanFen = (fen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR').trim();
     const fenRows = cleanFen.split(' ')[0].split('/');
     const isFlipped = orientation === 'black';
-
     const fromSquare = activeMove?.from;
     const toSquare = activeMove?.to;
+    let toRect: { x: number; y: number } | null = null;
 
-    let fromCenter: { x: number; y: number } | null = null;
-    let toCenter: { x: number; y: number } | null = null;
-
-    // 3.1. Draw 64 squares & board coordinates
     for (let row = 0; row < 8; row++) {
       for (let col = 0; col < 8; col++) {
         const isLight = (row + col) % 2 === 0;
         const sqX = boardX + col * squareSize;
         const sqY = boardY + row * squareSize;
-
         const fileChar = String.fromCharCode('a'.charCodeAt(0) + (isFlipped ? 7 - col : col));
         const rankNum = isFlipped ? row + 1 : 8 - row;
         const squareName = `${fileChar}${rankNum}`;
 
-        // Base square color: Classic Chess.com green/cream palette
         ctx.fillStyle = isLight ? '#eeeed2' : '#769656';
         ctx.fillRect(sqX, sqY, squareSize, squareSize);
 
-        // Highlight source and target squares with warm tournament highlights
-        if (squareName === toSquare) {
-          ctx.fillStyle = 'rgba(247, 215, 60, 0.70)'; // Target square warm gold
+        if (squareName === toSquare || squareName === fromSquare) {
+          ctx.fillStyle = 'rgba(246, 214, 60, 0.55)';
           ctx.fillRect(sqX, sqY, squareSize, squareSize);
-          toCenter = { x: sqX + squareSize / 2, y: sqY + squareSize / 2 };
-        } else if (squareName === fromSquare) {
-          ctx.fillStyle = 'rgba(187, 203, 43, 0.65)'; // Source square light yellow-green
-          ctx.fillRect(sqX, sqY, squareSize, squareSize);
-          fromCenter = { x: sqX + squareSize / 2, y: sqY + squareSize / 2 };
+          if (squareName === toSquare) toRect = { x: sqX, y: sqY };
         }
 
-        // Draw Rank & File Board Coordinates (Chess.com style)
-        ctx.font = `bold ${Math.floor(squareSize * 0.16)}px Inter, system-ui, sans-serif`;
-        const coordColor = isLight ? '#769656' : '#eeeed2';
-        ctx.fillStyle = coordColor;
-
-        // Rank number on leftmost file
+        ctx.font = `700 ${Math.floor(squareSize * 0.16)}px ${FONT}`;
+        ctx.fillStyle = isLight ? '#769656' : '#eeeed2';
         if (col === 0) {
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
           ctx.fillText(String(rankNum), sqX + 5, sqY + 5);
         }
-
-        // File letter on bottom row
         if (row === 7) {
           ctx.textAlign = 'right';
           ctx.textBaseline = 'bottom';
@@ -226,151 +254,126 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
       }
     }
 
-    // 3.2. Draw Professional Chess.com-Style Move Arrow (BEFORE pieces, so pieces stay on top!)
-    if (fromCenter && toCenter) {
-      const dx = toCenter.x - fromCenter.x;
-      const dy = toCenter.y - fromCenter.y;
-      const distance = Math.hypot(dx, dy);
-
-      if (distance > 10) {
-        const angle = Math.atan2(dy, dx);
-        const shaftWidth = squareSize * 0.22;
-        const headWidth = squareSize * 0.54;
-        const headLength = Math.min(distance * 0.50, squareSize * 0.44);
-        const shaftLength = distance - headLength;
-
-        ctx.save();
-        ctx.translate(fromCenter.x, fromCenter.y);
-        ctx.rotate(angle);
-
-        // Subtle depth shadow
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-        ctx.shadowBlur = 8;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 3;
-
-        // Warm luminous amber arrow (Chess.com style)
-        ctx.fillStyle = 'rgba(245, 166, 35, 0.88)';
-        ctx.strokeStyle = 'rgba(217, 119, 6, 0.4)';
-        ctx.lineWidth = 1.5;
-
-        // Single closed polygonal path for shaft and head
-        ctx.beginPath();
-        ctx.moveTo(0, -shaftWidth / 2);
-        ctx.lineTo(shaftLength, -shaftWidth / 2);
-        ctx.lineTo(shaftLength, -headWidth / 2);
-        ctx.lineTo(distance, 0); // Tip pointing directly into center of destination
-        ctx.lineTo(shaftLength, headWidth / 2);
-        ctx.lineTo(shaftLength, shaftWidth / 2);
-        ctx.lineTo(0, shaftWidth / 2);
-        // Rounded back cap
-        ctx.arc(0, 0, shaftWidth / 2, Math.PI / 2, -Math.PI / 2);
-        ctx.closePath();
-
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
-    }
-
-    // 3.3. Place Pieces with High-Res Standard Vector SVGs (On top of arrow!)
     for (let r = 0; r < 8; r++) {
       const fenRow = fenRows[isFlipped ? 7 - r : r] || '8';
       let col = 0;
-
       for (let i = 0; i < fenRow.length; i++) {
         const char = fenRow[i];
         if (char >= '1' && char <= '8') {
           col += parseInt(char, 10);
-        } else {
-          const renderCol = isFlipped ? 7 - col : col;
-          const sqX = boardX + renderCol * squareSize;
-          const sqY = boardY + r * squareSize;
-
-          const isWhitePiece = char === char.toUpperCase();
-          const pieceKey = `${isWhitePiece ? 'w' : 'b'}${char.toUpperCase()}`;
-          const img = getPieceImage(pieceKey);
-
-          const pad = squareSize * 0.07;
-          const pieceSize = squareSize * 0.86;
-
-          if (img && img.complete && img.naturalWidth > 0) {
-            // Render crystal-clear vector piece SVG
-            ctx.drawImage(img, sqX + pad, sqY + pad, pieceSize, pieceSize);
-          } else {
-            // High-contrast Unicode fallback if image not ready yet
-            const symbol = PIECE_SYMBOLS[char] || '';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.font = `bold ${Math.floor(squareSize * 0.76)}px "Apple Symbols", "DejaVu Sans", "Segoe UI Symbol", sans-serif`;
-            ctx.fillStyle = isWhitePiece ? '#ffffff' : '#171717';
-            ctx.strokeStyle = isWhitePiece ? '#1f2937' : '#f3f4f6';
-            ctx.lineWidth = 1.8;
-            ctx.strokeText(symbol, sqX + squareSize / 2, sqY + squareSize / 2 + 2);
-            ctx.fillText(symbol, sqX + squareSize / 2, sqY + squareSize / 2 + 2);
-          }
-
-          col++;
+          continue;
         }
+        const renderCol = isFlipped ? 7 - col : col;
+        const sqX = boardX + renderCol * squareSize;
+        const sqY = boardY + r * squareSize;
+        const isWhitePiece = char === char.toUpperCase();
+        const img = getPieceImage(`${isWhitePiece ? 'w' : 'b'}${char.toUpperCase()}`);
+        const inset = squareSize * 0.07;
+        if (ready(img)) {
+          ctx.drawImage(img, sqX + inset, sqY + inset, squareSize * 0.86, squareSize * 0.86);
+        } else {
+          const symbol = PIECE_SYMBOLS[char] || '';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `bold ${Math.floor(squareSize * 0.76)}px "Segoe UI Symbol", "DejaVu Sans", sans-serif`;
+          ctx.fillStyle = isWhitePiece ? '#ffffff' : '#171717';
+          ctx.fillText(symbol, sqX + squareSize / 2, sqY + squareSize / 2 + 2);
+        }
+        col++;
       }
     }
 
-    // 4. Move Badge & Details Section
-    const infoY = ratio === '1:1' ? 895 : 1210;
-
-    // Move Highlight Card
-    const cardW = 720;
-    const cardH = 135;
-    const cardX = (width - cardW) / 2;
-
-    ctx.fillStyle = '#1c1a17';
-    ctx.fillRect(cardX, infoY, cardW, cardH);
-    ctx.strokeStyle = '#36332c';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(cardX, infoY, cardW, cardH);
-
-    // Left: Move SAN & Badge
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 46px Inter, system-ui, sans-serif';
-    ctx.fillText(moveFullText, cardX + 30, infoY + 60);
-
-    // Classification tag
-    ctx.fillStyle = classConfig.color;
-    ctx.font = 'bold 28px Inter, system-ui, sans-serif';
-    ctx.fillText(moveLabel, cardX + 30, infoY + 104);
-
-    // Right: Evaluation & Accuracy
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 32px Inter, system-ui, sans-serif';
-    ctx.fillText(evalScoreText, cardX + cardW - 30, infoY + 60);
-
-    ctx.fillStyle = '#9ca3af';
-    ctx.font = '600 20px Inter, system-ui, sans-serif';
-    ctx.fillText(ENGINE_NAME, cardX + cardW - 30, infoY + 100);
-
-    // Coach summary snippet
-    if (activeMove?.comment) {
-      const commentY = ratio === '1:1' ? 1065 : 1400;
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'italic 500 22px Inter, system-ui, sans-serif';
-      const commentSnippet = `"${activeMove.comment.slice(0, 85)}${activeMove.comment.length > 85 ? '...' : ''}"`;
-      ctx.fillText(commentSnippet, width / 2, commentY);
+    // Hamle logosu, hedef karenin sağ üst köşesinde (analiz ekranındaki gibi)
+    const badgeImg = activeMove ? getStaticImage(classConfig.image) : null;
+    if (toRect && ready(badgeImg)) {
+      const b = squareSize * 0.46;
+      const bx = Math.min(toRect.x + squareSize - b * 0.6, boardX + boardSize - b);
+      const by = Math.max(toRect.y - b * 0.4, boardY);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 8;
+      ctx.drawImage(badgeImg, bx, by, b, b);
+      ctx.restore();
     }
 
-    // 5. Watermark Footer
-    const footerY = height - (ratio === '1:1' ? 65 : 90);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#81b64c';
-    ctx.font = 'bold 24px Inter, system-ui, sans-serif';
-    ctx.fillText('Chess Review • Ücretsiz Satranç Oyun Analizi', width / 2, footerY);
+    // 5. Hamle paneli: logo + hamle + sınıf, sağda değerlendirme
+    const panelY = boardY + boardSize + (square ? 36 : 70);
+    const panelH = square ? 128 : 170;
+    const panelW = boardSize;
+    const panelX = boardX;
+    ctx.fillStyle = '#211f1c';
+    ctx.beginPath();
+    ctx.roundRect(panelX, panelY, panelW, panelH, 18);
+    ctx.fill();
 
-    ctx.fillStyle = '#71717a';
-    ctx.font = '500 17px Inter, system-ui, sans-serif';
-    ctx.fillText('Geliştirici: DevErennn • github.com/DevErennn/chess-analysis-site', width / 2, footerY + 28);
+    const iconSize = square ? 72 : 96;
+    const iconX = panelX + 28;
+    const iconY = panelY + (panelH - iconSize) / 2;
+    if (ready(badgeImg)) ctx.drawImage(badgeImg, iconX, iconY, iconSize, iconSize);
+    const textX = ready(badgeImg) ? iconX + iconSize + 24 : panelX + 32;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = TEXT;
+    ctx.font = `900 ${square ? 44 : 56}px ${FONT}`;
+    ctx.fillText(moveFullText, textX, panelY + panelH / 2 + (activeMove ? -2 : 16));
+    ctx.fillStyle = classConfig.color;
+    ctx.font = `700 ${square ? 28 : 34}px ${FONT}`;
+    if (activeMove) ctx.fillText(moveLabel, textX, panelY + panelH / 2 + (square ? 38 : 48));
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = TEXT;
+    ctx.font = `800 ${square ? 40 : 50}px ${FONT}`;
+    ctx.fillText(evalScoreText, panelX + panelW - 30, panelY + panelH / 2 - 2);
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 ${square ? 20 : 24}px ${FONT}`;
+    ctx.fillText(ENGINE_NAME, panelX + panelW - 30, panelY + panelH / 2 + (square ? 34 : 44));
+
+    // 6. Koç yorumu (yalnızca dikey kartta yer var)
+    if (!square && activeMove?.comment) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#c9c7c4';
+      const words = activeMove.comment.split(/\s+/);
+      const lines: string[] = [];
+      ctx.font = `500 30px ${FONT}`;
+      let line = '';
+      for (const w of words) {
+        const next = line ? `${line} ${w}` : w;
+        if (ctx.measureText(next).width > panelW && line) {
+          lines.push(line);
+          line = w;
+        } else line = next;
+      }
+      if (line) lines.push(line);
+      const shown = lines.slice(0, 3);
+      if (lines.length > 3) shown[2] = shown[2].replace(/\s*\S*$/, '…');
+      shown.forEach((l, i) => ctx.fillText(l, width / 2, panelY + panelH + 80 + i * 44));
+    }
+
+    // 7. Alt bant: site linki ve davet
+    const footerH = square ? 96 : 150;
+    const footerY = height - footerH;
+    ctx.fillStyle = '#1f1e1b';
+    ctx.fillRect(0, footerY, width, footerH);
+    ctx.fillStyle = ACCENT;
+    ctx.fillRect(0, footerY, width, 4);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = TEXT;
+    ctx.font = `700 ${square ? 24 : 30}px ${FONT}`;
+    const ctaY = footerY + footerH / 2 + 2;
+    if (square) {
+      ctx.fillText('Maçlarını ücretsiz analiz et', pad, ctaY);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = ACCENT;
+      ctx.font = `800 26px ${FONT}`;
+      ctx.fillText(SITE_HOST, width - pad, ctaY);
+    } else {
+      ctx.textAlign = 'center';
+      ctx.fillText('Maçlarını ücretsiz analiz et', width / 2, ctaY - 22);
+      ctx.fillStyle = ACCENT;
+      ctx.font = `800 34px ${FONT}`;
+      ctx.fillText(SITE_HOST, width / 2, ctaY + 24);
+    }
 
     return canvas;
   }, [
@@ -383,9 +386,10 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     activeMove,
     orientation,
     moveFullText,
+    moveLabel,
     classConfig,
     evalScoreText,
-    piecesLoaded,
+    assetsLoaded,
   ]);
 
   // Generate preview data URL whenever dependencies change
@@ -471,7 +475,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
         await navigator.share({
           title: 'Hey, yaptığım hamleye bak!',
           text: shareText,
-          url: 'https://github.com/DevErennn/chess-analysis-site',
+          url: SITE_URL,
         });
       } catch {
         // User cancelled
@@ -489,9 +493,6 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
         aria-modal="true"
         aria-labelledby="move-share-title"
       >
-        {/* Top highlight */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-red-500 via-amber-500 to-chess-accent shrink-0" />
-
         {/* Close Button */}
         <button
           type="button"
@@ -504,18 +505,18 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
 
         {/* Modal Header */}
         <div className="p-4 sm:p-5 pb-3 border-b border-chess-border/70 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0 shadow-inner">
+          <div className="w-10 h-10 rounded-xl bg-chess-surface border border-chess-border flex items-center justify-center text-chess-accent shrink-0">
             <ImageIcon className="w-5 h-5" />
           </div>
           <div>
             <h3 id="move-share-title" className="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-2">
               Hey, Yaptığım Hamleye Bak!
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-bold uppercase tracking-wide">
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-chess-surface text-gray-400 border border-chess-border font-semibold">
                 Görsel Kart
               </span>
             </h3>
             <p className="text-xs text-gray-400">
-              Tahtanın fotoğrafı ve hamleni içeren yüksek çözünürlüklü sosyal medya kartı
+              Hamleni ve site bağlantısını içeren paylaşım kartı
             </p>
           </div>
         </div>
@@ -619,7 +620,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-amber-400" />
+                    <Copy className="w-3.5 h-3.5 text-gray-400" />
                     <span>Görseli / Metni Kopyala</span>
                   </>
                 )}
@@ -631,7 +632,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
                 onClick={handleNativeShare}
                 className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-300 hover:text-white font-semibold text-xs transition-colors cursor-pointer"
               >
-                <Share2 className="w-3.5 h-3.5 text-purple-400" />
+                <Share2 className="w-3.5 h-3.5 text-gray-400" />
                 <span>Instagram / Diğer</span>
               </button>
             </div>
@@ -640,9 +641,13 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
           {/* Social tip alert */}
           <div className="p-2.5 rounded-xl bg-chess-surface/60 border border-chess-border/60 text-[11px] text-gray-400 leading-relaxed flex items-center gap-2">
             <span>
-              <strong>İpucu:</strong> "Görseli İndir" butonuna basarak kartı doğrudan <strong>Instagram Hikayeler</strong> veya <strong>WhatsApp Durum</strong>'a yükleyebilirsiniz!
+              <strong>İpucu:</strong> "Görseli İndir" ile kartı Instagram hikâyesine veya WhatsApp durumuna yükleyebilirsin. Dikey format hikâyeler için daha uygundur.
             </span>
           </div>
+
+          <p className="text-[11px] text-gray-500 text-center">
+            Kartta ve paylaşım metninde <span className="text-gray-300 font-semibold">{SITE_HOST}</span> bağlantısı yer alır.
+          </p>
         </div>
       </div>
     </div>

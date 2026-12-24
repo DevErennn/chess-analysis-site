@@ -39,7 +39,7 @@ describe('Parlak hamle: ekran parlaması/titremesi yok', () => {
       winBefore: 70, winAfter: 75, winLoss: 0,
       sacrifice: { pieceName: 'Vezir', square: 'f7' },
     });
-    expect(text.startsWith('Parlak hamle!')).toBe(true);
+    expect(text.startsWith('Göz alıcı hamle!')).toBe(true);
     expect(text).toMatch(/feda/);
   });
 });

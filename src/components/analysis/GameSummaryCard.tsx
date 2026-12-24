@@ -270,9 +270,6 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
                   <span className={`font-semibold ${config.textColor}`}>
                     {config.label}
                   </span>
-                  {config.symbol && (
-                    <span className="text-[11px] opacity-75 font-mono">{config.symbol}</span>
-                  )}
                 </div>
 
                 {/* Black count */}

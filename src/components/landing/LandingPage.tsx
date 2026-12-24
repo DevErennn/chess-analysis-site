@@ -208,7 +208,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-gray-200">Hamle Rozetleri</div>
-                <div className="text-[11px] text-gray-400 leading-snug">Parlaktan büyük hataya</div>
+                <div className="text-[11px] text-gray-400 leading-snug">Göz alıcıdan büyük hataya</div>
               </div>
             </div>
           </div>

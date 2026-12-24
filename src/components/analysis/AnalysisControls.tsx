@@ -93,7 +93,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
           </ul>
           {!currentProfile.canAwardBrilliant && (
             <p className="text-[11px] text-amber-300/90 leading-snug">
-              Bu modda Parlak (!!) hamle verilmez; derin doğrulama gerektiren etiketler için NORMAL veya üstünü seçin.
+              Bu modda Göz Alıcı hamle verilmez; derin doğrulama gerektiren etiketler için NORMAL veya üstünü seçin.
             </p>
           )}
           <p className="text-[11px] text-gray-400 leading-snug">
@@ -152,7 +152,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
                 />
               </div>
               <p className="text-[11px] text-gray-500 leading-snug">
-                Kritik hamleler derin taramayla doğrulanıyor; bitince etiketler (özellikle Parlak) güncellenebilir.
+                Kritik hamleler derin taramayla doğrulanıyor; bitince etiketler (özellikle Göz Alıcı) güncellenebilir.
               </p>
               <button
                 type="button"

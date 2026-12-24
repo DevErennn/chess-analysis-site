@@ -17,7 +17,7 @@ export const CLASSIFICATION_CONFIG: Record<
   }
 > = {
   brilliant: {
-    label: 'Parlak',
+    label: 'Göz Alıcı',
     symbol: '!!',
     color: '#26c2a3',
     bgColor: 'bg-teal-500/20',

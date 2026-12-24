@@ -19,7 +19,7 @@ export const ClassificationBadge: React.FC<ClassificationBadgeProps> = ({
 
   const config = CLASSIFICATION_CONFIG[classification];
 
-  const title = config.symbol ? `${config.label} (${config.symbol})` : config.label;
+  const title = config.label;
 
   const px = {
     sm: 15,
@@ -57,7 +57,6 @@ export const ClassificationBadge: React.FC<ClassificationBadgeProps> = ({
         className="object-contain shrink-0 drop-shadow-sm select-none"
       />
       <span>{config.label}</span>
-      {config.symbol && <span className="font-mono text-[11px] opacity-75">{config.symbol}</span>}
     </span>
   );
 };

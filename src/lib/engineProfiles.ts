@@ -22,7 +22,7 @@ export interface EngineProfile {
   criticalGap: number;
   /** Kritik hamlelerin kabaca oyundaki oranı (yalnızca süre tahmini için). */
   criticalRatio: number;
-  /** Parlak (!!) hamle ancak derin doğrulamadan sonra verilebilir. */
+  /** Göz Alıcı hamle ancak derin doğrulamadan sonra verilebilir. */
   canAwardBrilliant: boolean;
   /** Kartta gösterilen kısa özellik maddeleri. */
   highlights: string[];
@@ -35,7 +35,7 @@ export const ENGINE_PROFILES: Record<EngineProfileId, EngineProfile> = {
     shortName: 'FAST',
     tagline: 'Saniyeler içinde genel bakış',
     description:
-      'Tüm hamleler tek geçişte, düşük derinlikte taranır. Derin doğrulama yapılmaz; ince taktikler ve Parlak (!!) hamleler kaçabilir.',
+      'Tüm hamleler tek geçişte, düşük derinlikte taranır. Derin doğrulama yapılmaz; ince taktikler ve Göz Alıcı hamleler kaçabilir.',
     badgeColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
     isFast: true,
     firstPassDepth: 12,

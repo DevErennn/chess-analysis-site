@@ -58,8 +58,8 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
     const greatCount = (counts.white.great || 0) + (counts.black.great || 0);
 
     const highlights: string[] = [];
-    if (brilliantCount > 0) highlights.push(`!! ${brilliantCount} Parlak Hamle`);
-    if (greatCount > 0) highlights.push(`! ${greatCount} Harika Hamle`);
+    if (brilliantCount > 0) highlights.push(`${brilliantCount} Göz Alıcı Hamle`);
+    if (greatCount > 0) highlights.push(`${greatCount} Harika Hamle`);
     highlights.push(`En İyi: ⚪ ${counts.white.best} | ⚫ ${counts.black.best}`);
     highlights.push(`Hata/Büyük Hata: ⚪ ${(counts.white.mistake || 0) + (counts.white.blunder || 0)} | ⚫ ${(counts.black.mistake || 0) + (counts.black.blunder || 0)}`);
 
@@ -326,7 +326,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
 
       ctx.font = 'bold 18px Inter, sans-serif';
       ctx.fillStyle = '#38bdf8';
-      ctx.fillText(`Parlak: ${(counts.white.brilliant || 0) + (counts.black.brilliant || 0)}`, 90, 430);
+      ctx.fillText(`Göz Alıcı: ${(counts.white.brilliant || 0) + (counts.black.brilliant || 0)}`, 90, 430);
 
       ctx.fillStyle = '#34d399';
       ctx.fillText(`En İyi: ${(counts.white.best || 0) + (counts.black.best || 0)}`, 320, 430);
@@ -444,7 +444,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
             <div className="p-2.5 rounded-lg bg-chess-surface/70 border border-chess-border/50 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-cyan-400 font-semibold">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Parlak (!!)</span>
+                <span>Göz Alıcı</span>
               </div>
               <span className="font-mono font-bold text-white">
                 {(counts.white.brilliant || 0) + (counts.black.brilliant || 0)}

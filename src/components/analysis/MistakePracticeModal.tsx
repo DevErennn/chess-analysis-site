@@ -232,7 +232,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
                 <span className="text-gray-400 mr-1.5">Hamle {currentMistake.moveNumber}:</span>
                 <span className="font-bold text-white mr-1.5">{moverLabel} oynadı:</span>
                 <span className={`font-mono font-bold px-1.5 py-0.5 rounded border ${cfg?.bgColor} ${cfg?.textColor} ${cfg?.borderColor}`}>
-                  {currentMistake.san} {cfg?.symbol}
+                  {currentMistake.san}
                 </span>
               </div>
             </div>

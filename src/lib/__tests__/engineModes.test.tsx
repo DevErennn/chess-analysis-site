@@ -120,8 +120,8 @@ describe('AnalysisControls arayüzü', () => {
   });
 
   it('FAST seçiliyken Parlak uyarısı görünür, NORMAL seçiliyken görünmez', () => {
-    expect(render('fast-scan')).toContain('Parlak (!!) hamle verilmez');
-    expect(render('stockfish-16')).not.toContain('Parlak (!!) hamle verilmez');
+    expect(render('fast-scan')).toContain('Göz Alıcı hamle verilmez');
+    expect(render('stockfish-16')).not.toContain('Göz Alıcı hamle verilmez');
   });
 
   it('varsayılan mod NORMAL', () => {
