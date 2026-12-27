@@ -57,7 +57,7 @@ describe('ders içeriği', () => {
       if (step.kind === 'move') {
         expect(step.answers.length, name).toBeGreaterThan(0);
         for (const a of step.answers) {
-          expect(checkLessonMove(step, a.slice(0, 2), a.slice(2, 4)).kind, `${name} ${a}`).toBe('correct');
+          expect(checkLessonMove(step, a.slice(0, 2), a.slice(2, 4), a[4]).kind, `${name} ${a}`).toBe('correct');
         }
       }
     }
@@ -120,6 +120,46 @@ describe('şah, mat ve beraberlik modülü', () => {
       chess.move(reply);
       expect(chess.move(check).san).toBe(check);
     }
+  });
+});
+
+describe('özel kurallar modülü', () => {
+  const stepOf = (id: string, no: number) => lessons.find((l) => l.id === id)!.steps[no - 1];
+  const sans = (id: string, no: number) => lessonChess(stepOf(id, no).fen).moves();
+  const after = (id: string, no: number, move: string) => {
+    const chess = lessonChess(stepOf(id, no).fen);
+    chess.move(move);
+    return chess;
+  };
+
+  it('rok örnekleri kurallara uyar', () => {
+    for (const no of [1, 3, 4]) {
+      expect(sans('castling-rules', no), String(no)).toContain('O-O-O');
+      expect(sans('castling-rules', no).includes('O-O'), String(no)).toBe(no === 4);
+    }
+    expect(sans('castling-rules', 2)).not.toContain('O-O');
+    // Fil a3'e gelince siyah rok yapamaz; başka bir fil hamlesinden sonra yapabilir.
+    expect(after('castling-rules', 5, 'Ba3').moves()).not.toContain('O-O');
+    expect(after('castling-rules', 5, 'Bc1').moves()).toContain('O-O');
+  });
+
+  it('geçerken alma yalnızca son oynanan piyona yapılır', () => {
+    expect(sans('en-passant', 4).filter((m) => m.includes('x'))).toEqual(['exf6']);
+    expect(after('en-passant', 3, 'bxc6').get('c5')).toBeUndefined();
+  });
+
+  it('terfide taş seçimi önemlidir', () => {
+    const fork = stepOf('promotion', 4) as MoveStep;
+    expect(checkLessonMove(fork, 'e7', 'e8', 'n').kind).toBe('correct');
+    expect(checkLessonMove(fork, 'e7', 'e8', 'q').kind).toBe('wrong');
+    expect(after('promotion', 4, 'e8=N').isCheck()).toBe(true);
+    for (const m of ['a8=Q', 'a8=R']) expect(after('promotion', 2, m).isCheckmate()).toBe(true);
+    expect(after('promotion', 5, 'c8=Q').isStalemate()).toBe(true);
+    const rook = after('promotion', 5, 'c8=R');
+    expect(rook.moves()).toEqual(['Ka6']);
+    rook.move('Ka6');
+    rook.move('Ra8');
+    expect(rook.isCheckmate()).toBe(true);
   });
 });
 

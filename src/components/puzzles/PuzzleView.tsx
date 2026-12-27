@@ -29,6 +29,7 @@ import {
   type PuzzleProgress,
 } from '../../lib/puzzles';
 import { playBrilliantSound, playMoveAnalysisSound } from '../../lib/soundEffects';
+import { PromotionPicker } from '../common/PromotionPicker';
 import { PuzzleFilters } from './PuzzleFilters';
 import { PuzzleStats } from './PuzzleStats';
 
@@ -37,12 +38,6 @@ interface PuzzleViewProps {
 }
 
 const REPLY_DELAY_MS = 550;
-const PROMOTIONS = [
-  { piece: 'q', label: 'Vezir', white: '♕', black: '♛' },
-  { piece: 'r', label: 'Kale', white: '♖', black: '♜' },
-  { piece: 'b', label: 'Fil', white: '♗', black: '♝' },
-  { piece: 'n', label: 'At', white: '♘', black: '♞' },
-];
 
 /** Yalnızca bir bulmacayı ilgilendiren her şey; yeni bulmacada topluca sıfırlanır. */
 interface Round {
@@ -317,33 +312,14 @@ export const PuzzleView: React.FC<PuzzleViewProps> = ({ onBack }) => {
             }}
           />
           {promotion && (
-            <div
-              role="dialog"
-              aria-label="Terfi taşını seç"
-              className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/70"
-            >
-              <div className="flex gap-2">
-                {PROMOTIONS.map(({ piece, label, white, black }) => (
-                  <button
-                    key={piece}
-                    type="button"
-                    aria-label={label}
-                    title={label}
-                    onClick={() => {
-                      const { from, to } = promotion;
-                      setPromotion(null);
-                      playMove(from, to, piece);
-                    }}
-                    className="w-16 h-16 rounded-xl bg-chess-boardLight text-black text-5xl leading-none cursor-pointer hover:bg-white"
-                  >
-                    {solverColor === 'w' ? white : black}
-                  </button>
-                ))}
-              </div>
-              <button type="button" onClick={() => setPromotion(null)} className={secondaryButton}>
-                Vazgeç
-              </button>
-            </div>
+            <PromotionPicker
+              color={solverColor}
+              onPick={(piece) => {
+                setPromotion(null);
+                playMove(promotion.from, promotion.to, piece);
+              }}
+              onCancel={() => setPromotion(null)}
+            />
           )}
         </div>
 

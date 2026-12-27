@@ -35,7 +35,7 @@ export interface ExplainStep extends BoardMarks {
 export interface MoveStep extends BoardMarks, TaskText {
   kind: 'move';
   text: string;
-  /** Kabul edilen hamleler (UCI). */
+  /** Kabul edilen hamleler (UCI); terfide taş harfi eklenir: e7e8q */
   answers: string[];
 }
 /** Tahtada doğru kareye/karelere dokunma sorusu; hepsi bulununca biter. */
@@ -82,8 +82,8 @@ export function movesFrom(fen: string, square: string): Move[] {
 
 export type MoveCheck = { kind: 'illegal' } | { kind: 'wrong' } | { kind: 'correct'; fen: string; san: string };
 
-export function checkLessonMove(step: MoveStep, from: string, to: string): MoveCheck {
-  const move = movesFrom(step.fen, from).find((m) => m.to === to);
+export function checkLessonMove(step: MoveStep, from: string, to: string, promotion?: string): MoveCheck {
+  const move = movesFrom(step.fen, from).find((m) => m.to === to && m.promotion === promotion);
   if (!move) return { kind: 'illegal' };
   if (!step.answers.includes(move.lan)) return { kind: 'wrong' };
   return { kind: 'correct', fen: move.after, san: move.san };

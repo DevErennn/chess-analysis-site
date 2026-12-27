@@ -12,6 +12,7 @@ import {
   type Tone,
 } from '../../lib/learn';
 import { playBrilliantSound, playMoveAnalysisSound, playMoveSound } from '../../lib/soundEffects';
+import { PromotionPicker } from '../common/PromotionPicker';
 import { ProgressBar } from './ProgressBar';
 
 interface LessonPlayerProps {
@@ -98,6 +99,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
   const [furthest, setFurthest] = useState(0);
   const [attempt, setAttempt] = useState<Attempt>(NEW_ATTEMPT);
   const [selected, setSelected] = useState<string | null>(null);
+  const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null);
   const [finished, setFinished] = useState(false);
   const boardRef = useRef<HTMLDivElement>(null);
   const boardId = `lesson-board-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -112,6 +114,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
     setFurthest((f) => Math.max(f, next));
     setAttempt(NEW_ATTEMPT);
     setSelected(null);
+    setPromotion(null);
   };
 
   const advance = () => {
@@ -133,10 +136,14 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
     );
   };
 
-  const playMove = (from: string, to: string): boolean => {
+  const playMove = (from: string, to: string, piece?: string): boolean => {
     if (step.kind !== 'move' || !isOpen || from === to) return false;
     setSelected(null);
-    const result = checkLessonMove(step, from, to);
+    if (!piece && movesFrom(step.fen, from).some((m) => m.to === to && m.promotion)) {
+      setPromotion({ from, to });
+      return false;
+    }
+    const result = checkLessonMove(step, from, to, piece);
     if (result.kind !== 'correct') {
       reject(result.kind);
       return false;
@@ -147,7 +154,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
   };
 
   const onSquareClick = (square: string) => {
-    if (!isOpen) return;
+    if (!isOpen || promotion) return;
     if (step.kind === 'squares') {
       if (attempt.found.includes(square)) return;
       if (!step.answers.includes(square)) {
@@ -209,14 +216,14 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
       <main className="max-w-6xl mx-auto px-3 sm:px-6 py-3 lg:py-6 grid grid-cols-1 max-lg:landscape:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[380px_minmax(0,1fr)] gap-3 lg:gap-8">
         <div
           ref={boardRef}
-          className="max-lg:landscape:order-2 lg:order-2 w-full aspect-square max-w-[min(100%,calc(100dvh-320px))] max-lg:landscape:w-[min(55vw,calc(100dvh-84px))] max-lg:landscape:max-w-none max-lg:landscape:sticky max-lg:landscape:top-[72px] lg:max-w-[min(640px,calc(100dvh-120px))] mx-auto rounded-xl overflow-hidden border-2 border-chess-border shadow-2xl self-start"
+          className="relative max-lg:landscape:order-2 lg:order-2 w-full aspect-square max-w-[min(100%,calc(100dvh-320px))] max-lg:landscape:w-[min(55vw,calc(100dvh-84px))] max-lg:landscape:max-w-none max-lg:landscape:sticky max-lg:landscape:top-[72px] lg:max-w-[min(640px,calc(100dvh-120px))] mx-auto rounded-xl overflow-hidden border-2 border-chess-border shadow-2xl self-start"
         >
           <Chessboard
             options={{
               id: boardId,
               position: attempt.played?.fen ?? step.fen,
               boardOrientation: step.flip ? 'black' : 'white',
-              allowDragging: isOpen && step.kind === 'move',
+              allowDragging: isOpen && step.kind === 'move' && !promotion,
               allowDrawingArrows: false,
               onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? playMove(sourceSquare, targetSquare) : false),
               onSquareClick: ({ square }) => onSquareClick(square),
@@ -227,6 +234,16 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
               animationDurationInMs: 180,
             }}
           />
+          {promotion && (
+            <PromotionPicker
+              color={lessonChess(step.fen).turn()}
+              onPick={(piece) => {
+                setPromotion(null);
+                playMove(promotion.from, promotion.to, piece);
+              }}
+              onCancel={() => setPromotion(null)}
+            />
+          )}
         </div>
 
         <div className="w-full max-w-[640px] mx-auto space-y-3">
