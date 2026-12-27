@@ -5,6 +5,7 @@ import { basicTactics } from './lessons/basicTactics';
 import { boardAndPieces } from './lessons/boardAndPieces';
 import { calculation } from './lessons/calculation';
 import { checkAndDraw } from './lessons/checkAndDraw';
+import { dynamicStatic } from './lessons/dynamicStatic';
 import { openingPrinciples } from './lessons/openingPrinciples';
 import { pawnStructures } from './lessons/pawnStructures';
 import { plansAndTrades } from './lessons/plansAndTrades';
@@ -57,7 +58,7 @@ export const LEARN_LEVELS: LearnLevel[] = [
       plansAndTrades,
       calculation,
       prophylaxis,
-      planned('dynamic-static', 'Dinamik ve Statik Üstünlük', 'Konumsal feda, inisiyatif ve zaman avantajı'),
+      dynamicStatic,
       planned('classic-games', 'Klasik Oyunlar', 'Dünya şampiyonlarının öğretici maçları'),
     ],
   },
