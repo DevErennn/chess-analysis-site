@@ -1,5 +1,6 @@
 import type { LearnLevel, LearnModule } from '../lib/learn';
 import { basicMates } from './lessons/basicMates';
+import { basicTactics } from './lessons/basicTactics';
 import { boardAndPieces } from './lessons/boardAndPieces';
 import { checkAndDraw } from './lessons/checkAndDraw';
 import { openingPrinciples } from './lessons/openingPrinciples';
@@ -25,7 +26,7 @@ export const LEARN_LEVELS: LearnLevel[] = [
     focus: 'Açılışı sağlam kur, taktikle taş kazan.',
     modules: [
       openingPrinciples,
-      planned('basic-tactics', 'Temel Taktikler', 'Çatal, açmaz, şiş, saptırma, boşa çıkarma ve açarak saldırı'),
+      basicTactics,
       planned('basic-endgames', 'Basit Oyun Sonları', 'Tek kaleyle mat, opozisyon ve omuzlama'),
     ],
   },

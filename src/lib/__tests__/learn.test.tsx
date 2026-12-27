@@ -231,6 +231,59 @@ describe('temel matlar modülü', () => {
   });
 });
 
+describe('temel taktikler modülü', () => {
+  const stepOf = (id: string, no: number) => lessons.find((l) => l.id === id)!.steps[no - 1];
+  const play = (fen: string, moves: string) => {
+    const chess = lessonChess(fen);
+    for (const m of moves.split(' ')) chess.move(m);
+    return chess;
+  };
+
+  it('anlatımda söylenen matlar doğrudur', () => {
+    expect(play(stepOf('deflection', 1).fen, 'Qa5 Qxa5 Re8').isCheckmate()).toBe(true);
+    expect(play(stepOf('deflection', 3).fen, 'Rxc5 Rxc5 Re8').isCheckmate()).toBe(true);
+    expect(play(stepOf('remove-defender', 3).fen, 'Bxf6 gxf6 Qxh7').isCheckmate()).toBe(true);
+    for (const [id, no] of [['deflection', 4], ['remove-defender', 4]] as const) {
+      const step = stepOf(id, no) as MoveStep;
+      const line = [step.answers[0], ...step.then!.flatMap((t) => [t.reply, t.answers[0]])].join(' ');
+      expect(play(step.fen, line).isCheckmate(), id).toBe(true);
+    }
+  });
+
+  it('kazanıldığı söylenen taş, siyahın her cevabından sonra karşılıksız alınabilir', () => {
+    const cases: Array<[id: string, no: number, move: string | null, target: string]> = [
+      ['fork', 1, null, 'a8'],
+      ['fork', 2, 'b5c7', 'a8'],
+      ['fork', 5, 'd1d5', 'a8'],
+      ['skewer', 1, null, 'e8'],
+      ['skewer', 2, 'a1a7', 'g7'],
+      ['skewer', 3, null, 'h8'],
+      ['skewer', 4, 'f1g2', 'a8'],
+    ];
+    for (const [id, no, move, target] of cases) {
+      const chess = lessonChess(stepOf(id, no).fen);
+      if (move) chess.move(move);
+      expect(chess.isCheck(), id).toBe(true);
+      for (const reply of chess.moves({ verbose: true })) {
+        const next = lessonChess(reply.after);
+        const capture = next.moves({ verbose: true }).find((m) => m.to === target && m.captured);
+        expect(capture, `${id}#${no} ${reply.san}`).toBeDefined();
+        const recapture = lessonChess(capture!.after).moves({ verbose: true }).some((m) => m.to === target);
+        expect(recapture, `${id}#${no} ${reply.san} geri alış`).toBe(false);
+      }
+    }
+  });
+
+  it('açarak saldırıda siyah veziri her cevapta kaybeder', () => {
+    const chess = lessonChess(stepOf('discovered-attack', 1).fen);
+    chess.move('Bb5+');
+    for (const reply of chess.moves({ verbose: true })) {
+      const captures = lessonChess(reply.after).moves({ verbose: true });
+      expect(captures.some((m) => m.captured === 'q'), reply.san).toBe(true);
+    }
+  });
+});
+
 describe('hamle denetimi', () => {
   const step = lessons.find((l) => l.id === 'king')!.steps[4] as MoveStep;
   it('doğru, yanlış ve kural dışı hamleyi ayırır', () => {
