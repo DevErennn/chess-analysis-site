@@ -1,0 +1,120 @@
+import type { LearnModule } from '../../lib/learn';
+
+export const gameAnalysis: LearnModule = {
+  id: 'game-analysis',
+  title: 'Oyun Analizi Yöntemi',
+  summary: 'Önce motorsuz düşün, sonra motorla karşılaştır, sonunda ders çıkar',
+  lessons: [
+    {
+      id: 'analyse-without-engine',
+      title: 'Önce Motorsuz: Hatanı Kendin Bul',
+      benefit: 'Aynı hatayı bir daha yapmazsın, çünkü nedenini kendin keşfedersin.',
+      steps: [
+        {
+          kind: 'explain',
+          fen: 'rnbqkb1r/pppp1ppp/5n2/4N3/8/8/PPPPQPPP/RNB1KB1R w KQkq - 2 5',
+          flip: true,
+          text: 'Maç bitince motoru hemen açma. Önce maçın döndüğü anı bul: burada siyah atını f6’ya çekti ve Ac6+ ile vezirini kaybetti.',
+          arrows: { target: 'e5c6 c6d8', info: 'e2e8' },
+          squares: { target: 'd8', focus: 'e8' },
+        },
+        {
+          kind: 'squares',
+          fen: 'rnbqkb1r/pppp1ppp/8/4N3/4n3/8/PPPPQPPP/RNB1KB1R b KQkq - 1 4',
+          flip: true,
+          text: 'Bir hamle geri dönelim. Siyahın görmediği tehlike hangi beyaz taştan geliyor? Ona dokun.',
+          answers: ['e2'],
+          hint: 'Siyah şahla aynı hatta duran taş.',
+          success: 'e2’deki vezir. Hatanın adı konuldu: açılan hattı görmemek.',
+        },
+        {
+          kind: 'move',
+          fen: 'rnbqkb1r/pppp1ppp/8/4N3/4n3/8/PPPPQPPP/RNB1KB1R b KQkq - 1 4',
+          flip: true,
+          text: 'Siyahsın. Maçtaki hata yerine doğru hamleyi bul.',
+          answers: ['d8e7'],
+          hint: 'e hattını kapatan ve e5’teki ata saldıran bir hamle ara.',
+          success: 'Ve7 hattı kapatır ve e5’e vurur. Doğruyu kendin bulduğun için aklında kalır.',
+        },
+      ],
+    },
+    {
+      id: 'critical-moments',
+      title: 'Kritik Anlar: Maçı Üç Konuma İndir',
+      benefit: 'Kırk hamleyi değil, sonucu belirleyen birkaç hamleyi çalışırsın.',
+      steps: [
+        {
+          kind: 'explain',
+          fen: 'rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5',
+          text: 'Kritik an, oyunun gidişinin değiştiği konumdur: bir feda, büyük bir değişim ya da savunmasız kalan bir şah. Siyahın g6’sı böyle bir an yarattı.',
+          arrows: { info: 'c4f7', target: 'g4d1' },
+          squares: { target: 'f7', focus: 'f3' },
+        },
+        {
+          kind: 'move',
+          fen: 'rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5',
+          text: 'Beyazsın. Açmaza rağmen vuran hamleyi bul ve sonuna kadar götür.',
+          answers: ['f3e5'],
+          hint: 'Vezirini bırak: atınla e5’i al.',
+          then: [
+            { reply: 'g4d1', answers: ['c4f7'], hint: 'Filinle şah çek.' },
+            { reply: 'e8e7', answers: ['c3d5'], hint: 'Öteki atınla mat et.' },
+          ],
+          success: 'Légal matı! Not defterine yaz: “f3’teki at açmazda görünse de oynayabilir.”',
+        },
+        {
+          kind: 'explain',
+          fen: 'rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 3 4',
+          flip: true,
+          text: 'Analiz iki tarafı da içerir. Siyah ne oynamalıydı? Atını f6’ya çıkarsa gelişir, d5’i de korurdu.',
+          arrows: { move: 'g8f6', info: 'f6d5' },
+          squares: { focus: 'd5' },
+        },
+        {
+          kind: 'move',
+          fen: 'rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 3 4',
+          flip: true,
+          text: 'Şimdi siyahsın. g6 yerine daha iyi hamleyi oyna.',
+          answers: ['g8f6'],
+          hint: 'Bir at çıkar ve d5’i koru.',
+          success: 'Bir at daha savunmada: matın son hamlesi artık çalışmaz.',
+        },
+      ],
+    },
+    {
+      id: 'compare-with-engine',
+      title: 'Sonra Motor: Neden Diye Sor',
+      benefit: 'Motorun hamlesini ezberlemez, fikrini kendi oyununa katarsın.',
+      steps: [
+        {
+          kind: 'explain',
+          fen: 'rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10',
+          text: 'Morphy, Paris 1858: fili saldırı altında, doğal hamle geri çekmek. Motor ise At b5’i ister. Puana bakıp geçme, nedenini sor: siyahın kaç taşı gelişmiş?',
+          arrows: { target: 'b5c4', move: 'c3b5' },
+          squares: { target: 'b8 f8 h8', focus: 'b5' },
+        },
+        {
+          kind: 'move',
+          fen: 'rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10',
+          text: 'Motorun fikrini oyna: gelişim üstünlüğünü saldırıya çevir.',
+          answers: ['c3b5'],
+          hint: 'Atını b5’te feda et.',
+          then: [
+            { reply: 'c6b5', answers: ['c4b5'], hint: 'Filinle şah çekerek geri al.' },
+            { reply: 'b8d7', answers: ['e1c1'], hint: 'Rok yap: kalen açık d hattına gelsin.' },
+          ],
+          success: 'Cevap: siyahın şah kanadı uyuyor. Motorun puanı değil, bu neden işine yarar.',
+        },
+        {
+          kind: 'move',
+          fen: '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16',
+          text: 'Aynı maçın sonu. Motoru açmadan önce iki hamlelik matı kendin bul.',
+          answers: ['b3b8'],
+          hint: 'Önce şahlar: vezirin b8’e gidebiliyor.',
+          then: [{ reply: 'd7b8', answers: ['d1d8'], hint: 'd hattı açıldı.' }],
+          success: 'Mat! Yöntem bu: önce kendin bul, sonra karşılaştır, en son bir cümlelik ders yaz.',
+        },
+      ],
+    },
+  ],
+};
