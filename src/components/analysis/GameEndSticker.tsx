@@ -1,5 +1,6 @@
 import React from 'react';
 import type { StickerType } from '../../lib/gameEnd';
+import { t } from '../../i18n';
 
 interface GameEndStickerProps {
   type: StickerType;
@@ -19,13 +20,13 @@ export const GameEndSticker: React.FC<GameEndStickerProps> = ({ type, size = '10
   const label =
     title ??
     ({
-      draw: 'Beraberlik',
-      crown: 'Kazanan',
-      checkmate: 'Şah mat',
-      resign: 'Terk etti',
-      timeout: 'Süresi bitti',
-      abandoned: 'Oyundan ayrıldı',
-      violation: 'Kural ihlali',
+      draw: t('Beraberlik'),
+      crown: t('Kazanan'),
+      checkmate: t('Şah mat'),
+      resign: t('Terk etti'),
+      timeout: t('Süresi bitti'),
+      abandoned: t('Oyundan ayrıldı'),
+      violation: t('Kural ihlali'),
     } as const)[type];
 
   return (

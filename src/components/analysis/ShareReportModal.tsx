@@ -16,6 +16,7 @@ import { ENGINE_NAME } from '../../lib/engineInfo';
 import type { GameMetadata, GameAnalysisResult } from '../../types/chess';
 import type { OpeningInfo } from '../../lib/openingExplorer';
 import { CLASSIFICATION_CONFIG } from './constants';
+import { t, pct, openingName } from '../../i18n';
 
 interface ShareReportModalProps {
   isOpen: boolean;
@@ -46,40 +47,40 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
 
   // Build social text summary
   const generateShareText = (): string => {
-    const whiteName = white.name || 'Beyaz';
-    const blackName = black.name || 'Siyah';
+    const whiteName = white.name || t('Beyaz');
+    const blackName = black.name || t('Siyah');
     const whiteRat = white.rating ? ` (${white.rating})` : '';
     const blackRat = black.rating ? ` (${black.rating})` : '';
 
     const openingStr = openingInfo
-      ? `\nAçılış: ${openingInfo.eco} - ${openingInfo.turkishName || openingInfo.name}`
+      ? `\n${t('Açılış')}: ${openingInfo.eco} - ${openingName(openingInfo)}`
       : metadata.opening
-      ? `\nAçılış: ${metadata.opening}`
+      ? `\n${t('Açılış')}: ${metadata.opening}`
       : '';
 
     const brilliantCount = (counts.white.brilliant || 0) + (counts.black.brilliant || 0);
     const greatCount = (counts.white.great || 0) + (counts.black.great || 0);
 
     const highlights: string[] = [];
-    if (brilliantCount > 0) highlights.push(`${brilliantCount} Göz Alıcı Hamle`);
-    if (greatCount > 0) highlights.push(`${greatCount} Harika Hamle`);
-    highlights.push(`En İyi: ⚪ ${counts.white.best} | ⚫ ${counts.black.best}`);
-    highlights.push(`Hata/Büyük Hata: ⚪ ${(counts.white.mistake || 0) + (counts.white.blunder || 0)} | ⚫ ${(counts.black.mistake || 0) + (counts.black.blunder || 0)}`);
+    if (brilliantCount > 0) highlights.push(t('Göz Alıcı Hamle: {n}', { n: brilliantCount }));
+    if (greatCount > 0) highlights.push(t('Harika Hamle: {n}', { n: greatCount }));
+    highlights.push(`${t('En İyi')}: ⚪ ${counts.white.best} | ⚫ ${counts.black.best}`);
+    highlights.push(`${t('Hata/Büyük Hata')}: ⚪ ${(counts.white.mistake || 0) + (counts.white.blunder || 0)} | ⚫ ${(counts.black.mistake || 0) + (counts.black.blunder || 0)}`);
 
     return [
-      `Satranç Maç İncelemesi | Chess Game Review`,
+      t('Satranç Maç İncelemesi | Chess Game Review'),
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      `⚪ ${whiteName}${whiteRat}: %${accuracy.white} Doğruluk`,
-      `⚫ ${blackName}${blackRat}: %${accuracy.black} Doğruluk`,
-      `Sonuç: ${result || '*'}`,
+      `⚪ ${whiteName}${whiteRat}: ${pct(accuracy.white)} ${t('Doğruluk')}`,
+      `⚫ ${blackName}${blackRat}: ${pct(accuracy.black)} ${t('Doğruluk')}`,
+      `${t('Sonuç')}: ${result || '*'}`,
       openingStr,
       ``,
-      `Öne Çıkanlar:`,
+      t('Öne Çıkanlar:'),
       ...highlights.map((h) => `• ${h}`),
       ``,
-      `Koç: "${coachSummary.slice(0, 120)}${coachSummary.length > 120 ? '...' : ''}"`,
+      `${t('Koç')}: "${coachSummary.slice(0, 120)}${coachSummary.length > 120 ? '...' : ''}"`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      `Analiz: Chess Review (${ENGINE_NAME})`,
+      `${t('Analiz')}: Chess Review (${ENGINE_NAME})`,
     ]
       .filter((line) => line !== undefined)
       .join('\n');
@@ -105,7 +106,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
       const comments: string[] = [];
       if (m.classification) {
         const cfg = CLASSIFICATION_CONFIG[m.classification];
-        comments.push(cfg.symbol ? `[${cfg.symbol}] ${cfg.label}` : cfg.label);
+        comments.push(cfg.symbol ? `[${cfg.symbol}] ${t(cfg.label)}` : t(cfg.label));
       }
       if (m.evalAfter !== undefined) {
         if (m.mateAfter !== undefined && m.mateAfter !== null) {
@@ -217,13 +218,13 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
       // Top Title Bar
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 22px Inter, sans-serif';
-      ctx.fillText('SATRANÇ OYUN İNCELEMESİ • GAME REVIEW', 60, 75);
+      ctx.fillText(t('SATRANÇ OYUN İNCELEMESİ • GAME REVIEW'), 60, 75);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '500 18px Inter, sans-serif';
       const openingText = openingInfo
-        ? `${openingInfo.eco} - ${openingInfo.turkishName || openingInfo.name}`
-        : metadata.opening || metadata.event || 'Klasik Karşılaşma';
+        ? `${openingInfo.eco} - ${openingName(openingInfo)}`
+        : metadata.opening || metadata.event || t('Klasik Karşılaşma');
       ctx.fillText(openingText.slice(0, 60), 60, 110);
 
       // Safe roundRect helper
@@ -256,20 +257,20 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
       // White player name & rating
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 28px Inter, sans-serif';
-      ctx.fillText((white.name || 'Beyaz').slice(0, 18), 140, 205);
+      ctx.fillText(t(white.name || 'Beyaz').slice(0, 18), 140, 205);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '18px Inter, sans-serif';
-      ctx.fillText(white.rating ? `Puan: ${white.rating}` : 'Oyuncu', 140, 235);
+      ctx.fillText(white.rating ? `${t('Puan')}: ${white.rating}` : t('Oyuncu'), 140, 235);
 
       // White accuracy score
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 54px monospace';
-      ctx.fillText(`%${accuracy.white}`, 105, 315);
+      ctx.fillText(pct(accuracy.white), 105, 315);
 
       ctx.fillStyle = '#64748b';
       ctx.font = '600 15px Inter, sans-serif';
-      ctx.fillText('DOĞRULUK ORANI', 315, 308);
+      ctx.fillText(t('DOĞRULUK ORANI'), 315, 308);
 
       // Center VS & Result
       ctx.fillStyle = '#64748b';
@@ -303,20 +304,20 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
       // Black player name & rating
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 28px Inter, sans-serif';
-      ctx.fillText((black.name || 'Siyah').slice(0, 18), 750, 205);
+      ctx.fillText(t(black.name || 'Siyah').slice(0, 18), 750, 205);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '18px Inter, sans-serif';
-      ctx.fillText(black.rating ? `Puan: ${black.rating}` : 'Oyuncu', 750, 235);
+      ctx.fillText(black.rating ? `${t('Puan')}: ${black.rating}` : t('Oyuncu'), 750, 235);
 
       // Black accuracy score
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 54px monospace';
-      ctx.fillText(`%${accuracy.black}`, 715, 315);
+      ctx.fillText(pct(accuracy.black), 715, 315);
 
       ctx.fillStyle = '#64748b';
       ctx.font = '600 15px Inter, sans-serif';
-      ctx.fillText('DOĞRULUK ORANI', 925, 308);
+      ctx.fillText(t('DOĞRULUK ORANI'), 925, 308);
 
       // Stats Banner Box
       ctx.fillStyle = '#090d16';
@@ -329,27 +330,27 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
 
       ctx.font = 'bold 18px Inter, sans-serif';
       ctx.fillStyle = '#38bdf8';
-      ctx.fillText(`Göz Alıcı: ${(counts.white.brilliant || 0) + (counts.black.brilliant || 0)}`, 90, 430);
+      ctx.fillText(`${t('Göz Alıcı')}: ${(counts.white.brilliant || 0) + (counts.black.brilliant || 0)}`, 90, 430);
 
       ctx.fillStyle = '#34d399';
-      ctx.fillText(`En İyi: ${(counts.white.best || 0) + (counts.black.best || 0)}`, 320, 430);
+      ctx.fillText(`${t('En İyi')}: ${(counts.white.best || 0) + (counts.black.best || 0)}`, 320, 430);
 
       ctx.fillStyle = '#fbbf24';
-      ctx.fillText(`Şüpheli: ${(counts.white.inaccuracy || 0) + (counts.black.inaccuracy || 0)}`, 560, 430);
+      ctx.fillText(`${t('Şüpheli')}: ${(counts.white.inaccuracy || 0) + (counts.black.inaccuracy || 0)}`, 560, 430);
 
       ctx.fillStyle = '#f87171';
-      ctx.fillText(`Hata: ${(counts.white.mistake || 0) + (counts.white.blunder || 0) + (counts.black.mistake || 0) + (counts.black.blunder || 0)}`, 820, 430);
+      ctx.fillText(`${t('Hata')}: ${(counts.white.mistake || 0) + (counts.white.blunder || 0) + (counts.black.mistake || 0) + (counts.black.blunder || 0)}`, 820, 430);
 
       // Coach comment
       ctx.fillStyle = '#94a3b8';
       ctx.font = 'italic 16px Inter, sans-serif';
-      const cleanCoach = (coachSummary || 'Kapsamlı oyun analizi ve hamle sınıflandırması.').replace(/\n/g, ' ');
+      const cleanCoach = (coachSummary || t('Kapsamlı oyun analizi ve hamle sınıflandırması.')).replace(/\n/g, ' ');
       ctx.fillText(`"${cleanCoach.slice(0, 95)}${cleanCoach.length > 95 ? '...' : ''}"`, 90, 468);
 
       // Bottom Watermark
       ctx.fillStyle = '#64748b';
       ctx.font = '600 15px Inter, sans-serif';
-      ctx.fillText(`${ENGINE_NAME} & Açık Kaynak Doğruluk Modeli`, 60, 545);
+      ctx.fillText(t('{NAME} & Açık Kaynak Doğruluk Modeli', { NAME: ENGINE_NAME }), 60, 545);
 
       ctx.textAlign = 'right';
       ctx.fillText('Chess Analysis Site', 1140, 545);
@@ -393,8 +394,8 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
               <Share2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">Analiz Raporunu Paylaş & İndir</h3>
-              <p className="text-[11px] text-gray-400">Doğruluk skoru, hamle yorumları ve zenginleştirilmiş PGN</p>
+              <h3 className="text-sm font-bold text-white">{t('Analiz Raporunu Paylaş & İndir')}</h3>
+              <p className="text-[11px] text-gray-400">{t('Doğruluk skoru, hamle yorumları ve zenginleştirilmiş PGN')}</p>
             </div>
           </div>
           <button
@@ -413,22 +414,22 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
             <div className="flex items-center justify-between text-xs pb-3 border-b border-chess-border/60">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-white border border-gray-400" />
-                <span className="font-bold text-white">{white.name}</span>
+                <span className="font-bold text-white">{t(white.name)}</span>
                 {white.rating && <span className="text-gray-400 font-mono">({white.rating})</span>}
               </div>
               <div className="font-mono font-extrabold text-sm text-chess-accent">
-                %{accuracy.white}
+                {pct(accuracy.white)}
               </div>
             </div>
 
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-black border border-gray-600" />
-                <span className="font-bold text-white">{black.name}</span>
+                <span className="font-bold text-white">{t(black.name)}</span>
                 {black.rating && <span className="text-gray-400 font-mono">({black.rating})</span>}
               </div>
               <div className="font-mono font-extrabold text-sm text-chess-accent">
-                %{accuracy.black}
+                {pct(accuracy.black)}
               </div>
             </div>
 
@@ -437,7 +438,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
               <div className="pt-2 border-t border-chess-border/40 flex items-center gap-2 text-xs text-gray-300">
                 <BookOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span className="font-semibold text-gray-400">{openingInfo.eco}:</span>
-                <span className="text-white truncate">{openingInfo.turkishName || openingInfo.name}</span>
+                <span className="text-white truncate">{openingName(openingInfo)}</span>
               </div>
             )}
           </div>
@@ -447,7 +448,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
             <div className="p-2.5 rounded-lg bg-chess-surface/70 border border-chess-border/50 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-cyan-400 font-semibold">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Göz Alıcı</span>
+                <span>{t('Göz Alıcı')}</span>
               </div>
               <span className="font-mono font-bold text-white">
                 {(counts.white.brilliant || 0) + (counts.black.brilliant || 0)}
@@ -457,7 +458,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
             <div className="p-2.5 rounded-lg bg-chess-surface/70 border border-chess-border/50 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-emerald-400 font-semibold">
                 <Award className="w-3.5 h-3.5" />
-                <span>En İyi</span>
+                <span>{t('En İyi')}</span>
               </div>
               <span className="font-mono font-bold text-white">
                 {(counts.white.best || 0) + (counts.black.best || 0)}
@@ -467,7 +468,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
             <div className="p-2.5 rounded-lg bg-chess-surface/70 border border-chess-border/50 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-amber-400 font-semibold">
                 <Trophy className="w-3.5 h-3.5" />
-                <span>Şüpheli (?!)</span>
+                <span>{t('Şüpheli (?!)')}</span>
               </div>
               <span className="font-mono font-bold text-white">
                 {(counts.white.inaccuracy || 0) + (counts.black.inaccuracy || 0)}
@@ -476,7 +477,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
 
             <div className="p-2.5 rounded-lg bg-chess-surface/70 border border-chess-border/50 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-red-400 font-semibold">
-                <span>Hata &amp; Büyük Hata</span>
+                <span>{t('Hata & Büyük Hata')}</span>
               </div>
               <span className="font-mono font-bold text-white">
                 {(counts.white.mistake || 0) + (counts.white.blunder || 0) + (counts.black.mistake || 0) + (counts.black.blunder || 0)}
@@ -487,7 +488,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
           {/* Social share text preview */}
           <div className="space-y-1.5">
             <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
-              Paylaşım Metni Önizlemesi:
+              {t('Paylaşım Metni Önizlemesi:')}
             </div>
             <pre className="p-3 bg-chess-surface border border-chess-border rounded-xl text-xs font-mono text-gray-300 whitespace-pre-wrap leading-relaxed max-h-36 overflow-y-auto selection:bg-chess-accent">
               {generateShareText()}
@@ -505,12 +506,12 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
             {copiedText ? (
               <>
                 <Check className="w-4 h-4 text-emerald-400" />
-                <span className="text-emerald-400">Rapor Panoya Kopyalandı!</span>
+                <span className="text-emerald-400">{t('Rapor Panoya Kopyalandı!')}</span>
               </>
             ) : (
               <>
                 <Copy className="w-4 h-4 text-chess-accent" />
-                <span>Raporu Kopyala (Metin)</span>
+                <span>{t('Raporu Kopyala (Metin)')}</span>
               </>
             )}
           </button>
@@ -520,22 +521,22 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
             onClick={handleDownloadImageCard}
             disabled={downloadingCard}
             className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow"
-            title="Instagram / Twitter / Discord için 1200x630 görsel kart oluşturup indirir"
+            title={t('Instagram / Twitter / Discord için 1200x630 görsel kart oluşturup indirir')}
           >
             {cardSuccess ? (
               <>
                 <Check className="w-4 h-4 text-emerald-400" />
-                <span className="text-emerald-400">Görsel İndirildi!</span>
+                <span className="text-emerald-400">{t('Görsel İndirildi!')}</span>
               </>
             ) : downloadingCard ? (
               <>
                 <ImageIcon className="w-4 h-4 animate-spin" />
-                <span>Oluşturuluyor...</span>
+                <span>{t('Oluşturuluyor...')}</span>
               </>
             ) : (
               <>
                 <ImageIcon className="w-4 h-4 text-cyan-400" />
-                <span>Kart İndir (.png)</span>
+                <span>{t('Kart İndir (.png)')}</span>
               </>
             )}
           </button>
@@ -548,12 +549,12 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
             {downloadSuccess ? (
               <>
                 <Check className="w-4 h-4" />
-                <span>İndirildi!</span>
+                <span>{t('İndirildi!')}</span>
               </>
             ) : (
               <>
                 <Download className="w-4 h-4" />
-                <span>Analizli PGN İndir (.pgn)</span>
+                <span>{t('Analizli PGN İndir (.pgn)')}</span>
               </>
             )}
           </button>

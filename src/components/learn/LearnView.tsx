@@ -4,6 +4,7 @@ import { LEARN_LEVELS, LEARN_MODULES } from '../../data/curriculum';
 import { loadLearnProgress, nextLesson, percentDone, saveLearnProgress, type LearnModule, type LearnProgress } from '../../lib/learn';
 import { LessonPlayer } from './LessonPlayer';
 import { ProgressBar } from './ProgressBar';
+import { t, pct } from '../../i18n';
 
 interface LearnViewProps {
   onBack: () => void;
@@ -59,7 +60,7 @@ export const LearnView: React.FC<LearnViewProps> = ({ onBack }) => {
       <LessonPlayer
         key={lesson.id}
         lesson={lesson}
-        moduleTitle={openModule.title}
+        moduleTitle={t(openModule.title)}
         modulePercent={percentDone([openModule], progress)}
         totalPercent={totalPercent}
         hasNext={upcoming !== null}
@@ -80,15 +81,15 @@ export const LearnView: React.FC<LearnViewProps> = ({ onBack }) => {
             className="min-h-11 flex items-center gap-1.5 px-3 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-xs font-semibold text-gray-200 cursor-pointer transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Ana Sayfa</span>
+            <span>{t('Ana Sayfa')}</span>
           </button>
-          <h1 className="text-sm font-bold text-white">Satranç Öğren</h1>
+          <h1 className="text-sm font-bold text-white">{t('Satranç Öğren')}</h1>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-8">
         <section className="p-4 sm:p-5 rounded-2xl bg-chess-card border border-chess-border space-y-4">
-          <ProgressBar label="Tüm eğitim" percent={totalPercent} />
+          <ProgressBar label={t('Tüm eğitim')} percent={totalPercent} />
           {upcoming ? (
             <button
               type="button"
@@ -96,13 +97,13 @@ export const LearnView: React.FC<LearnViewProps> = ({ onBack }) => {
               className="w-full min-h-12 px-4 py-2 flex items-center justify-between gap-3 rounded-xl bg-chess-accent hover:bg-chess-accentHover text-chess-dark text-left text-sm font-bold cursor-pointer transition-colors"
             >
               <span>
-                <span className="block text-xs font-semibold opacity-80">{progress.size > 0 ? 'Devam et' : 'Başla'}</span>
-                {upcoming.title}
+                <span className="block text-xs font-semibold opacity-80">{progress.size > 0 ? t('Devam et') : t('Başla')}</span>
+                {t(upcoming.title)}
               </span>
               <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           ) : (
-            <p className="text-sm text-gray-300">Yayımlanan bütün dersleri tamamladın. Yeni modüller hazırlanıyor.</p>
+            <p className="text-sm text-gray-300">{t('Yayımlanan bütün dersleri tamamladın. Yeni modüller hazırlanıyor.')}</p>
           )}
         </section>
 
@@ -111,11 +112,11 @@ export const LearnView: React.FC<LearnViewProps> = ({ onBack }) => {
             <div className="flex items-end justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-white">
-                  {level.id}. Seviye: {level.title}
+                  {t('{n}. Seviye: {title}', { n: level.id, title: t(level.title) })}
                 </h2>
-                <p className="text-xs text-gray-400">{level.focus}</p>
+                <p className="text-xs text-gray-400">{t(level.focus)}</p>
               </div>
-              <span className="text-xs font-semibold text-gray-300 tabular-nums">%{percentDone(level.modules, progress)}</span>
+              <span className="text-xs font-semibold text-gray-300 tabular-nums">{pct(percentDone(level.modules, progress))}</span>
             </div>
             <div className="rounded-2xl border border-chess-border bg-chess-card divide-y divide-chess-border overflow-hidden">
               {level.modules.map((module) => (
@@ -147,10 +148,10 @@ const ModuleRow: React.FC<ModuleRowProps> = ({ module, progress, isCurrent, onOp
     return (
       <div className="px-4 py-3 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-gray-400">{module.title}</h3>
-          <p className="text-xs text-gray-400">{module.summary}</p>
+          <h3 className="text-sm font-semibold text-gray-400">{t(module.title)}</h3>
+          <p className="text-xs text-gray-400">{t(module.summary)}</p>
         </div>
-        <span className="shrink-0 text-[11px] text-gray-400">Hazırlanıyor</span>
+        <span className="shrink-0 text-[11px] text-gray-400">{t('Hazırlanıyor')}</span>
       </div>
     );
   }
@@ -158,10 +159,10 @@ const ModuleRow: React.FC<ModuleRowProps> = ({ module, progress, isCurrent, onOp
     <details open={isCurrent} className="group">
       <summary className="px-4 py-3 flex items-center gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-chess-cardHover transition-colors">
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold text-white">{module.title}</h3>
-          <p className="text-xs text-gray-400">{module.summary}</p>
+          <h3 className="text-sm font-semibold text-white">{t(module.title)}</h3>
+          <p className="text-xs text-gray-400">{t(module.summary)}</p>
         </div>
-        <strong className="text-sm text-chess-accent tabular-nums">%{percentDone([module], progress)}</strong>
+        <strong className="text-sm text-chess-accent tabular-nums">{pct(percentDone([module], progress))}</strong>
         <ChevronDown className="w-4 h-4 text-gray-400 transition-transform group-open:rotate-180" />
       </summary>
       <ol className="pb-2">
@@ -175,11 +176,11 @@ const ModuleRow: React.FC<ModuleRowProps> = ({ module, progress, isCurrent, onOp
                 className="w-full min-h-11 px-4 py-2 flex items-center gap-3 text-left text-sm text-gray-200 hover:bg-chess-cardHover cursor-pointer transition-colors"
               >
                 {done ? (
-                  <CheckCircle2 aria-label="Tamamlandı" className="w-4 h-4 shrink-0 text-chess-accent" />
+                  <CheckCircle2 aria-label={t('Tamamlandı')} className="w-4 h-4 shrink-0 text-chess-accent" />
                 ) : (
                   <Circle aria-hidden className="w-4 h-4 shrink-0 text-gray-500" />
                 )}
-                <span>{lesson.title}</span>
+                <span>{t(lesson.title)}</span>
               </button>
             </li>
           );

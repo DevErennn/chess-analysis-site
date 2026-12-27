@@ -1,5 +1,6 @@
 import type { ChessComGameSummary } from '../types/chess';
 import { withEndTag, endCodeFromChessCom } from './gameEnd';
+import { t } from '../i18n';
 
 interface ChessComRawPlayer {
   username: string;
@@ -44,12 +45,12 @@ export class ChessComApiError extends Error {
  */
 export function formatTimeControl(timeControl: string, timeClass: string): string {
   if (!timeControl) {
-    return timeClass ? timeClass.toUpperCase() : 'Bilinmeyen';
+    return timeClass ? timeClass.toUpperCase() : t('Bilinmeyen');
   }
 
   // Daily or non-seconds
   if (timeControl.includes('/')) {
-    return `${timeControl} Günlük`;
+    return t('{timeControl} Günlük', { timeControl });
   }
 
   const parts = timeControl.split('+');
@@ -107,7 +108,7 @@ export async function fetchPlayerRecentGames(
   const cleanUsername = username.trim().toLowerCase();
 
   if (!cleanUsername) {
-    throw new ChessComApiError('Lütfen geçerli bir Chess.com kullanıcı adı girin.');
+    throw new ChessComApiError(t('Lütfen geçerli bir Chess.com kullanıcı adı girin.'));
   }
 
   const archivesUrl = `https://api.chess.com/pub/player/${encodeURIComponent(cleanUsername)}/games/archives`;
@@ -121,27 +122,27 @@ export async function fetchPlayerRecentGames(
     });
   } catch {
     throw new ChessComApiError(
-      'Chess.com API sunucularına bağlanılamadı. Lütfen internet bağlantınızı kontrol edin.'
+      t('Chess.com API sunucularına bağlanılamadı. Lütfen internet bağlantınızı kontrol edin.')
     );
   }
 
   if (archivesResponse.status === 404) {
     throw new ChessComApiError(
-      `"${username}" kullanıcı adına sahip bir Chess.com oyuncusu bulunamadı.`,
+      t('"{username}" kullanıcı adına sahip bir Chess.com oyuncusu bulunamadı.', { username }),
       404
     );
   }
 
   if (archivesResponse.status === 429) {
     throw new ChessComApiError(
-      'Chess.com istek limiti aşıldı. Lütfen birkaç saniye bekleyip tekrar deneyin.',
+      t('Chess.com istek limiti aşıldı. Lütfen birkaç saniye bekleyip tekrar deneyin.'),
       429
     );
   }
 
   if (!archivesResponse.ok) {
     throw new ChessComApiError(
-      `Chess.com API hatası (HTTP ${archivesResponse.status}). Lütfen daha sonra tekrar deneyin.`,
+      t('Chess.com API hatası (HTTP {status}). Lütfen daha sonra tekrar deneyin.', { status: archivesResponse.status }),
       archivesResponse.status
     );
   }
@@ -150,7 +151,7 @@ export async function fetchPlayerRecentGames(
 
   if (!archivesData.archives || archivesData.archives.length === 0) {
     throw new ChessComApiError(
-      `"${username}" adlı oyuncuya ait herhangi bir arşivlenmiş maç bulunamadı.`
+      t('"{username}" adlı oyuncuya ait herhangi bir arşivlenmiş maç bulunamadı.', { username })
     );
   }
 
@@ -188,7 +189,7 @@ export async function fetchPlayerRecentGames(
 
   if (allGames.length === 0) {
     throw new ChessComApiError(
-      `"${username}" kullanıcısının oynanmış standart satranç maçı bulunamadı.`
+      t('"{username}" kullanıcısının oynanmış standart satranç maçı bulunamadı.', { username })
     );
   }
 

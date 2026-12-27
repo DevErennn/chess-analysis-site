@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import type { Move } from 'chess.js';
 import type { EngineEvaluation, MoveClassification } from '../types/chess';
+import { t, msg, pct, getLocale } from '../i18n';
 
 /**
  * Pozisyona duyarlı hamle açıklaması üretir.
@@ -18,14 +19,14 @@ type Color = 'w' | 'b';
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
 /** "e4 karesindeki ____" yapısında kullanılan yalın isimler */
-const NAME: Record<string, string> = { p: 'piyon', n: 'at', b: 'fil', r: 'kale', q: 'vezir', k: 'şah' };
+const NAME: Record<string, string> = { p: msg('piyon'), n: msg('at'), b: msg('fil'), r: msg('kale'), q: msg('vezir'), k: msg('şah') };
 /** "Kendi taşınız" belirtme hâli: "vezirinizi" */
 const MINE_ACC: Record<string, string> = {
-  p: 'piyonunuzu', n: 'atınızı', b: 'filinizi', r: 'kalenizi', q: 'vezirinizi', k: 'şahınızı',
+  p: msg('piyonunuzu'), n: msg('atınızı'), b: msg('filinizi'), r: msg('kalenizi'), q: msg('vezirinizi'), k: msg('şahınızı'),
 };
 /** "Rakibin taşı" belirtme hâli: "vezirini" */
 const THEIRS_ACC: Record<string, string> = {
-  p: 'piyonunu', n: 'atını', b: 'filini', r: 'kalesini', q: 'vezirini', k: 'şahını',
+  p: msg('piyonunu'), n: msg('atını'), b: msg('filini'), r: msg('kalesini'), q: msg('vezirini'), k: msg('şahını'),
 };
 
 export interface ExplainInput {
@@ -198,22 +199,22 @@ function threatsBefore(fenBefore: string, mover: Color): Map<string, number> {
 
 /** Oynanan / önerilen hamlenin amacını kısa bir yan cümle olarak anlatır. */
 function describePurpose(fenBefore: string, move: Move, history = 0): string {
-  const theirs = move.captured ? THEIRS_ACC[move.captured] : '';
+  const theirs = move.captured ? t(THEIRS_ACC[move.captured]) : '';
 
   // Mat / şah
   try {
     const chess = new Chess(fenBefore);
     chess.move(move);
-    if (chess.isCheckmate()) return 'rakibe şah mat veriyor';
+    if (chess.isCheckmate()) return t('rakibe şah mat veriyor');
   } catch {
     /* yoksay */
   }
 
   if (move.promotion) {
-    return 'piyonu terfi ettirerek yeni bir taş kazanıyor';
+    return t('piyonu terfi ettirerek yeni bir taş kazanıyor');
   }
   if (move.isKingsideCastle() || move.isQueensideCastle()) {
-    return 'rok yaparak şahı güvene alıp kaleyi oyuna sokuyor';
+    return t('rok yaparak şahı güvene alıp kaleyi oyuna sokuyor');
   }
   if (move.captured) {
     let free = false;
@@ -225,24 +226,24 @@ function describePurpose(fenBefore: string, move: Move, history = 0): string {
       /* yoksay */
     }
     const gainText = free
-      ? `rakibin ${theirs} karşılıksız alıyor`
-      : `rakibin ${theirs} alıp takas başlatıyor`;
-    return move.san.includes('+') ? `${gainText} ve aynı anda şah çekiyor` : gainText;
+      ? t('rakibin {theirs} karşılıksız alıyor', { theirs })
+      : t('rakibin {theirs} alıp takas başlatıyor', { theirs });
+    return move.san.includes('+') ? t('{gain} ve aynı anda şah çekiyor', { gain: gainText }) : gainText;
   }
-  if (move.san.includes('+')) return 'şah çekerek rakibi zorunlu cevaba mecbur ediyor';
+  if (move.san.includes('+')) return t('şah çekerek rakibi zorunlu cevaba mecbur ediyor');
 
   const backRank = move.color === 'w' ? '1' : '8';
   if ((move.piece === 'n' || move.piece === 'b') && move.from[1] === backRank && history <= 24) {
-    return 'bir hafif taşı oyuna sokarak gelişimi hızlandırıyor';
+    return t('bir hafif taşı oyuna sokarak gelişimi hızlandırıyor');
   }
   if (move.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(move.to)) {
-    return 'merkezde alan kazanıyor';
+    return t('merkezde alan kazanıyor');
   }
-  if (move.piece === 'r') return 'kaleyi daha aktif bir konuma getiriyor';
-  if (move.piece === 'q') return 'veziri daha etkin bir kareye taşıyor';
-  if (move.piece === 'k') return 'şahın konumunu düzenliyor';
-  if (move.piece === 'p') return 'piyon yapısını ilerleterek alan kazanıyor';
-  return 'taşın konumunu iyileştiriyor';
+  if (move.piece === 'r') return t('kaleyi daha aktif bir konuma getiriyor');
+  if (move.piece === 'q') return t('veziri daha etkin bir kareye taşıyor');
+  if (move.piece === 'k') return t('şahın konumunu düzenliyor');
+  if (move.piece === 'p') return t('piyon yapısını ilerleterek alan kazanıyor');
+  return t('taşın konumunu iyileştiriyor');
 }
 
 /** Hamle yapan açısından değerlendirme farkı yazısı: "(+1.4 → −0.3)" */
@@ -276,10 +277,10 @@ export function explainMove(input: ExplainInput): string {
   } = input;
 
   if (isForced) {
-    return 'Zorunlu hamle: bu konumda oynanabilecek tek yasal hamle buydu.';
+    return t('Zorunlu hamle: bu konumda oynanabilecek tek yasal hamle buydu.');
   }
   if (isBook) {
-    return 'Açılış teorisinde bilinen ve güvenilir bir devam yolu; konum dengesi korunuyor.';
+    return t('Açılış teorisinde bilinen ve güvenilir bir devam yolu; konum dengesi korunuyor.');
   }
 
   // --- Tahtayı kur --------------------------------------------------------
@@ -291,7 +292,7 @@ export function explainMove(input: ExplainInput): string {
       return null;
     }
   })();
-  if (!played) return 'Hamle oynandı.';
+  if (!played) return t('Hamle oynandı.');
 
   const after = new Chess(fenBefore);
   after.move({ from, to, promotion: 'q' });
@@ -313,11 +314,13 @@ export function explainMove(input: ExplainInput): string {
   // ------------------------------------------------------------------------
   if (classification === 'brilliant') {
     const what = sacrifice?.pieceName
-      ? `${sacrifice.square ? `${sacrifice.square} karesinde ` : ''}${sacrifice.pieceName.toLowerCase()} feda ediliyor`
-      : 'malzeme feda ediliyor';
+      ? sacrifice.square
+        ? t('{square} karesinde {piece} feda ediliyor', { square: sacrifice.square, piece: t(sacrifice.pieceName.toLowerCase()) })
+        : t('{piece} feda ediliyor', { piece: t(sacrifice.pieceName.toLowerCase()) })
+      : t('malzeme feda ediliyor');
     const mateNote =
-      mateAfterForMover > 0 ? ` ve ${mateAfterForMover} hamlede mata giden bir yol açılıyor` : '';
-    return `Göz alıcı hamle! ${capitalize(what)}; ama bu fedanın karşılığı fazlasıyla alınıyor${mateNote}. Dışarıdan zararlı görünen hamle aslında pozisyonu koruyor veya büyütüyor ${swing}.`;
+      mateAfterForMover > 0 ? ' ' + t('ve {n} hamlede mata giden bir yol açılıyor', { n: mateAfterForMover }) : '';
+    return t('Göz alıcı hamle! {what}; ama bu fedanın karşılığı fazlasıyla alınıyor{mateNote}. Dışarıdan zararlı görünen hamle aslında pozisyonu koruyor veya büyütüyor {swing}.', { what: capitalize(what), mateNote, swing });
   }
 
   // ------------------------------------------------------------------------
@@ -327,12 +330,12 @@ export function explainMove(input: ExplainInput): string {
     const gap = multiPvGap(evalBefore, color);
     const turned = winBefore <= 45 && winAfter >= 50;
     if (turned) {
-      return `Zor durumdan çıkışı sağlayan kritik hamle: değerlendirme ${swing} yönünde dönüyor. Bu hamle olmasaydı oyun elden gidebilirdi.`;
+      return t('Zor durumdan çıkışı sağlayan kritik hamle: değerlendirme {swing} yönünde dönüyor. Bu hamle olmasaydı oyun elden gidebilirdi.', { swing });
     }
     if (gap >= 120) {
-      return `Burada tek iyi hamle buydu: diğer seçeneklerin en iyisi bile yaklaşık ${(gap / 100).toFixed(1)} piyon daha kötüydü. Rakibin planına en doğru cevabı buldunuz ${swing}.`;
+      return t('Burada tek iyi hamle buydu: diğer seçeneklerin en iyisi bile yaklaşık {gap} piyon daha kötüydü. Rakibin planına en doğru cevabı buldunuz {swing}.', { gap: (gap / 100).toFixed(1), swing });
     }
-    return `Taktik açıdan çok güçlü: ${describePurpose(fenBefore, played, history)}. Alternatifler belirgin biçimde daha zayıftı ${swing}.`;
+    return t('Taktik açıdan çok güçlü: {purpose}. Alternatifler belirgin biçimde daha zayıftı {swing}.', { purpose: describePurpose(fenBefore, played, history), swing });
   }
 
   // ------------------------------------------------------------------------
@@ -342,12 +345,12 @@ export function explainMove(input: ExplainInput): string {
     const purpose = describePurpose(fenBefore, played, history);
     if (classification === 'best') {
       const oppMistakeNote =
-        prevOpponentLoss >= 10 ? ' Rakibin önceki hatasını doğru değerlendirdiniz.' : '';
-      return `Motorun ilk tercihi: ${purpose}. Pozisyondaki dengeyi veya avantajı koruyor ${swing}.${oppMistakeNote}`;
+        prevOpponentLoss >= 10 ? ' ' + t('Rakibin önceki hatasını doğru değerlendirdiniz.') : '';
+      return t('Motorun ilk tercihi: {purpose}. Pozisyondaki dengeyi veya avantajı koruyor {swing}.', { purpose, swing }) + oppMistakeNote;
     }
-    const lossText = winLoss > 0.1 ? ` (yalnızca yaklaşık %${winLoss.toFixed(1)} kazanma şansı farkı)` : '';
-    const alt = bestSan && !bestIsPlayed ? ` Motor ${bestSan} önerdi, ancak fark çok küçük${lossText}.` : '';
-    return `${capitalize(purpose)}; sağlam ve güvenli bir seçim ${swing}.${alt}`;
+    const lossText = winLoss > 0.1 ? ' ' + t('(yalnızca yaklaşık {pct} kazanma şansı farkı)', { pct: pct(winLoss.toFixed(1)) }) : '';
+    const alt = bestSan && !bestIsPlayed ? ' ' + t('Motor {bestSan} önerdi, ancak fark çok küçük{lossText}.', { bestSan, lossText }) : '';
+    return t('{purpose}; sağlam ve güvenli bir seçim {swing}.', { purpose: capitalize(purpose), swing }) + alt;
   }
 
   // ------------------------------------------------------------------------
@@ -357,11 +360,11 @@ export function explainMove(input: ExplainInput): string {
 
   // (1) Rakibe mat yolu açmak
   if (mateAfterForMover < 0 && Math.abs(mateAfterForMover) <= 6) {
-    reasons.push(`Bu hamle rakibe ${Math.abs(mateAfterForMover)} hamlede mat imkânı veriyor`);
+    reasons.push(t('Bu hamle rakibe {n} hamlede mat imkânı veriyor', { n: Math.abs(mateAfterForMover) }));
   } else if (mateBeforeForMover > 0 && mateAfterForMover <= 0 && bestMove) {
     // Kaçırılan zorunlu mat, taş kaybı gerekçesinden daha önemlidir.
     reasons.push(
-      `Burada ${mateBeforeForMover} hamlede zorunlu mat vardı (${bestSan}) ve bu hamle onu kaçırdı`
+      t('Burada {n} hamlede zorunlu mat vardı ({bestSan}) ve bu hamle onu kaçırdı', { n: mateBeforeForMover, bestSan })
     );
   } else {
     // (2) Taş kaybı: rakibin bir sonraki yakalaması
@@ -378,16 +381,16 @@ export function explainMove(input: ExplainInput): string {
       if (movedPieceHung) {
         reasons.push(
           opp.recapturable
-            ? `${to} karesine giden ${NAME[victimType]} yetersiz korunuyor: rakip ${oppSan} ile alıp takasta ${opp.gain} piyonluk üstünlük elde ediyor`
-            : `${to} karesine giden ${NAME[victimType]} korumasız kalıyor ve rakip ${oppSan} ile ${MINE_ACC[victimType]} bedavaya alabiliyor`
+            ? t('{to} karesine giden {piece} yetersiz korunuyor: rakip {oppSan} ile alıp takasta {gain} piyonluk üstünlük elde ediyor', { to, piece: t(NAME[victimType]), oppSan, gain: opp.gain })
+            : t('{to} karesine giden {piece} korumasız kalıyor ve rakip {oppSan} ile {mine} bedavaya alabiliyor', { to, piece: t(NAME[victimType]), oppSan, mine: t(MINE_ACC[victimType]) })
         );
       } else if (alreadyThreatened) {
         reasons.push(
-          `${victimSquare} karesindeki ${NAME[victimType]} zaten saldırı altındaydı ve bu hamle tehdidi çözmedi; rakip ${oppSan} ile ${MINE_ACC[victimType]} alabiliyor`
+          t('{square} karesindeki {piece} zaten saldırı altındaydı ve bu hamle tehdidi çözmedi; rakip {oppSan} ile {mine} alabiliyor', { square: victimSquare, piece: t(NAME[victimType]), oppSan, mine: t(MINE_ACC[victimType]) })
         );
       } else {
         reasons.push(
-          `Bu hamleden sonra ${victimSquare} karesindeki ${NAME[victimType]} savunmasız kalıyor; rakip ${oppSan} ile ${MINE_ACC[victimType]} kazanabiliyor`
+          t('Bu hamleden sonra {square} karesindeki {piece} savunmasız kalıyor; rakip {oppSan} ile {mine} kazanabiliyor', { square: victimSquare, piece: t(NAME[victimType]), oppSan, mine: t(MINE_ACC[victimType]) })
         );
       }
     }
@@ -405,14 +408,14 @@ export function explainMove(input: ExplainInput): string {
 
       if (bestMove.captured && VALUE[bestMove.captured] >= 1 && materialMiss >= 1) {
         reasons.push(
-          `${bestSan} ile rakibin ${THEIRS_ACC[bestMove.captured]} kazanma fırsatı vardı; oynanan hamle bu kazancı verdi`
+          t('{bestSan} ile rakibin {theirs} kazanma fırsatı vardı; oynanan hamle bu kazancı verdi', { bestSan, theirs: t(THEIRS_ACC[bestMove.captured]) })
         );
       } else if (materialMiss >= 2) {
         reasons.push(
-          `En iyi hat (${bestSan}) yaklaşık ${materialMiss} piyonluk malzeme kazandırıyordu; bu hamlede o fırsat kaçtı`
+          t('En iyi hat ({bestSan}) yaklaşık {materialMiss} piyonluk malzeme kazandırıyordu; bu hamlede o fırsat kaçtı', { bestSan, materialMiss })
         );
       } else if (bestMove.san.includes('#')) {
-        reasons.push(`${bestSan} ile rakibe şah mat verilebiliyordu`);
+        reasons.push(t('{bestSan} ile rakibe şah mat verilebiliyordu', { bestSan }));
       }
     }
   }
@@ -420,14 +423,14 @@ export function explainMove(input: ExplainInput): string {
   // (4) Genel durum değişimi (somut taktik bulunamadıysa)
   if (reasons.length === 0) {
     if (winBefore >= 70 && winAfter < 55) {
-      reasons.push('Elinizdeki belirgin üstünlük büyük ölçüde eridi; rakip pozisyona geri döndü');
+      reasons.push(t('Elinizdeki belirgin üstünlük büyük ölçüde eridi; rakip pozisyona geri döndü'));
     } else if (winBefore >= 45 && winAfter < 35) {
-      reasons.push('Eşit pozisyon sizin aleyhinize bozuldu; rakip inisiyatifi ele geçirdi');
+      reasons.push(t('Eşit pozisyon sizin aleyhinize bozuldu; rakip inisiyatifi ele geçirdi'));
     } else if (winBefore < 45) {
-      reasons.push('Zaten zor olan pozisyonunuz biraz daha kötüleşti');
+      reasons.push(t('Zaten zor olan pozisyonunuz biraz daha kötüleşti'));
     } else {
       reasons.push(
-        'Taktik bir kayıp yok, ancak hamle pozisyonel olarak daha zayıf: daha aktif bir taş yerleşimi veya plan mevcuttu'
+        t('Taktik bir kayıp yok, ancak hamle pozisyonel olarak daha zayıf: daha aktif bir taş yerleşimi veya plan mevcuttu')
       );
     }
   }
@@ -436,18 +439,18 @@ export function explainMove(input: ExplainInput): string {
 
   // Kaçırma: rakibin hatası bağlamı
   if (classification === 'miss' && prevOpponentLoss >= 10) {
-    text += ' Rakip az önce hata yapmıştı; bu fırsat değerlendirilemedi.';
+    text += ' ' + t('Rakip az önce hata yapmıştı; bu fırsat değerlendirilemedi.');
   }
 
   // Daha iyi alternatif: neden daha iyiydi
   if (bestMove) {
     const why = describePurpose(fenBefore, bestMove, history);
-    text += ` Bunun yerine ${bestSan} oynanabilirdi: ${why}.`;
+    text += ' ' + t('Bunun yerine {bestSan} oynanabilirdi: {why}.', { bestSan, why });
   }
 
   return text;
 }
 
 function capitalize(s: string): string {
-  return s ? s[0].toLocaleUpperCase('tr-TR') + s.slice(1) : s;
+  return s ? s[0].toLocaleUpperCase(getLocale()) + s.slice(1) : s;
 }

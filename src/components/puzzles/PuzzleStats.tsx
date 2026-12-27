@@ -1,12 +1,13 @@
 import React from 'react';
 import type { PuzzleProgress } from '../../lib/puzzles';
+import { t } from '../../i18n';
 
 export const PuzzleStats: React.FC<{ progress: PuzzleProgress }> = ({ progress }) => {
   const { rating, played, solved, streak, bestStreak } = progress;
   const items = [
-    { label: 'Puan', value: String(rating) },
-    { label: 'Seri', value: String(streak), hint: `En iyi ${bestStreak}` },
-    { label: 'Çözülen', value: `${solved}/${played}`, hint: played > 0 ? `%${Math.round((solved / played) * 100)}` : undefined },
+    { label: t('Puan'), value: String(rating) },
+    { label: t('Seri'), value: String(streak), hint: t('En iyi {n}', { n: bestStreak }) },
+    { label: t('Çözülen'), value: `${solved}/${played}`, hint: played > 0 ? `%${Math.round((solved / played) * 100)}` : undefined },
   ];
   return (
     <dl className="grid grid-cols-3 gap-2">

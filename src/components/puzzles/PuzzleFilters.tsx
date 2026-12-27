@@ -6,6 +6,7 @@ import {
   type PuzzleDifficulty,
   type PuzzleThemeFilter,
 } from '../../lib/puzzles';
+import { t } from '../../i18n';
 
 interface PuzzleFiltersProps {
   theme: PuzzleThemeFilter;
@@ -16,8 +17,8 @@ interface PuzzleFiltersProps {
 export const PuzzleFilters: React.FC<PuzzleFiltersProps> = ({ theme, difficulty, onChange }) => (
   <div className="space-y-4">
     <div>
-      <h3 className="mb-2 text-xs font-semibold text-gray-400">Zorluk</h3>
-      <div className="flex gap-1 p-1 rounded-xl bg-chess-surface border border-chess-border" role="group" aria-label="Zorluk">
+      <h3 className="mb-2 text-xs font-semibold text-gray-400">{t('Zorluk')}</h3>
+      <div className="flex gap-1 p-1 rounded-xl bg-chess-surface border border-chess-border" role="group" aria-label={t('Zorluk')}>
         {DIFFICULTIES.map(({ id, label }) => (
           <button
             key={id}
@@ -28,15 +29,15 @@ export const PuzzleFilters: React.FC<PuzzleFiltersProps> = ({ theme, difficulty,
               difficulty === id ? 'bg-chess-accent text-chess-dark' : 'text-gray-400 hover:text-gray-200'
             }`}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
     </div>
 
     <div>
-      <h3 className="mb-2 text-xs font-semibold text-gray-400">Tema</h3>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tema">
+      <h3 className="mb-2 text-xs font-semibold text-gray-400">{t('Tema')}</h3>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('Tema')}>
         {(['mix', ...PUZZLE_THEMES] as PuzzleThemeFilter[]).map((id) => (
           <button
             key={id}

@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import index from '../data/puzzleIndex.json';
+import { t, msg } from '../i18n';
 
 /** Bulmacalar Lichess açık veritabanından (CC0) seçilir: scripts/build-puzzles.mjs */
 export interface Puzzle {
@@ -14,23 +15,23 @@ export interface Puzzle {
 export type PuzzleRow = [id: string, fen: string, moves: string, rating: number, themeCodes: string];
 
 const THEME_LABELS = {
-  mateIn1: '1 hamlede mat',
-  mateIn2: '2 hamlede mat',
-  mateIn3: '3 hamlede mat',
-  fork: 'Çatal',
-  pin: 'Açmaz',
-  skewer: 'Şiş',
-  discoveredAttack: 'Açarak saldırı',
-  sacrifice: 'Feda',
-  deflection: 'Saptırma',
-  attraction: 'Çekme',
-  hangingPiece: 'Savunmasız taş',
-  trappedPiece: 'Kapana kısılmış taş',
-  backRankMate: 'Son yatay matı',
-  promotion: 'Piyon terfisi',
-  defensiveMove: 'Savunma',
-  quietMove: 'Sessiz hamle',
-  endgame: 'Oyunsonu',
+  mateIn1: msg('1 hamlede mat'),
+  mateIn2: msg('2 hamlede mat'),
+  mateIn3: msg('3 hamlede mat'),
+  fork: msg('Çatal'),
+  pin: msg('Açmaz'),
+  skewer: msg('Şiş'),
+  discoveredAttack: msg('Açarak saldırı'),
+  sacrifice: msg('Feda'),
+  deflection: msg('Saptırma'),
+  attraction: msg('Çekme'),
+  hangingPiece: msg('Savunmasız taş'),
+  trappedPiece: msg('Kapana kısılmış taş'),
+  backRankMate: msg('Son yatay matı'),
+  promotion: msg('Piyon terfisi'),
+  defensiveMove: msg('Savunma'),
+  quietMove: msg('Sessiz hamle'),
+  endgame: msg('Oyunsonu'),
 } as const;
 
 export type PuzzleTheme = keyof typeof THEME_LABELS;
@@ -39,12 +40,12 @@ export type PuzzleDifficulty = 'easy' | 'normal' | 'hard';
 
 export const PUZZLE_THEMES = index.themes as PuzzleTheme[];
 export const PUZZLE_COUNT = index.count;
-export const themeLabel = (theme: PuzzleThemeFilter): string => (theme === 'mix' ? 'Karışık' : THEME_LABELS[theme]);
+export const themeLabel = (theme: PuzzleThemeFilter): string => t(theme === 'mix' ? 'Karışık' : THEME_LABELS[theme]);
 
 export const DIFFICULTIES: Array<{ id: PuzzleDifficulty; label: string; offset: number }> = [
-  { id: 'easy', label: 'Kolay', offset: -250 },
-  { id: 'normal', label: 'Normal', offset: 0 },
-  { id: 'hard', label: 'Zor', offset: 250 },
+  { id: 'easy', label: msg('Kolay'), offset: -250 },
+  { id: 'normal', label: msg('Normal'), offset: 0 },
+  { id: 'hard', label: msg('Zor'), offset: 250 },
 ];
 
 const MIN_RATING = index.firstBand;
@@ -64,7 +65,7 @@ export function loadBand(start: number): Promise<Puzzle[]> {
   if (cached) return cached;
   const request = fetch(`/puzzles/${start}.json`)
     .then((res) => {
-      if (!res.ok) throw new Error(`Bulmacalar indirilemedi (${res.status})`);
+      if (!res.ok) throw new Error(t('Bulmacalar indirilemedi ({status})', { status: res.status }));
       return res.json() as Promise<PuzzleRow[]>;
     })
     .then((rows) => rows.map(parsePuzzleRow));
@@ -112,7 +113,7 @@ export async function pickPuzzle(
   }
 
   const pool = fresh.length > 0 ? fresh : inTheme;
-  if (pool.length === 0) throw new Error('Uygun bulmaca bulunamadı');
+  if (pool.length === 0) throw new Error(t('Uygun bulmaca bulunamadı'));
   return pool[Math.floor(random() * pool.length)];
 }
 

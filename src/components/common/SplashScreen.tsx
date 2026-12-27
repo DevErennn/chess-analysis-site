@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ENGINE_NAME } from '../../lib/engineInfo';
+import { t, pct } from '../../i18n';
 
 interface SplashScreenProps {
   onFinish: () => void;
@@ -11,7 +12,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   minDuration = 2200 
 }) => {
   const [progress, setProgress] = useState(0);
-  const [statusText, setStatusText] = useState(`${ENGINE_NAME} hazırlanıyor...`);
+  const [statusText, setStatusText] = useState(t('{NAME} hazırlanıyor...', { NAME: ENGINE_NAME }));
   const [isFadingOut, setIsFadingOut] = useState(false);
 
   useEffect(() => {
@@ -22,13 +23,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       setProgress(currentProgress);
 
       if (currentProgress < 35) {
-        setStatusText(`${ENGINE_NAME} hazırlanıyor...`);
+        setStatusText(t('{NAME} hazırlanıyor...', { NAME: ENGINE_NAME }));
       } else if (currentProgress < 70) {
-        setStatusText('Açılış kitabı yükleniyor...');
+        setStatusText(t('Açılış kitabı yükleniyor...'));
       } else if (currentProgress < 95) {
-        setStatusText('Tahta kuruluyor...');
+        setStatusText(t('Tahta kuruluyor...'));
       } else {
-        setStatusText('Chess Review hazır!');
+        setStatusText(t('Chess Review hazır!'));
       }
 
       if (elapsed >= minDuration) {
@@ -169,13 +170,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
         {/* Bottom percentage & skip button */}
         <div className="w-full flex items-center justify-between text-[11px] text-gray-500 mt-2.5 px-1 font-mono">
-          <span>%{progress}</span>
+          <span>{pct(progress)}</span>
           <button
             type="button"
             onClick={handleSkip}
             className="text-gray-400 hover:text-white transition-colors underline cursor-pointer"
           >
-            Atla »
+            {t('Atla »')}
           </button>
         </div>
       </div>

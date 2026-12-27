@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { SAMPLE_PGN, validatePgn, parsePgnMetadata } from '../../lib/chessUtils';
 import type { GameMetadata } from '../../types/chess';
+import { t, getLocale } from '../../i18n';
 
 interface PgnInputCardProps {
   onSelectGame: (pgn: string, metadata: GameMetadata) => void;
@@ -60,12 +61,12 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
     e.preventDefault();
 
     if (!pgnText.trim()) {
-      setError('Lütfen analiz edilecek bir PGN metni yapıştırın.');
+      setError(t('Lütfen analiz edilecek bir PGN metni yapıştırın.'));
       return;
     }
 
     if (!validatePgn(pgnText)) {
-      setError('Geçersiz veya hamlesiz PGN formatı! Lütfen geçerli standart satranç hamleleri içeren bir PGN girin.');
+      setError(t('Geçersiz veya hamlesiz PGN formatı! Lütfen geçerli standart satranç hamleleri içeren bir PGN girin.'));
       return;
     }
 
@@ -82,10 +83,10 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
           </div>
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-gray-100 flex items-center gap-2">
-              PGN Metni Yapıştır
+              {t('PGN Metni Yapıştır')}
             </h2>
             <p className="text-xs text-gray-400">
-              Chess.com, Lichess veya herhangi bir PGN dosyasından kopyaladığınız maç
+              {t('Chess.com, Lichess veya herhangi bir PGN dosyasından kopyaladığınız maç')}
             </p>
           </div>
         </div>
@@ -95,10 +96,10 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
             type="button"
             onClick={handleLoadSample}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-xs font-medium text-gray-300 hover:text-white transition-all shadow-sm cursor-pointer"
-            title="Kasparov – Topalov (1999) maçının PGN metnini kutuya yapıştır"
+            title={t('Kasparov – Topalov (1999) maçının PGN metnini kutuya yapıştır')}
           >
             <ClipboardPaste className="w-3.5 h-3.5 text-chess-accent" />
-            <span>Örnek Maç</span>
+            <span>{t('Örnek Maç')}</span>
           </button>
 
           <button
@@ -108,10 +109,10 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
               onSelectGame(SAMPLE_PGN, meta);
             }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-chess-accent/15 hover:bg-chess-accent/25 border border-chess-accent/40 text-xs font-bold text-chess-accent hover:text-chess-accentHover transition-all shadow-sm cursor-pointer"
-            title="Kasparov vs Topalov maçını tek tıkla hemen analiz etmeye başla"
+            title={t('Kasparov vs Topalov maçını tek tıkla hemen analiz etmeye başla')}
           >
             <Play className="w-3.5 h-3.5 fill-current" />
-            <span>Hemen İncele</span>
+            <span>{t('Hemen İncele')}</span>
           </button>
         </div>
       </div>
@@ -119,7 +120,7 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="relative">
           <label htmlFor={textareaId} className="sr-only">
-            PGN Metni
+            {t('PGN Metni')}
           </label>
           <textarea
             id={textareaId}
@@ -140,13 +141,13 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
                   className="inline-flex items-center gap-1 text-red-400/80 hover:text-red-300 transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Temizle</span>
+                  <span>{t('Temizle')}</span>
                 </button>
               )}
             </div>
 
             <div className="flex items-center gap-3">
-              <span>{pgnText.length.toLocaleString('tr-TR')} karakter</span>
+              <span>{t('{n} karakter', { n: pgnText.length.toLocaleString(getLocale()) })}</span>
             </div>
           </div>
         </div>
@@ -156,10 +157,10 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
           <div className="bg-chess-surface/90 border border-chess-accent/30 rounded-xl p-3.5 text-xs animate-in fade-in duration-200">
             <div className="flex items-center gap-2 text-chess-accent font-medium mb-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Geçerli PGN Algılandı</span>
+              <span>{t('Geçerli PGN Algılandı')}</span>
               {successInfo.result && (
                 <span className="ml-auto px-2 py-0.5 rounded bg-chess-dark border border-chess-border font-mono text-gray-300">
-                  Sonuç: {successInfo.result}
+                  {t('Sonuç:')} {successInfo.result}
                 </span>
               )}
             </div>
@@ -167,7 +168,7 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-gray-300 pt-1">
               <div className="flex items-center gap-2 bg-chess-card/80 px-2.5 py-1.5 rounded-lg border border-chess-border/50">
                 <span className="w-2.5 h-2.5 rounded-full bg-white border border-gray-400 shrink-0" />
-                <span className="truncate font-medium">{successInfo.white.name}</span>
+                <span className="truncate font-medium">{t(successInfo.white.name)}</span>
                 {successInfo.white.rating && (
                   <span className="text-gray-400 ml-auto font-mono text-[11px]">
                     ({successInfo.white.rating})
@@ -177,7 +178,7 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
 
               <div className="flex items-center gap-2 bg-chess-card/80 px-2.5 py-1.5 rounded-lg border border-chess-border/50">
                 <span className="w-2.5 h-2.5 rounded-full bg-black border border-gray-500 shrink-0" />
-                <span className="truncate font-medium">{successInfo.black.name}</span>
+                <span className="truncate font-medium">{t(successInfo.black.name)}</span>
                 {successInfo.black.rating && (
                   <span className="text-gray-400 ml-auto font-mono text-[11px]">
                     ({successInfo.black.rating})
@@ -219,7 +220,7 @@ export const PgnInputCard: React.FC<PgnInputCardProps> = ({ onSelectGame }) => {
           className="w-full group flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-xl bg-chess-accent hover:bg-chess-accentHover text-chess-dark font-bold text-sm transition-all duration-200 hover:scale-[1.01] shadow-lg shadow-chess-accent/20 cursor-pointer active:scale-[0.99]"
         >
           <Play className="w-4 h-4 fill-chess-dark transition-transform duration-200 group-hover:scale-110" />
-          <span>Analizi Başlat</span>
+          <span>{t('Analizi Başlat')}</span>
         </button>
       </form>
     </div>

@@ -1,5 +1,6 @@
 import type { ChessComGameSummary } from '../types/chess';
 import { withEndTag, endCodeFromLichess } from './gameEnd';
+import { t } from '../i18n';
 
 export class LichessApiError extends Error {
   statusCode?: number;
@@ -36,9 +37,9 @@ export function formatLichessSpeed(speed: string, clock?: { initial: number; inc
   if (clock && clock.initial !== undefined) {
     const mins = Math.floor(clock.initial / 60);
     const inc = clock.increment || 0;
-    return inc > 0 ? `${mins}+${inc}` : `${mins} dk`;
+    return inc > 0 ? `${mins}+${inc}` : t('{n} dk', { n: mins });
   }
-  return speed ? speed.charAt(0).toUpperCase() + speed.slice(1) : 'Standart';
+  return speed ? speed.charAt(0).toUpperCase() + speed.slice(1) : t('Standart');
 }
 
 /**
@@ -52,7 +53,7 @@ export async function fetchLichessRecentGames(
   const cleanUsername = username.trim().toLowerCase();
 
   if (!cleanUsername) {
-    throw new LichessApiError('Lütfen geçerli bir Lichess kullanıcı adı girin.');
+    throw new LichessApiError(t('Lütfen geçerli bir Lichess kullanıcı adı girin.'));
   }
 
   const url = `https://lichess.org/api/games/user/${encodeURIComponent(
@@ -68,20 +69,20 @@ export async function fetchLichessRecentGames(
     });
   } catch {
     throw new LichessApiError(
-      'Lichess API sunucusuna bağlanılamadı. Lütfen internet bağlantınızı kontrol edin.'
+      t('Lichess API sunucusuna bağlanılamadı. Lütfen internet bağlantınızı kontrol edin.')
     );
   }
 
   if (response.status === 404) {
     throw new LichessApiError(
-      `"${username}" kullanıcı adına sahip bir Lichess oyuncusu bulunamadı.`,
+      t('"{username}" kullanıcı adına sahip bir Lichess oyuncusu bulunamadı.', { username }),
       404
     );
   }
 
   if (!response.ok) {
     throw new LichessApiError(
-      `Lichess API hatası (${response.status}). Lütfen daha sonra tekrar deneyin.`,
+      t('Lichess API hatası ({status}). Lütfen daha sonra tekrar deneyin.', { status: response.status }),
       response.status
     );
   }
@@ -91,14 +92,14 @@ export async function fetchLichessRecentGames(
 
   if (rawGames.length === 0) {
     throw new LichessApiError(
-      `"${username}" oyuncusunun son oynanmış maçı bulunamadı.`
+      t('"{username}" oyuncusunun son oynanmış maçı bulunamadı.', { username })
     );
   }
 
   // Map to unified ChessComGameSummary structure
   const summaries: ChessComGameSummary[] = rawGames.map((g) => {
-    const whitePlayer = g.players?.white?.user?.name || g.players?.white?.name || 'Anonim';
-    const blackPlayer = g.players?.black?.user?.name || g.players?.black?.name || 'Anonim';
+    const whitePlayer = g.players?.white?.user?.name || g.players?.white?.name || t('Anonim');
+    const blackPlayer = g.players?.black?.user?.name || g.players?.black?.name || t('Anonim');
 
     const whiteRating = g.players?.white?.rating || 1500;
     const blackRating = g.players?.black?.rating || 1500;

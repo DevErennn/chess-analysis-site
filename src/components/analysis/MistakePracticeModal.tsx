@@ -17,6 +17,7 @@ import { useEscapeToClose } from '../../lib/useEscapeToClose';
 import type { MoveAnalysis } from '../../types/chess';
 import { CLASSIFICATION_CONFIG } from './constants';
 import { playBrilliantSound, playMoveSound } from '../../lib/soundEffects';
+import { t } from '../../i18n';
 
 interface MistakePracticeModalProps {
   isOpen: boolean;
@@ -63,16 +64,16 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
           <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
             <Award className="w-6 h-6" />
           </div>
-          <h3 className="text-lg font-bold text-white">Tebrikler!</h3>
+          <h3 className="text-lg font-bold text-white">{t('Tebrikler!')}</h3>
           <p className="text-xs text-gray-300">
-            Bu maçta alıştırma yapılacak herhangi bir büyük hata veya yanılgı bulunamadı. Temiz bir oyun!
+            {t('Bu maçta alıştırma yapılacak herhangi bir büyük hata veya yanılgı bulunamadı. Temiz bir oyun!')}
           </p>
           <button
             type="button"
             onClick={onClose}
             className="w-full py-2.5 rounded-xl bg-chess-accent hover:bg-chess-accentHover text-chess-dark font-bold text-xs transition-colors cursor-pointer"
           >
-            Kapat
+            {t('Kapat')}
           </button>
         </div>
       </div>
@@ -80,7 +81,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
   }
 
   const orientation = currentMistake.color === 'w' ? 'white' : 'black';
-  const moverLabel = currentMistake.color === 'w' ? 'Beyaz' : 'Siyah';
+  const moverLabel = currentMistake.color === 'w' ? t('Beyaz') : t('Siyah');
   const cfg = currentMistake.classification
     ? CLASSIFICATION_CONFIG[currentMistake.classification]
     : null;
@@ -200,14 +201,14 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-white text-sm sm:text-base">
-                  Hatalarımdan Öğren (Taktik Antrenman)
+                  {t('Hatalarımdan Öğren (Taktik Antrenman)')}
                 </h3>
                 <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
                   {currentIndex + 1} / {mistakeMoves.length}
                 </span>
               </div>
               <p className="text-[11px] text-gray-400">
-                Maçtaki hatalı anlarda doğru hamleyi bularak taktik görüşünüzü geliştirin
+                {t('Maçtaki hatalı anlarda doğru hamleyi bularak taktik görüşünüzü geliştirin')}
               </p>
             </div>
           </div>
@@ -232,8 +233,8 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
                 }`}
               />
               <div>
-                <span className="text-gray-400 mr-1.5">Hamle {currentMistake.moveNumber}:</span>
-                <span className="font-bold text-white mr-1.5">{moverLabel} oynadı:</span>
+                <span className="text-gray-400 mr-1.5">{t('Hamle {n}:', { n: currentMistake.moveNumber })}</span>
+                <span className="font-bold text-white mr-1.5">{t('{side} oynadı:', { side: moverLabel })}</span>
                 <span className={`font-mono font-bold px-1.5 py-0.5 rounded border ${cfg?.bgColor} ${cfg?.textColor} ${cfg?.borderColor}`}>
                   {currentMistake.san}
                 </span>
@@ -241,7 +242,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
             </div>
 
             <div className="flex items-center gap-2 text-gray-300">
-              <span className="text-[11px] text-gray-400">Çözülen:</span>
+              <span className="text-[11px] text-gray-400">{t('Çözülen:')}</span>
               <span className="font-mono font-bold text-emerald-400 text-xs">
                 {solvedTotal} / {mistakeMoves.length}
               </span>
@@ -269,7 +270,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
               <div className="absolute inset-x-3 top-3 z-20 p-2.5 rounded-xl bg-emerald-600/90 text-white text-xs font-bold flex items-center justify-between backdrop-blur-md shadow-lg border border-emerald-400 animate-in fade-in zoom-in">
                 <div className="flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-yellow-300" />
-                  <span>Harika! En iyi hamleyi buldunuz!</span>
+                  <span>{t('Harika! En iyi hamleyi buldunuz!')}</span>
                 </div>
                 {currentIndex < mistakeMoves.length - 1 && (
                   <button
@@ -277,7 +278,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
                     onClick={handleNext}
                     className="px-2 py-0.5 rounded bg-white text-emerald-800 font-bold text-[11px] hover:bg-gray-100 transition-colors"
                   >
-                    Sonraki →
+                    {t('Sonraki →')}
                   </button>
                 )}
               </div>
@@ -288,14 +289,14 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
               <div className="absolute inset-x-3 top-3 z-20 p-2.5 rounded-xl bg-red-600/90 text-white text-xs font-bold flex items-center justify-between backdrop-blur-md shadow-lg border border-red-400 animate-in fade-in">
                 <div className="flex items-center gap-1.5">
                   <AlertCircle className="w-4 h-4" />
-                  <span>Daha iyi bir hamle var. Tekrar deneyin!</span>
+                  <span>{t('Daha iyi bir hamle var. Tekrar deneyin!')}</span>
                 </div>
                 <button
                   type="button"
                   onClick={handleResetCurrent}
                   className="px-2 py-0.5 rounded bg-white text-red-800 font-bold text-[11px] hover:bg-gray-100 transition-colors"
                 >
-                  Yenile
+                  {t('Yenile')}
                 </button>
               </div>
             )}
@@ -307,10 +308,10 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
               <div className="flex items-center gap-2 text-teal-300">
                 <Lightbulb className="w-4 h-4 text-teal-400" />
                 <span>
-                  Motorun en iyi önerisi: <strong className="font-mono text-white text-sm">{currentMistake.bestMoveSan || currentMistake.bestMoveUci}</strong>
+                  {t('Motorun en iyi önerisi:')} <strong className="font-mono text-white text-sm">{currentMistake.bestMoveSan || currentMistake.bestMoveUci}</strong>
                 </span>
               </div>
-              <span className="text-[11px] text-teal-400/80">Tahta üstünde yeşil okla gösterildi</span>
+              <span className="text-[11px] text-teal-400/80">{t('Tahta üstünde yeşil okla gösterildi')}</span>
             </div>
           )}
 
@@ -321,10 +322,10 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
                 type="button"
                 onClick={handleResetCurrent}
                 className="px-3 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-medium text-gray-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
-                title="Konumu baştan dene"
+                title={t('Konumu baştan dene')}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Sıfırla</span>
+                <span>{t('Sıfırla')}</span>
               </button>
 
               <button
@@ -333,7 +334,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
                 className="px-3 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-medium text-amber-300 hover:text-amber-200 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Lightbulb className="w-3.5 h-3.5" />
-                <span>{showSolution ? 'Çözümü Gizle' : 'Çözümü Göster'}</span>
+                <span>{showSolution ? t('Çözümü Gizle') : t('Çözümü Göster')}</span>
               </button>
             </div>
 
@@ -343,7 +344,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
                 onClick={handlePrev}
                 disabled={currentIndex === 0}
                 className="p-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border disabled:opacity-40 disabled:cursor-not-allowed text-gray-300 hover:text-white transition-colors cursor-pointer"
-                title="Önceki Hata"
+                title={t('Önceki Hata')}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -353,7 +354,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
                 onClick={handleNext}
                 disabled={currentIndex >= mistakeMoves.length - 1}
                 className="p-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border disabled:opacity-40 disabled:cursor-not-allowed text-gray-300 hover:text-white transition-colors cursor-pointer"
-                title="Sonraki Hata"
+                title={t('Sonraki Hata')}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -363,7 +364,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
 
         {/* Footer */}
         <div className="p-3.5 px-6 border-t border-chess-border/60 bg-chess-surface/40 flex items-center justify-between text-xs text-gray-400">
-          <span>{moverLabel} taşlarıyla en iyi devam yolunu oynayın</span>
+          <span>{t('{side} taşlarıyla en iyi devam yolunu oynayın', { side: moverLabel })}</span>
           {onGoToMoveInGame && (
             <button
               type="button"
@@ -373,7 +374,7 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
               }}
               className="text-chess-accent hover:underline cursor-pointer"
             >
-              Maçta bu hamleye git →
+              {t('Maçta bu hamleye git →')}
             </button>
           )}
         </div>

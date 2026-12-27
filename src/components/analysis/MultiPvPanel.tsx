@@ -3,6 +3,7 @@ import { Layers, ChevronDown, ChevronUp, RefreshCw, Cpu } from 'lucide-react';
 import { ENGINE_NAME } from '../../lib/engineInfo';
 import type { MultiPvCandidate } from '../../types/chess';
 import { getStockfishService } from '../../lib/stockfishService';
+import { t } from '../../i18n';
 
 interface MultiPvPanelProps {
   fen: string;
@@ -77,9 +78,9 @@ export const MultiPvPanel: React.FC<MultiPvPanelProps> = ({
       >
         <div className="flex items-center gap-2">
           <Layers className="w-4 h-4 text-cyan-400" />
-          <span className="text-xs font-bold text-white">Alternatif Hamleler</span>
+          <span className="text-xs font-bold text-white">{t('Alternatif Hamleler')}</span>
           <span className="text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono font-medium">
-            En İyi 3
+            {t('En İyi 3')}
           </span>
         </div>
 
@@ -92,7 +93,7 @@ export const MultiPvPanel: React.FC<MultiPvPanelProps> = ({
             }}
             disabled={loading}
             className="p-2.5 -m-1.5 sm:p-1 sm:m-0 rounded text-gray-400 hover:text-white hover:bg-chess-card transition-colors"
-            title="Yeniden Hesapla"
+            title={t('Yeniden Hesapla')}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
           </button>
@@ -110,16 +111,16 @@ export const MultiPvPanel: React.FC<MultiPvPanelProps> = ({
           {isAnalyzing ? (
             <div className="py-3 text-center text-gray-400 flex items-center justify-center gap-2">
               <Cpu className="w-4 h-4 text-cyan-400 animate-spin" />
-              <span>Ana maç analizi sürüyor, ardından hesaplanacak...</span>
+              <span>{t('Ana maç analizi sürüyor, ardından hesaplanacak...')}</span>
             </div>
           ) : loading && lines.length === 0 ? (
             <div className="py-4 text-center text-gray-400 flex items-center justify-center gap-2">
               <Cpu className="w-4 h-4 text-cyan-400 animate-spin" />
-              <span>Pozisyon varyantları hesaplanıyor...</span>
+              <span>{t('Pozisyon varyantları hesaplanıyor...')}</span>
             </div>
           ) : lines.length === 0 ? (
             <div className="py-3 text-center text-gray-500 text-[11px]">
-              Alternatif hat bulunamadı veya oyun sona erdi.
+              {t('Alternatif hat bulunamadı veya oyun sona erdi.')}
             </div>
           ) : (
             lines.map((line, idx) => (
@@ -164,7 +165,7 @@ export const MultiPvPanel: React.FC<MultiPvPanelProps> = ({
           <div className="pt-1.5 flex items-center justify-between text-[11px] text-gray-400 border-t border-chess-border/40 px-1">
             <span className="flex items-center gap-1">
               <Cpu className="w-3 h-3 text-gray-500" />
-              {ENGINE_NAME} · Derinlik 11
+              {ENGINE_NAME} · {t('Derinlik {n}', { n: 11 })}
             </span>
             <label className="flex items-center gap-2 py-2 -my-2 cursor-pointer text-gray-300 hover:text-white select-none">
               <input
@@ -173,7 +174,7 @@ export const MultiPvPanel: React.FC<MultiPvPanelProps> = ({
                 onChange={(e) => setAutoEvaluate(e.target.checked)}
                 className="w-4 h-4 sm:w-3 sm:h-3 rounded bg-chess-surface accent-cyan-400 cursor-pointer"
               />
-              <span>Otomatik Analiz</span>
+              <span>{t('Otomatik Analiz')}</span>
             </label>
           </div>
         </div>

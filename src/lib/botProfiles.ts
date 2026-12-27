@@ -1,3 +1,4 @@
+import { t, msg } from '../i18n';
 export interface BotProfile {
   elo: number;
   name: string;
@@ -8,75 +9,75 @@ export interface BotProfile {
 export const BOT_PRESETS: BotProfile[] = [
   {
     elo: 100,
-    name: 'Acemi Çaylak',
+    name: msg('Acemi Çaylak'),
     title: '100 ELO',
-    description: 'Taşları yeni tanıyan, sık hata yapan başlangıç botu.',
+    description: msg('Taşları yeni tanıyan, sık hata yapan başlangıç botu.'),
   },
   {
     elo: 200,
-    name: 'Minik Piyon',
+    name: msg('Minik Piyon'),
     title: '200 ELO',
-    description: 'Temel kuralları bilen ama taktikleri kolayca kaçıran bot.',
+    description: msg('Temel kuralları bilen ama taktikleri kolayca kaçıran bot.'),
   },
   {
     elo: 400,
-    name: 'Hızlı Başlangıç',
+    name: msg('Hızlı Başlangıç'),
     title: '400 ELO',
-    description: 'Yeni başlayanlar için ideal ısınma rakibi.',
+    description: msg('Yeni başlayanlar için ideal ısınma rakibi.'),
   },
   {
     elo: 800,
-    name: 'Kulüp Adayı',
+    name: msg('Kulüp Adayı'),
     title: '800 ELO',
-    description: 'Basit taş düşürmeleri yakalayan temel seviye bot.',
+    description: msg('Basit taş düşürmeleri yakalayan temel seviye bot.'),
   },
   {
     elo: 1200,
-    name: 'Orta Seviye',
+    name: msg('Orta Seviye'),
     title: '1200 ELO',
-    description: 'Açılış prensiplerini uygulayan dengeli kulüp rakibi.',
+    description: msg('Açılış prensiplerini uygulayan dengeli kulüp rakibi.'),
   },
   {
     elo: 1600,
-    name: 'Güçlü Taktikçi',
+    name: msg('Güçlü Taktikçi'),
     title: '1600 ELO',
-    description: 'Çatal ve şiş gibi taktikleri affetmeyen sağlam rakip.',
+    description: msg('Çatal ve şiş gibi taktikleri affetmeyen sağlam rakip.'),
   },
   {
     elo: 2000,
-    name: 'Aday Usta (CM)',
+    name: msg('Aday Usta (CM)'),
     title: '2000 ELO',
-    description: 'Konumsal oyun ve oyunsonu bilgisi güçlü usta adayı.',
+    description: msg('Konumsal oyun ve oyunsonu bilgisi güçlü usta adayı.'),
   },
   {
     elo: 2400,
-    name: 'Uluslararası Usta (IM)',
+    name: msg('Uluslararası Usta (IM)'),
     title: '2400 ELO',
-    description: 'Çok az hata yapan yüksek seviyeli turnuva oyuncusu.',
+    description: msg('Çok az hata yapan yüksek seviyeli turnuva oyuncusu.'),
   },
   {
     elo: 2800,
-    name: 'Süper GM',
+    name: msg('Süper GM'),
     title: '2800 ELO',
-    description: 'Dünya şampiyonluğu düzeyinde elit büyükusta.',
+    description: msg('Dünya şampiyonluğu düzeyinde elit büyükusta.'),
   },
   {
     elo: 3200,
     name: 'Magnus Carlsen (Max)',
     title: '3200 ELO',
-    description: 'Stockfish tam gücü — neredeyse kusursuz büyükusta seviyesi.',
+    description: msg('Stockfish tam gücü — neredeyse kusursuz büyükusta seviyesi.'),
   },
 ];
 
 export function getBotLabelForElo(elo: number): string {
   const exact = BOT_PRESETS.find((b) => b.elo === elo);
-  if (exact) return `${exact.name} (${elo} ELO)`;
-  if (elo >= 3000) return `Süper Motor (${elo} ELO)`;
-  if (elo >= 2500) return `Büyükusta Seviyesi (${elo} ELO)`;
-  if (elo >= 2000) return `Usta Seviyesi (${elo} ELO)`;
-  if (elo >= 1400) return `Kulüp Seviyesi (${elo} ELO)`;
-  if (elo >= 800) return `Orta-Alt Seviye (${elo} ELO)`;
-  return `Başlangıç Seviyesi (${elo} ELO)`;
+  if (exact) return `${t(exact.name)} (${elo} ELO)`;
+  if (elo >= 3000) return t('Süper Motor ({elo} ELO)', { elo });
+  if (elo >= 2500) return t('Büyükusta Seviyesi ({elo} ELO)', { elo });
+  if (elo >= 2000) return t('Usta Seviyesi ({elo} ELO)', { elo });
+  if (elo >= 1400) return t('Kulüp Seviyesi ({elo} ELO)', { elo });
+  if (elo >= 800) return t('Orta-Alt Seviye ({elo} ELO)', { elo });
+  return t('Başlangıç Seviyesi ({elo} ELO)', { elo });
 }
 
 export interface TimeControlOption {
@@ -87,7 +88,7 @@ export interface TimeControlOption {
 }
 
 export const TIME_CONTROL_OPTIONS: TimeControlOption[] = [
-  { id: 'unlimited', label: 'Süresiz', initialSeconds: 0, incrementSeconds: 0 },
+  { id: 'unlimited', label: msg('Süresiz'), initialSeconds: 0, incrementSeconds: 0 },
   { id: '1+0', label: '1+0 Bullet', initialSeconds: 60, incrementSeconds: 0 },
   { id: '3+0', label: '3+0 Blitz', initialSeconds: 180, incrementSeconds: 0 },
   { id: '3+2', label: '3+2 Blitz', initialSeconds: 180, incrementSeconds: 2 },

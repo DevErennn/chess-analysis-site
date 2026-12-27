@@ -4,6 +4,7 @@ import { ClassificationBadge } from './ClassificationBadge';
 import { shortMoveEval } from '../../lib/evalDisplay';
 import type { GameEndInfo } from '../../lib/gameEnd';
 import { GameEndSticker } from './GameEndSticker';
+import { t } from '../../i18n';
 
 interface MoveHistoryTableProps {
   moves: MoveAnalysis[];
@@ -18,7 +19,7 @@ const EvalTag: React.FC<{ move: MoveAnalysis }> = ({ move }) => {
   const label = shortMoveEval(move);
   if (!label) return null;
   return (
-    <span className="text-[11px] font-mono font-semibold opacity-60" title="Hamle sonrası değerlendirme">
+    <span className="text-[11px] font-mono font-semibold opacity-60" title={t('Hamle sonrası değerlendirme')}>
       {label}
     </span>
   );
@@ -78,8 +79,8 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
       {/* Header */}
       <div className="bg-chess-surface px-4 py-2 border-b border-chess-border/80 flex items-center justify-between text-xs font-semibold text-gray-400 select-none">
         <span className="w-8">#</span>
-        <span className="flex-1 text-center">Beyaz</span>
-        <span className="flex-1 text-center">Siyah</span>
+        <span className="flex-1 text-center">{t('Beyaz')}</span>
+        <span className="flex-1 text-center">{t('Siyah')}</span>
       </div>
 
       {/* Move list */}

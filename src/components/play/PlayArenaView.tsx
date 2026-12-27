@@ -27,6 +27,7 @@ import {
 } from '../../lib/botProfiles';
 import { getStockfishService } from '../../lib/stockfishService';
 import type { GameMetadata, MultiPvCandidate } from '../../types/chess';
+import { t, rich } from '../../i18n';
 
 export type PlayMode = 'vs_stockfish' | 'otb' | 'solo_study';
 
@@ -64,8 +65,8 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
   const [botElo, setBotElo] = useState<number>(1200);
   const [humanColorPref, setHumanColorPref] = useState<'white' | 'black' | 'random'>('white');
   const [humanColor, setHumanColor] = useState<'w' | 'b'>('w');
-  const [whiteName, setWhiteName] = useState<string>('Beyaz Oyuncu');
-  const [blackName, setBlackName] = useState<string>('Siyah Oyuncu');
+  const [whiteName, setWhiteName] = useState<string>(t('Beyaz Oyuncu'));
+  const [blackName, setBlackName] = useState<string>(t('Siyah Oyuncu'));
   const [selectedTimeId, setSelectedTimeId] = useState<string>('5+0');
   const [autoFlipOtb, setAutoFlipOtb] = useState<boolean>(false);
 
@@ -125,28 +126,28 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
   // Check game over conditions from chess.js
   const evaluateGameEnd = useCallback((game: Chess) => {
     if (game.isCheckmate()) {
-      const winner = game.turn() === 'w' ? 'Siyah' : 'Beyaz';
-      setGameResultText(`Şah Mat! ${winner} kazandı.`);
+      const winner = game.turn() === 'w' ? t('Siyah') : t('Beyaz');
+      setGameResultText(t('Şah Mat! {winner} kazandı.', { winner }));
       setClockRunning(false);
       return true;
     }
     if (game.isStalemate()) {
-      setGameResultText('Pat! Oyun berabere.');
+      setGameResultText(t('Pat! Oyun berabere.'));
       setClockRunning(false);
       return true;
     }
     if (game.isThreefoldRepetition()) {
-      setGameResultText('Üçlü tekrar! Oyun berabere.');
+      setGameResultText(t('Üçlü tekrar! Oyun berabere.'));
       setClockRunning(false);
       return true;
     }
     if (game.isInsufficientMaterial()) {
-      setGameResultText('Yetersiz materyal! Oyun berabere.');
+      setGameResultText(t('Yetersiz materyal! Oyun berabere.'));
       setClockRunning(false);
       return true;
     }
     if (game.isDraw()) {
-      setGameResultText('Beraberlik!');
+      setGameResultText(t('Beraberlik!'));
       setClockRunning(false);
       return true;
     }
@@ -162,7 +163,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
         setWhiteTime((prev) => {
           if (prev <= 1) {
             setClockRunning(false);
-            setGameResultText('Beyazın süresi bitti! Siyah kazandı.');
+            setGameResultText(t('Beyazın süresi bitti! Siyah kazandı.'));
             return 0;
           }
           return prev - 1;
@@ -171,7 +172,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
         setBlackTime((prev) => {
           if (prev <= 1) {
             setClockRunning(false);
-            setGameResultText('Siyahın süresi bitti! Beyaz kazandı.');
+            setGameResultText(t('Siyahın süresi bitti! Beyaz kazandı.'));
             return 0;
           }
           return prev - 1;
@@ -395,11 +396,11 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
     if (isGameOver) return;
     setClockRunning(false);
     if (mode === 'vs_stockfish') {
-      const winner = humanColor === 'w' ? 'Stockfish (Siyah)' : 'Stockfish (Beyaz)';
-      setGameResultText(`Terk ettiniz. ${winner} kazandı.`);
+      const winner = humanColor === 'w' ? t('Stockfish (Siyah)') : t('Stockfish (Beyaz)');
+      setGameResultText(t('Terk ettiniz. {winner} kazandı.', { winner }));
     } else {
-      const winner = currentTurn === 'w' ? blackName || 'Siyah' : whiteName || 'Beyaz';
-      setGameResultText(`Oyun terk edildi. ${winner} kazandı.`);
+      const winner = currentTurn === 'w' ? blackName || t('Siyah') : whiteName || t('Beyaz');
+      setGameResultText(t('Oyun terk edildi. {winner} kazandı.', { winner }));
     }
   };
 
@@ -417,20 +418,20 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
     const wName =
       mode === 'vs_stockfish'
         ? humanColor === 'w'
-          ? 'Siz'
+          ? t('Siz')
           : `Stockfish (${botElo} ELO)`
         : mode === 'otb'
-        ? whiteName.trim() || 'Beyaz Oyuncu'
-        : 'Beyaz (Çalışma)';
+        ? whiteName.trim() || t('Beyaz Oyuncu')
+        : t('Beyaz (Çalışma)');
 
     const bName =
       mode === 'vs_stockfish'
         ? humanColor === 'b'
-          ? 'Siz'
+          ? t('Siz')
           : `Stockfish (${botElo} ELO)`
         : mode === 'otb'
-        ? blackName.trim() || 'Siyah Oyuncu'
-        : 'Siyah (Çalışma)';
+        ? blackName.trim() || t('Siyah Oyuncu')
+        : t('Siyah (Çalışma)');
 
     const pgn = game.pgn();
     const metadata: GameMetadata = {
@@ -438,10 +439,10 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
       black: { name: bName },
       event:
         mode === 'vs_stockfish'
-          ? `Stockfish (${botElo} ELO) Karşısında Maç`
+          ? t('Stockfish ({botElo} ELO) Karşısında Maç', { botElo })
           : mode === 'otb'
-          ? 'Yüz Yüze Maç'
-          : 'Tek Başına Çalışma',
+          ? t('Yüz Yüze Maç')
+          : t('Tek Başına Çalışma'),
       result: '*',
       pgn,
     };
@@ -486,35 +487,35 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
     orientation === 'white'
       ? mode === 'vs_stockfish'
         ? humanColor === 'b'
-          ? 'Siz (Siyah)'
+          ? t('Siz (Siyah)')
           : getBotLabelForElo(botElo)
         : mode === 'otb'
-        ? blackName.trim() || 'Siyah Oyuncu'
-        : 'Siyah Taşlar'
+        ? blackName.trim() || t('Siyah Oyuncu')
+        : t('Siyah Taşlar')
       : mode === 'vs_stockfish'
       ? humanColor === 'w'
-        ? 'Siz (Beyaz)'
+        ? t('Siz (Beyaz)')
         : getBotLabelForElo(botElo)
       : mode === 'otb'
-      ? whiteName.trim() || 'Beyaz Oyuncu'
-      : 'Beyaz Taşlar';
+      ? whiteName.trim() || t('Beyaz Oyuncu')
+      : t('Beyaz Taşlar');
 
   const bottomPlayerLabel =
     orientation === 'white'
       ? mode === 'vs_stockfish'
         ? humanColor === 'w'
-          ? 'Siz (Beyaz)'
+          ? t('Siz (Beyaz)')
           : getBotLabelForElo(botElo)
         : mode === 'otb'
-        ? whiteName.trim() || 'Beyaz Oyuncu'
-        : 'Beyaz Taşlar'
+        ? whiteName.trim() || t('Beyaz Oyuncu')
+        : t('Beyaz Taşlar')
       : mode === 'vs_stockfish'
       ? humanColor === 'b'
-        ? 'Siz (Siyah)'
+        ? t('Siz (Siyah)')
         : getBotLabelForElo(botElo)
       : mode === 'otb'
-      ? blackName.trim() || 'Siyah Oyuncu'
-      : 'Siyah Taşlar';
+      ? blackName.trim() || t('Siyah Oyuncu')
+      : t('Siyah Taşlar');
 
   const topClockSeconds = orientation === 'white' ? blackTime : whiteTime;
   const bottomClockSeconds = orientation === 'white' ? whiteTime : blackTime;
@@ -532,7 +533,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
             className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 hover:text-white transition-colors cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Ana Sayfa</span>
+            <span className="hidden sm:inline">{t('Ana Sayfa')}</span>
           </button>
 
           {/* Mode Switcher */}
@@ -547,7 +548,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               }`}
             >
               <Bot className="hidden sm:block w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Stockfish ile Oyna</span>
+              <span className="hidden lg:inline">{t('Stockfish ile Oyna')}</span>
               <span className="lg:hidden">Bot</span>
             </button>
 
@@ -561,8 +562,8 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               }`}
             >
               <Users className="hidden sm:block w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Yüz Yüze (2 Kişi)</span>
-              <span className="lg:hidden">2 Kişi</span>
+              <span className="hidden lg:inline">{t('Yüz Yüze (2 Kişi)')}</span>
+              <span className="lg:hidden">{t('2 Kişi')}</span>
             </button>
 
             <button
@@ -575,8 +576,8 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               }`}
             >
               <Compass className="hidden sm:block w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Tek Başına Çalış</span>
-              <span className="lg:hidden">Çalış</span>
+              <span className="hidden lg:inline">{t('Tek Başına Çalış')}</span>
+              <span className="lg:hidden">{t('Çalış')}</span>
             </button>
           </div>
 
@@ -587,8 +588,8 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
           >
             <Cpu className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Oyunu Analiz Et</span>
-            <span className="lg:hidden">Analiz</span>
+            <span className="hidden lg:inline">{t('Oyunu Analiz Et')}</span>
+            <span className="lg:hidden">{t('Analiz')}</span>
           </button>
         </div>
       </header>
@@ -610,7 +611,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               <span className="text-sm font-bold text-white truncate">{topPlayerLabel}</span>
               {isBotThinking && isTopTurn && mode === 'vs_stockfish' && (
                 <span className="text-[11px] text-chess-accent animate-pulse font-medium">
-                  Düşünüyor...
+                  {t('Düşünüyor...')}
                 </span>
               )}
             </div>
@@ -662,14 +663,14 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                     disabled={moveHistory.length === 0}
                     className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer"
                   >
-                    Analiz Et
+                    {t('Analiz Et')}
                   </button>
                   <button
                     type="button"
                     onClick={() => startNewGame()}
                     className="px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-200 font-semibold text-xs cursor-pointer"
                   >
-                    Yeni Oyun
+                    {t('Yeni Oyun')}
                   </button>
                 </div>
               </div>
@@ -689,7 +690,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               <span className="text-sm font-bold text-white truncate">{bottomPlayerLabel}</span>
               {isBotThinking && isBottomTurn && mode === 'vs_stockfish' && (
                 <span className="text-[11px] text-chess-accent animate-pulse font-medium">
-                  Düşünüyor...
+                  {t('Düşünüyor...')}
                 </span>
               )}
             </div>
@@ -716,7 +717,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               className="px-3.5 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
             >
               <Undo2 className="w-3.5 h-3.5" />
-              <span>Geri Al</span>
+              <span>{t('Geri Al')}</span>
             </button>
 
             <button
@@ -725,7 +726,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               className="px-3.5 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 cursor-pointer flex items-center gap-1.5"
             >
               <RotateCw className="w-3.5 h-3.5" />
-              <span>Tahtayı Çevir</span>
+              <span>{t('Tahtayı Çevir')}</span>
             </button>
 
             <button
@@ -734,7 +735,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               className="px-3.5 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 cursor-pointer flex items-center gap-1.5"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Yeni Oyun</span>
+              <span>{t('Yeni Oyun')}</span>
             </button>
 
             {mode !== 'solo_study' && !isGameOver && moveHistory.length > 0 && (
@@ -744,7 +745,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                 className="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-semibold text-red-300 cursor-pointer flex items-center gap-1.5"
               >
                 <Flag className="w-3.5 h-3.5" />
-                <span>Terk Et</span>
+                <span>{t('Terk Et')}</span>
               </button>
             )}
           </div>
@@ -758,7 +759,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-white flex items-center gap-2">
                   <SlidersHorizontal className="w-4 h-4 text-chess-accent" />
-                  <span>Stockfish Seviyesi &amp; Ayarlar</span>
+                  <span>{t('Stockfish Seviyesi & Ayarlar')}</span>
                 </h2>
                 <span className="px-2.5 py-1 rounded-lg bg-chess-accent/15 border border-chess-accent/40 text-chess-accent text-xs font-mono font-bold">
                   {botElo} ELO
@@ -784,7 +785,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                   <span>3200</span>
                 </div>
                 <div className="text-xs text-gray-300 font-medium">
-                  Seçili Bot: <strong className="text-white">{getBotLabelForElo(botElo)}</strong>
+                  {t('Seçili Bot:')} <strong className="text-white">{getBotLabelForElo(botElo)}</strong>
                 </div>
               </div>
 
@@ -802,7 +803,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 text-xs font-bold">
-                      <span className="truncate">{bot.name}</span>
+                      <span className="truncate">{t(bot.name)}</span>
                       <span className="text-[11px] font-mono text-chess-accent">{bot.elo}</span>
                     </div>
                   </button>
@@ -813,7 +814,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-chess-border/60">
                 <div>
                   <label className="block text-[11px] text-gray-400 mb-1.5 font-medium">
-                    Tarafınız
+                    {t('Tarafınız')}
                   </label>
                   <div className="flex gap-1">
                     {(['white', 'black', 'random'] as const).map((c) => (
@@ -827,7 +828,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                             : 'bg-chess-surface border-chess-border text-gray-300'
                         }`}
                       >
-                        {c === 'white' ? 'Beyaz' : c === 'black' ? 'Siyah' : 'Rastgele'}
+                        {c === 'white' ? t('Beyaz') : c === 'black' ? t('Siyah') : t('Rastgele')}
                       </button>
                     ))}
                   </div>
@@ -835,7 +836,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
 
                 <div>
                   <label className="block text-[11px] text-gray-400 mb-1.5 font-medium">
-                    Süre Koşulu
+                    {t('Süre Koşulu')}
                   </label>
                   <select
                     value={selectedTimeId}
@@ -844,7 +845,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                   >
                     {TIME_CONTROL_OPTIONS.map((tc) => (
                       <option key={tc.id} value={tc.id}>
-                        {tc.label}
+                        {t(tc.label)}
                       </option>
                     ))}
                   </select>
@@ -857,7 +858,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                 className="w-full py-2.5 rounded-xl bg-chess-accent hover:bg-chess-accentHover text-chess-dark font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
-                <span>Bu Ayarlarla Maça Başla</span>
+                <span>{t('Bu Ayarlarla Maça Başla')}</span>
               </button>
             </div>
           )}
@@ -867,31 +868,31 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
             <div className="p-5 rounded-2xl bg-chess-card border border-chess-border space-y-4">
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
                 <Users className="w-4 h-4 text-cyan-400" />
-                <span>Yüz Yüze Maç Ayarları</span>
+                <span>{t('Yüz Yüze Maç Ayarları')}</span>
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] text-gray-400 mb-1 font-medium">
-                    Beyaz Oyuncu Adı
+                    {t('Beyaz Oyuncu Adı')}
                   </label>
                   <input
                     type="text"
                     value={whiteName}
                     onChange={(e) => setWhiteName(e.target.value)}
-                    placeholder="Beyaz Oyuncu"
+                    placeholder={t('Beyaz Oyuncu')}
                     className="w-full bg-chess-surface border border-chess-border rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] text-gray-400 mb-1 font-medium">
-                    Siyah Oyuncu Adı
+                    {t('Siyah Oyuncu Adı')}
                   </label>
                   <input
                     type="text"
                     value={blackName}
                     onChange={(e) => setBlackName(e.target.value)}
-                    placeholder="Siyah Oyuncu"
+                    placeholder={t('Siyah Oyuncu')}
                     className="w-full bg-chess-surface border border-chess-border rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
                   />
                 </div>
@@ -900,7 +901,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                 <div>
                   <label className="block text-[11px] text-gray-400 mb-1 font-medium">
-                    Süre Koşulu
+                    {t('Süre Koşulu')}
                   </label>
                   <select
                     value={selectedTimeId}
@@ -909,7 +910,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                   >
                     {TIME_CONTROL_OPTIONS.map((tc) => (
                       <option key={tc.id} value={tc.id}>
-                        {tc.label}
+                        {t(tc.label)}
                       </option>
                     ))}
                   </select>
@@ -922,7 +923,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                     onChange={(e) => setAutoFlipOtb(e.target.checked)}
                     className="rounded accent-cyan-400"
                   />
-                  <span>Hamle sonrası tahtayı çevir</span>
+                  <span>{t('Hamle sonrası tahtayı çevir')}</span>
                 </label>
               </div>
 
@@ -932,7 +933,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                 className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
-                <span>Süreyi &amp; Maçı Sıfırla</span>
+                <span>{t('Süreyi & Maçı Sıfırla')}</span>
               </button>
             </div>
           )}
@@ -943,7 +944,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-white flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-emerald-400" />
-                  <span>Canlı Motor Rehberi (Çalışma Modu)</span>
+                  <span>{t('Canlı Motor Rehberi (Çalışma Modu)')}</span>
                 </h2>
                 <div className="flex items-center gap-2">
                   <button
@@ -954,17 +955,17 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                         : 'bg-chess-surface border-chess-border text-gray-400 hover:text-gray-200'
                     }`}
-                    title={showSuggestionArrows ? 'Tahtadaki öneri okunu gizle' : 'Tahtadaki öneri okunu göster'}
+                    title={showSuggestionArrows ? t('Tahtadaki öneri okunu gizle') : t('Tahtadaki öneri okunu göster')}
                   >
                     {showSuggestionArrows ? (
                       <>
                         <Eye className="w-3.5 h-3.5" />
-                        <span>Öneri Oku: Açık</span>
+                        <span>{t('Öneri Oku: Açık')}</span>
                       </>
                     ) : (
                       <>
                         <EyeOff className="w-3.5 h-3.5" />
-                        <span>Öneri Oku: Kapalı</span>
+                        <span>{t('Öneri Oku: Kapalı')}</span>
                       </>
                     )}
                   </button>
@@ -975,15 +976,16 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               </div>
 
               <p className="text-xs text-gray-400 leading-relaxed">
-                Tahtada istediğiniz hamleyi oynayın; Stockfish her hamleden sonra sıradaki taraf için{' '}
-                <strong className="text-emerald-300">yapılması gereken en iyi hamleyi</strong> yeşil ok ile gösterir.
+                {rich('Tahtada istediğiniz hamleyi oynayın; Stockfish her hamleden sonra sıradaki taraf için {best} yeşil ok ile gösterir.', {
+                  best: <strong className="text-emerald-300">{t('yapılması gereken en iyi hamleyi')}</strong>,
+                })}
               </p>
 
               {/* Top Engine Lines */}
               <div className="space-y-2">
                 {studyLines.length === 0 ? (
                   <div className="p-3 rounded-xl bg-chess-surface/60 border border-chess-border text-xs text-gray-400">
-                    {isStudyEvaluating ? 'Stockfish pozisyonu analiz ediyor...' : 'Hazır'}
+                    {isStudyEvaluating ? t('Stockfish pozisyonu analiz ediyor...') : t('Hazır')}
                   </div>
                 ) : (
                   studyLines.map((line, idx) => (
@@ -1010,7 +1012,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                           onClick={handlePlayBestStudyMove}
                           className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] shrink-0 cursor-pointer"
                         >
-                          Oyna
+                          {t('Oyna')}
                         </button>
                       )}
                     </div>
@@ -1024,15 +1026,15 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
           <div className="p-4 rounded-2xl bg-chess-card border border-chess-border">
             <div className="flex items-center justify-between mb-2.5">
               <h3 className="text-xs font-bold text-gray-300 uppercase tracking-wider">
-                Hamle Geçmişi ({moveHistory.length})
+                {t('Hamle Geçmişi')} ({moveHistory.length})
               </h3>
               <span className="text-[11px] text-gray-400">
-                Sıra: <strong className="text-white">{currentTurn === 'w' ? 'Beyaz' : 'Siyah'}</strong>
+                {t('Sıra:')} <strong className="text-white">{currentTurn === 'w' ? t('Beyaz') : t('Siyah')}</strong>
               </span>
             </div>
             {moveHistory.length === 0 ? (
               <p className="text-xs text-gray-500 py-3 text-center">
-                Başlamak için tahtada bir hamle yapın.
+                {t('Başlamak için tahtada bir hamle yapın.')}
               </p>
             ) : (
               <div className="max-h-48 overflow-y-auto flex flex-wrap gap-1.5 text-xs font-mono">

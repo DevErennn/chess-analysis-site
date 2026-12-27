@@ -1,6 +1,7 @@
 import React from 'react';
 import type { MoveClassification } from '../../types/chess';
 import { CLASSIFICATION_CONFIG } from './constants';
+import { t } from '../../i18n';
 
 interface ClassificationBadgeProps {
   classification?: MoveClassification;
@@ -19,7 +20,7 @@ export const ClassificationBadge: React.FC<ClassificationBadgeProps> = ({
 
   const config = CLASSIFICATION_CONFIG[classification];
 
-  const title = config.label;
+  const title = t(config.label);
 
   const px = {
     sm: 15,
@@ -31,7 +32,7 @@ export const ClassificationBadge: React.FC<ClassificationBadgeProps> = ({
     return (
       <img
         src={config.image}
-        alt={config.label}
+        alt={t(config.label)}
         title={title}
         style={{ width: `${px}px`, height: `${px}px` }}
         className={`object-contain inline-block shrink-0 drop-shadow-sm select-none ${className}`}
@@ -52,11 +53,11 @@ export const ClassificationBadge: React.FC<ClassificationBadgeProps> = ({
     >
       <img
         src={config.image}
-        alt={config.label}
+        alt={t(config.label)}
         style={{ width: `${px}px`, height: `${px}px` }}
         className="object-contain shrink-0 drop-shadow-sm select-none"
       />
-      <span>{config.label}</span>
+      <span>{t(config.label)}</span>
     </span>
   );
 };

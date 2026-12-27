@@ -1,3 +1,4 @@
+import { msg, t } from '../i18n';
 export type EngineProfileId = 'stockfish-16' | 'tactical-depth' | 'master-deep' | 'fast-scan';
 
 export interface EngineProfile {
@@ -31,11 +32,11 @@ export interface EngineProfile {
 export const ENGINE_PROFILES: Record<EngineProfileId, EngineProfile> = {
   'fast-scan': {
     id: 'fast-scan',
-    name: 'Hızlı İnceleme (FAST)',
+    name: msg('Hızlı İnceleme (FAST)'),
     shortName: 'FAST',
-    tagline: 'Saniyeler içinde genel bakış',
+    tagline: msg('Saniyeler içinde genel bakış'),
     description:
-      'Tüm hamleler tek geçişte, düşük derinlikte taranır. Derin doğrulama yapılmaz; ince taktikler ve Göz Alıcı hamleler kaçabilir.',
+      msg('Tüm hamleler tek geçişte, düşük derinlikte taranır. Derin doğrulama yapılmaz; ince taktikler ve Göz Alıcı hamleler kaçabilir.'),
     badgeColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
     isFast: true,
     firstPassDepth: 12,
@@ -45,15 +46,15 @@ export const ENGINE_PROFILES: Record<EngineProfileId, EngineProfile> = {
     criticalGap: 100,
     criticalRatio: 0,
     canAwardBrilliant: false,
-    highlights: ['Tek geçiş · Derinlik 12', 'Doğrulama yok', 'En hızlı sonuç'],
+    highlights: [msg('Tek geçiş · Derinlik 12'), msg('Doğrulama yok'), msg('En hızlı sonuç')],
   },
   'stockfish-16': {
     id: 'stockfish-16',
     name: 'Dengeli Analiz (NORMAL)',
     shortName: 'NORMAL',
-    tagline: 'Hız ve doğruluk dengesi',
+    tagline: msg('Hız ve doğruluk dengesi'),
     description:
-      'Tüm hamleler Derinlik 14 ile taranır, kritik hamleler Derinlik 20 ile yeniden doğrulanır. Çoğu oyun için önerilen mod.',
+      msg('Tüm hamleler Derinlik 14 ile taranır, kritik hamleler Derinlik 20 ile yeniden doğrulanır. Çoğu oyun için önerilen mod.'),
     badgeColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
     firstPassDepth: 14,
     refineDepth: 20,
@@ -62,15 +63,15 @@ export const ENGINE_PROFILES: Record<EngineProfileId, EngineProfile> = {
     criticalGap: 100,
     criticalRatio: 0.25,
     canAwardBrilliant: true,
-    highlights: ['Tarama D14 → Doğrulama D20', '2 aday hamle', 'Önerilen'],
+    highlights: [msg('Tarama D14 → Doğrulama D20'), msg('2 aday hamle'), msg('Önerilen')],
   },
   'tactical-depth': {
     id: 'tactical-depth',
-    name: 'Taktiksel Analiz (TAKTİKSEL)',
-    shortName: 'TAKTİKSEL',
-    tagline: 'Fedalar ve gizli taktikler',
+    name: msg('Taktiksel Analiz (TAKTİKSEL)'),
+    shortName: msg('TAKTİKSEL'),
+    tagline: msg('Fedalar ve gizli taktikler'),
     description:
-      '4 aday hamle aynı anda hesaplanır ve çok daha fazla hamle yeniden taranır. Fedaları, tek çözüm hamlelerini ve şah hücumlarını yakalamak için uygundur.',
+      msg('4 aday hamle aynı anda hesaplanır ve çok daha fazla hamle yeniden taranır. Fedaları, tek çözüm hamlelerini ve şah hücumlarını yakalamak için uygundur.'),
     badgeColor: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
     firstPassDepth: 14,
     refineDepth: 18,
@@ -79,15 +80,15 @@ export const ENGINE_PROFILES: Record<EngineProfileId, EngineProfile> = {
     criticalGap: 50,
     criticalRatio: 0.5,
     canAwardBrilliant: true,
-    highlights: ['Tarama D14 → Doğrulama D18', '4 aday hamle', 'Daha çok hamle doğrulanır'],
+    highlights: [msg('Tarama D14 → Doğrulama D18'), msg('4 aday hamle'), msg('Daha çok hamle doğrulanır')],
   },
   'master-deep': {
     id: 'master-deep',
     name: 'Usta Seviyesi Analiz (DEEP)',
     shortName: 'DEEP',
-    tagline: 'En derin ve en yavaş',
+    tagline: msg('En derin ve en yavaş'),
     description:
-      'Tarama Derinlik 16, kritik hamlelerde Derinlik 22 arama. En güvenilir sonuçları verir ancak uzun sürer; güçlü bilgisayarda kullanın.',
+      msg('Tarama Derinlik 16, kritik hamlelerde Derinlik 22 arama. En güvenilir sonuçları verir ancak uzun sürer; güçlü bilgisayarda kullanın.'),
     badgeColor: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
     firstPassDepth: 16,
     refineDepth: 22,
@@ -96,7 +97,7 @@ export const ENGINE_PROFILES: Record<EngineProfileId, EngineProfile> = {
     criticalGap: 70,
     criticalRatio: 0.35,
     canAwardBrilliant: true,
-    highlights: ['Tarama D16 → Doğrulama D22', '3 aday hamle', 'En güvenilir, en yavaş'],
+    highlights: [msg('Tarama D16 → Doğrulama D22'), msg('3 aday hamle'), msg('En güvenilir, en yavaş')],
   },
 };
 
@@ -140,6 +141,6 @@ export function estimateAnalysisSeconds(profile: EngineProfile, positions: numbe
 
 /** "≈ 20 sn", "≈ 2 dk" gibi okunabilir süre. */
 export function formatEstimate(seconds: number): string {
-  if (seconds < 90) return `≈ ${Math.max(5, Math.round(seconds / 5) * 5)} sn`;
-  return `≈ ${Math.round(seconds / 60)} dk`;
+  if (seconds < 90) return t('≈ {n} sn', { n: Math.max(5, Math.round(seconds / 5) * 5) });
+  return t('≈ {n} dk', { n: Math.round(seconds / 60) });
 }

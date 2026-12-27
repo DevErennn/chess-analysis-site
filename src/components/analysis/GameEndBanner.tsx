@@ -1,6 +1,7 @@
 import React from 'react';
 import type { GameEndInfo, StickerType } from '../../lib/gameEnd';
 import { GameEndSticker } from './GameEndSticker';
+import { t } from '../../i18n';
 
 interface GameEndBannerProps {
   info: GameEndInfo;
@@ -34,7 +35,7 @@ export const GameEndBanner: React.FC<GameEndBannerProps> = ({ info, result, clas
   return (
     <div
       role="status"
-      aria-label={`Oyun sonucu: ${info.title}`}
+      aria-label={t('Oyun sonucu: {title}', { title: info.title })}
       className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${tone} ${className}`}
     >
       <div className="flex items-center -space-x-2 shrink-0">

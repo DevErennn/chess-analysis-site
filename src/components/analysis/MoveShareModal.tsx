@@ -18,6 +18,7 @@ import type { GameMetadata, MoveAnalysis } from '../../types/chess';
 import { CLASSIFICATION_CONFIG } from './constants';
 import { getPieceImage, preloadAllPieces } from '../../lib/chessPieceSvgs';
 import { SITE_HOST, SITE_NAME, SITE_URL } from '../../lib/siteInfo';
+import { t, rich } from '../../i18n';
 
 interface MoveShareModalProps {
   isOpen: boolean;
@@ -90,16 +91,16 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
   }, [isOpen]);
 
   // Safe names and details
-  const whiteName = metadata?.white?.name || 'Beyaz Oyuncu';
-  const blackName = metadata?.black?.name || 'Siyah Oyuncu';
+  const whiteName = t(metadata?.white?.name || 'Beyaz Oyuncu');
+  const blackName = t(metadata?.black?.name || 'Siyah Oyuncu');
   const whiteRating = metadata?.white?.rating ? `(${metadata.white.rating})` : '';
   const blackRating = metadata?.black?.rating ? `(${metadata.black.rating})` : '';
   const matchResult = metadata?.result || '*';
 
   // Move details
-  const moveSan = activeMove?.san || 'Hamle';
+  const moveSan = activeMove?.san || t('Hamle');
   const moveNumber = activeMove?.moveNumber ? `${activeMove.moveNumber}.${activeMove.color === 'b' ? '..' : ''} ` : '';
-  const moveFullText = activeMove ? `${moveNumber}${moveSan}` : 'Mevcut Pozisyon';
+  const moveFullText = activeMove ? `${moveNumber}${moveSan}` : t('Mevcut Pozisyon');
   const classification = activeMove?.classification || 'best';
   const classConfig = CLASSIFICATION_CONFIG[classification] || CLASSIFICATION_CONFIG.best;
 
@@ -114,19 +115,19 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     return `${cp >= 0 ? '+' : ''}${scoreVal}`;
   }, [activeMove]);
 
-  const moveLabel = classConfig.label;
+  const moveLabel = t(classConfig.label);
 
   // Social share text
   const shareText = useMemo(() => {
-    const moveLine = activeMove ? `Hamle: ${moveFullText} (${moveLabel})` : 'Pozisyon';
+    const moveLine = activeMove ? `${t('Hamle')}: ${moveFullText} (${moveLabel})` : t('Pozisyon');
     return [
-      'Hey, satrançta yaptığım şu hamleye bak!',
+      t('Hey, satrançta yaptığım şu hamleye bak!'),
       '',
       moveLine,
-      `Değerlendirme: ${evalScoreText}`,
+      `${t('Değerlendirme:')} ${evalScoreText}`,
       `${whiteName} - ${blackName}`,
       '',
-      `Sen de maçlarını ${SITE_NAME} ile ücretsiz analiz et: ${SITE_URL}`,
+      t('Sen de maçlarını {NAME} ile ücretsiz analiz et: {URL}', { NAME: SITE_NAME, URL: SITE_URL }),
     ].join('\n');
   }, [activeMove, moveFullText, moveLabel, evalScoreText, whiteName, blackName]);
 
@@ -180,7 +181,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     ctx.textAlign = 'right';
     ctx.fillStyle = MUTED;
     ctx.font = `600 24px ${FONT}`;
-    ctx.fillText('Hey, yaptığım hamleye bak!', width - pad, headerY + logoSize / 2);
+    ctx.fillText(t('Hey, yaptığım hamleye bak!'), width - pad, headerY + logoSize / 2);
 
     // 3. Oyuncular (renk noktaları emoji yerine çizilir)
     const playersY = headerY + logoSize + (square ? 58 : 110);
@@ -363,14 +364,14 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     ctx.font = `700 ${square ? 24 : 30}px ${FONT}`;
     const ctaY = footerY + footerH / 2 + 2;
     if (square) {
-      ctx.fillText('Maçlarını ücretsiz analiz et', pad, ctaY);
+      ctx.fillText(t('Maçlarını ücretsiz analiz et'), pad, ctaY);
       ctx.textAlign = 'right';
       ctx.fillStyle = ACCENT;
       ctx.font = `800 26px ${FONT}`;
       ctx.fillText(SITE_HOST, width - pad, ctaY);
     } else {
       ctx.textAlign = 'center';
-      ctx.fillText('Maçlarını ücretsiz analiz et', width / 2, ctaY - 22);
+      ctx.fillText(t('Maçlarını ücretsiz analiz et'), width / 2, ctaY - 22);
       ctx.fillStyle = ACCENT;
       ctx.font = `800 34px ${FONT}`;
       ctx.fillText(SITE_HOST, width / 2, ctaY + 24);
@@ -476,7 +477,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Hey, yaptığım hamleye bak!',
+          title: t('Hey, yaptığım hamleye bak!'),
           text: shareText,
           url: SITE_URL,
         });
@@ -501,7 +502,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
           type="button"
           onClick={onClose}
           className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 p-2 rounded-xl text-gray-400 hover:text-white hover:bg-chess-surface border border-transparent hover:border-chess-border transition-colors cursor-pointer z-10"
-          aria-label="Kapat"
+          aria-label={t('Kapat')}
         >
           <X className="w-5 h-5" />
         </button>
@@ -513,13 +514,13 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
           </div>
           <div>
             <h3 id="move-share-title" className="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-2">
-              Hey, Yaptığım Hamleye Bak!
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-chess-surface text-gray-400 border border-chess-border font-semibold">
-                Görsel Kart
+              {t('Hey, Yaptığım Hamleye Bak!')}
+              <span className="hidden sm:inline-block whitespace-nowrap text-[11px] px-2 py-0.5 rounded-full bg-chess-surface text-gray-400 border border-chess-border font-semibold">
+                {t('Görsel Kart')}
               </span>
             </h3>
             <p className="text-xs text-gray-400">
-              Hamleni ve site bağlantısını içeren paylaşım kartı
+              {t('Hamleni ve site bağlantısını içeren paylaşım kartı')}
             </p>
           </div>
         </div>
@@ -527,10 +528,10 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
         {/* Modal Body */}
         <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
           {/* Aspect Ratio Switcher */}
-          <div className="flex items-center justify-between gap-2 bg-chess-surface p-1.5 rounded-xl border border-chess-border text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-chess-surface p-1.5 rounded-xl border border-chess-border text-xs">
             <span className="text-gray-400 font-semibold px-2 flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-chess-accent" />
-              <span>Kart Formatı:</span>
+              <span>{t('Kart Formatı:')}</span>
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -543,7 +544,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
                 }`}
               >
                 <Square className="w-3.5 h-3.5" />
-                <span>1:1 Kare (Post)</span>
+                <span>{t('1:1 Kare (Post)')}</span>
               </button>
 
               <button
@@ -556,7 +557,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5" />
-                <span>9:16 Dikey (Hikaye)</span>
+                <span>{t('9:16 Dikey (Hikaye)')}</span>
               </button>
             </div>
           </div>
@@ -567,7 +568,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
               <div className="relative group max-h-[46dvh] flex items-center justify-center">
                 <img
                   src={previewDataUrl}
-                  alt="Hey yaptığım hamleye bak kartı"
+                  alt={t('Hey yaptığım hamleye bak kartı')}
                   className={`rounded-xl shadow-2xl object-contain border border-chess-border/80 max-h-[44dvh] ${
                     aspectRatio === '1:1' ? 'aspect-square' : 'aspect-[9/16]'
                   }`}
@@ -579,7 +580,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
             ) : (
               <div className="py-20 text-center text-gray-400 text-xs">
                 <Sparkles className="w-6 h-6 mx-auto mb-2 text-chess-accent animate-spin" />
-                <span>Görsel kart hazırlanıyor...</span>
+                <span>{t('Görsel kart hazırlanıyor...')}</span>
               </div>
             )}
           </div>
@@ -595,7 +596,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
                 className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-chess-accent hover:bg-chess-accent/90 text-chess-dark font-extrabold text-xs transition-all shadow-md shadow-chess-accent/20 cursor-pointer disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />
-                <span>{downloadSuccess ? 'Görsel İndirildi!' : 'Görseli İndir (PNG)'}</span>
+                <span>{downloadSuccess ? t('Görsel İndirildi!') : t('Görseli İndir (PNG)')}</span>
               </button>
 
               {/* WhatsApp Share Button */}
@@ -605,7 +606,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
                 className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>WhatsApp'ta Paylaş</span>
+                <span>{t('WhatsApp\'ta Paylaş')}</span>
               </button>
             </div>
 
@@ -619,12 +620,12 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
                 {copiedImage || copiedText ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-emerald-400">{copiedImage ? 'Görsel Kopyalandı!' : 'Metin Kopyalandı!'}</span>
+                    <span className="text-emerald-400">{copiedImage ? t('Görsel Kopyalandı!') : t('Metin Kopyalandı!')}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5 text-gray-400" />
-                    <span>Görseli / Metni Kopyala</span>
+                    <span>{t('Görseli / Metni Kopyala')}</span>
                   </>
                 )}
               </button>
@@ -636,7 +637,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
                 className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-300 hover:text-white font-semibold text-xs transition-colors cursor-pointer"
               >
                 <Share2 className="w-3.5 h-3.5 text-gray-400" />
-                <span>Instagram / Diğer</span>
+                <span>{t('Instagram / Diğer')}</span>
               </button>
             </div>
           </div>
@@ -644,12 +645,12 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
           {/* Social tip alert */}
           <div className="p-2.5 rounded-xl bg-chess-surface/60 border border-chess-border/60 text-[11px] text-gray-400 leading-relaxed flex items-center gap-2">
             <span>
-              <strong>İpucu:</strong> "Görseli İndir" ile kartı Instagram hikâyesine veya WhatsApp durumuna yükleyebilirsin. Dikey format hikâyeler için daha uygundur.
+              <strong>{t('İpucu:')}</strong> {t('"Görseli İndir" ile kartı Instagram hikâyesine veya WhatsApp durumuna yükleyebilirsin. Dikey format hikâyeler için daha uygundur.')}
             </span>
           </div>
 
           <p className="text-[11px] text-gray-500 text-center">
-            Kartta ve paylaşım metninde <span className="text-gray-300 font-semibold">{SITE_HOST}</span> bağlantısı yer alır.
+            {rich('Kartta ve paylaşım metninde {host} bağlantısı yer alır.', { host: <span className="text-gray-200 font-semibold">{SITE_HOST}</span> })}
           </p>
         </div>
       </div>

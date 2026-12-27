@@ -1,6 +1,7 @@
 import React from 'react';
 import { ENGINE_NAME } from '../../lib/engineInfo';
 import { Wrench, ShieldAlert, Sparkles, RefreshCw } from 'lucide-react';
+import { t } from '../../i18n';
 
 export const MaintenancePage: React.FC = () => {
   return (
@@ -21,27 +22,27 @@ export const MaintenancePage: React.FC = () => {
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-semibold">
             <ShieldAlert className="w-3.5 h-3.5" />
-            <span>Planlı Bakım Çalışması</span>
+            <span>{t('Planlı Bakım Çalışması')}</span>
           </div>
           <h1 className="text-2xl font-black tracking-tight text-white">
-            Kısa Bir Mola Veriyoruz!
+            {t('Kısa Bir Mola Veriyoruz!')}
           </h1>
           <p className="text-sm text-gray-400 leading-relaxed">
-            Satranç motorumuz ve analiz algoritmalarımız üzerinde performans ve doğruluk iyileştirmeleri yapılıyor. Çok yakında yeniden hizmetinizdeyiz.
+            {t('Satranç motorumuz ve analiz algoritmalarımız üzerinde performans ve doğruluk iyileştirmeleri yapılıyor. Çok yakında yeniden hizmetinizdeyiz.')}
           </p>
         </div>
 
         {/* Estimated Time / Status Card */}
         <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 text-left space-y-2">
           <div className="flex items-center justify-between text-xs text-gray-400">
-            <span>Durum:</span>
+            <span>{t('Durum:')}</span>
             <span className="font-semibold text-amber-400 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-              Güncelleme Sürüyor
+              {t('Güncelleme Sürüyor')}
             </span>
           </div>
           <div className="flex items-center justify-between text-xs text-gray-400">
-            <span>Motor:</span>
+            <span>{t('Motor:')}</span>
             <span className="font-mono text-gray-300">{ENGINE_NAME}</span>
           </div>
         </div>
@@ -53,7 +54,7 @@ export const MaintenancePage: React.FC = () => {
           className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-amber-500/20 cursor-pointer active:scale-[0.98]"
         >
           <RefreshCw className="w-4 h-4" />
-          Sayfayı Yenile
+          {t('Sayfayı Yenile')}
         </button>
       </div>
 

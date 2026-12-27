@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { getEngineStatus, subscribeEngineStatus, type EngineStatus } from '../../lib/stockfishService';
+import { t, msg, getLocale } from '../../i18n';
 
 /** Build revision of the engine/analysis logic - bump when the analysis behaviour changes. */
 const ANALYSIS_REVISION = 'r3';
 
 const STATE_LABEL: Record<EngineStatus['state'], string> = {
-  idle: 'beklemede',
-  loading: 'yükleniyor…',
-  ready: 'hazır',
-  fallback: 'yedek motor (yavaş)',
-  error: 'HATA',
+  idle: msg('beklemede'),
+  loading: msg('yükleniyor…'),
+  ready: msg('hazır'),
+  fallback: msg('yedek motor (yavaş)'),
+  error: msg('HATA'),
 };
 
 /**
@@ -23,17 +24,17 @@ export function VersionFooter() {
   const built = new Date(__BUILD_TIME__);
   const builtText = Number.isNaN(built.getTime())
     ? __BUILD_TIME__
-    : built.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+    : built.toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' });
   const bad = status.state === 'error' || status.state === 'fallback';
 
   return (
     <footer className="w-full px-4 py-3 text-center text-[11px] leading-relaxed text-gray-500 select-text">
       <span>
-        Sürüm v{__APP_VERSION__} · {ANALYSIS_REVISION} · commit {__BUILD_SHA__} · derleme {builtText}
+        {t('Sürüm')} v{__APP_VERSION__} · {ANALYSIS_REVISION} · commit {__BUILD_SHA__} · {t('derleme')} {builtText}
       </span>
       <span className="mx-2">|</span>
       <span className={bad ? 'text-red-400' : ''}>
-        Motor: {status.engine} – {STATE_LABEL[status.state]}
+        {t('Motor:')} {status.engine} – {t(STATE_LABEL[status.state])}
         {status.message ? ` (${status.message})` : ''}
       </span>
     </footer>
