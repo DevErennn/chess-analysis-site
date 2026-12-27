@@ -3,6 +3,7 @@ import { basicEndgames } from './lessons/basicEndgames';
 import { basicMates } from './lessons/basicMates';
 import { basicTactics } from './lessons/basicTactics';
 import { boardAndPieces } from './lessons/boardAndPieces';
+import { calculation } from './lessons/calculation';
 import { checkAndDraw } from './lessons/checkAndDraw';
 import { openingPrinciples } from './lessons/openingPrinciples';
 import { pawnStructures } from './lessons/pawnStructures';
@@ -53,7 +54,7 @@ export const LEARN_LEVELS: LearnLevel[] = [
     focus: 'Uzun vadeli düşün, disiplinli hesapla.',
     modules: [
       plansAndTrades,
-      planned('calculation', 'Hesaplama Teknikleri', 'Aday hamleler ve zorlayıcı hamle sırası'),
+      calculation,
       planned('prophylaxis', 'Profilaksi', 'Rakibin planını önceden görüp engelleme'),
       planned('dynamic-static', 'Dinamik ve Statik Üstünlük', 'Konumsal feda, inisiyatif ve zaman avantajı'),
       planned('classic-games', 'Klasik Oyunlar', 'Dünya şampiyonlarının öğretici maçları'),
