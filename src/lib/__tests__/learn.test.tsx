@@ -70,6 +70,59 @@ describe('ders içeriği', () => {
   });
 });
 
+describe('şah, mat ve beraberlik modülü', () => {
+  const stepOf = (id: string, no: number) => lessons.find((l) => l.id === id)!.steps[no - 1];
+  const after = (id: string, no: number, answer = 0) => {
+    const chess = lessonChess(stepOf(id, no).fen);
+    chess.move((stepOf(id, no) as MoveStep).answers[answer]);
+    return chess;
+  };
+  const checkers = (chess: ReturnType<typeof lessonChess>) => {
+    const king = chess.findPiece({ type: 'k', color: chess.turn() })[0];
+    return chess.attackers(king, chess.turn() === 'w' ? 'b' : 'w').length;
+  };
+
+  it('mat soruları mattır ve başka mat hamlesi yoktur', () => {
+    for (const [id, no] of [['double-check', 5], ['checkmate', 2], ['checkmate', 4], ['checkmate', 5], ['stalemate', 2]] as const) {
+      const step = stepOf(id, no) as MoveStep;
+      const mates = lessonChess(step.fen).moves({ verbose: true }).filter((m) => m.san.endsWith('#')).map((m) => m.lan);
+      expect(mates, `${id}#${no}`).toEqual(step.answers);
+    }
+    for (const no of [1, 3]) expect(lessonChess(stepOf('checkmate', no).fen).isCheckmate()).toBe(true);
+  });
+
+  it('şah ve çifte şah örnekleri doğrudur', () => {
+    for (const a of [0, 1]) {
+      expect(checkers(after('check', 2, a))).toBe(1);
+      expect(checkers(after('double-check', 3, a))).toBe(2);
+    }
+    expect(checkers(lessonChess(stepOf('double-check', 2).fen))).toBe(2);
+    for (const no of [3, 4, 5]) expect(lessonChess(stepOf('check', no).fen).isCheck()).toBe(true);
+  });
+
+  it('pat ve beraberlik örnekleri doğrudur', () => {
+    expect(lessonChess(stepOf('stalemate', 1).fen).isStalemate()).toBe(true);
+    expect(lessonChess(stepOf('stalemate', 3).fen).isStalemate()).toBe(false);
+    const trap = lessonChess(stepOf('stalemate', 2).fen);
+    trap.move('Qg6');
+    expect(trap.isStalemate()).toBe(true);
+    const blockade = after('stalemate', 4);
+    blockade.move('Ke3');
+    expect(blockade.isStalemate()).toBe(true);
+    expect(lessonChess(stepOf('draws', 1).fen).isInsufficientMaterial()).toBe(true);
+    expect(after('draws', 2).isInsufficientMaterial()).toBe(true);
+  });
+
+  it('sürekli şahta siyahın her cevabı zorunludur', () => {
+    const chess = after('draws', 5);
+    for (const [reply, check] of [['Kh7', 'Qh5+'], ['Kg8', 'Qe8+'], ['Kh7', 'Qh5+']]) {
+      expect(chess.moves()).toEqual([reply]);
+      chess.move(reply);
+      expect(chess.move(check).san).toBe(check);
+    }
+  });
+});
+
 describe('hamle denetimi', () => {
   const step = lessons.find((l) => l.id === 'king')!.steps[4] as MoveStep;
   it('doğru, yanlış ve kural dışı hamleyi ayırır', () => {

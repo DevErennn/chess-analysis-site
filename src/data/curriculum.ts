@@ -1,5 +1,6 @@
 import type { LearnLevel, LearnModule } from '../lib/learn';
 import { boardAndPieces } from './lessons/boardAndPieces';
+import { checkAndDraw } from './lessons/checkAndDraw';
 
 const planned = (id: string, title: string, summary: string): LearnModule => ({ id, title, summary, lessons: [] });
 
@@ -10,7 +11,7 @@ export const LEARN_LEVELS: LearnLevel[] = [
     focus: 'Kuralları öğren, ilk matını yap.',
     modules: [
       boardAndPieces,
-      planned('check-and-draw', 'Şah, Mat ve Beraberlik', 'Şah çekme, çifte şah, mat, pat ve beraberlik yolları'),
+      checkAndDraw,
       planned('special-rules', 'Özel Kurallar', 'Kısa ve uzun rok, geçerken alma, terfi'),
       planned('basic-mates', 'Temel Matlar', 'Merdiven matı ve tek vezirle mat'),
     ],
