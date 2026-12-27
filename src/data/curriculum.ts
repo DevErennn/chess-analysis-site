@@ -15,9 +15,12 @@ import { positionalPlay } from './lessons/positionalPlay';
 import { prophylaxis } from './lessons/prophylaxis';
 import { repertoire } from './lessons/repertoire';
 import { rookEndgames } from './lessons/rookEndgames';
+import { complexEndgames } from './lessons/complexEndgames';
+import { gameAnalysis } from './lessons/gameAnalysis';
+import { opponentPrep } from './lessons/opponentPrep';
+import { novelties } from './lessons/novelties';
+import { tournament } from './lessons/tournament';
 import { specialRules } from './lessons/specialRules';
-
-const planned = (id: string, title: string, summary: string): LearnModule => ({ id, title, summary, lessons: [] });
 
 export const LEARN_LEVELS: LearnLevel[] = [
   {
@@ -70,8 +73,8 @@ export const LEARN_LEVELS: LearnLevel[] = [
     focus: 'Teoriyi derinleştir, hata payını azalt.',
     modules: [
       openingTheory,
-      planned('complex-endgames', 'Karmaşık Oyun Sonları', 'Fil ve at uyumu, vezir oyun sonları, geçişler'),
-      planned('game-analysis', 'Oyun Analizi Yöntemi', 'Önce motorsuz analiz, sonra motorla kıyas'),
+      complexEndgames,
+      gameAnalysis,
     ],
   },
   {
@@ -79,9 +82,9 @@ export const LEARN_LEVELS: LearnLevel[] = [
     title: 'Turnuva Oyuncusu',
     focus: 'Rakibe hazırlan, turnuvayı yönet.',
     modules: [
-      planned('opponent-prep', 'Rakip Analizi', 'Veri tabanıyla rakibe özel açılış hazırlığı'),
-      planned('novelties', 'Yenilik Geliştirme', 'Bilinen hatlarda motor destekli yeni fikirler'),
-      planned('tournament', 'Turnuva Yönetimi', 'Zaman kontrolü, kondisyon ve psikoloji'),
+      opponentPrep,
+      novelties,
+      tournament,
     ],
   },
 ];
