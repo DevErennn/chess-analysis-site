@@ -1,4 +1,5 @@
 import React from 'react';
+import { useEscapeToClose } from '../../lib/useEscapeToClose';
 import { ENGINE_NAME } from '../../lib/engineInfo';
 import { 
   X, 
@@ -23,11 +24,17 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   onClose,
   onOpenFeedback,
 }) => {
-  if (!isOpen) return null;
-
   const handleSkip = () => {
     sessionStorage.setItem('chess_review_welcomed', 'true');
     onClose();
+  };
+  useEscapeToClose(isOpen, handleSkip);
+
+  if (!isOpen) return null;
+
+  const handleNeverShow = () => {
+    localStorage.setItem('chess_review_welcomed', 'true');
+    handleSkip();
   };
 
   const handleSupportAndFeedback = () => {
@@ -70,7 +77,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
 
         {/* Modal Content */}
         <div className="p-5 sm:p-7 overflow-y-auto flex-1 space-y-5">
-          <div className="pr-16 sm:pr-20 space-y-2">
+          <div className="pt-9 sm:pt-0 sm:pr-20 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-chess-accent/15 border border-chess-accent/30 text-chess-accent text-xs font-bold tracking-wide">
                 <Sparkles className="w-3.5 h-3.5" />
@@ -176,7 +183,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
         <div className="p-4 sm:p-5 border-t border-chess-border bg-chess-surface/80 flex items-center justify-between gap-3 shrink-0">
           <button
             type="button"
-            onClick={handleSkip}
+            onClick={handleNeverShow}
             className="text-xs text-gray-400 hover:text-white transition-colors cursor-pointer font-medium px-2 py-1"
           >
             Atla ve Bir Daha Gösterme

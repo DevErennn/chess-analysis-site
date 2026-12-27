@@ -12,6 +12,7 @@ import {
   Sparkles,
   Layers
 } from 'lucide-react';
+import { useEscapeToClose } from '../../lib/useEscapeToClose';
 import { ENGINE_NAME } from '../../lib/engineInfo';
 import type { GameMetadata, MoveAnalysis } from '../../types/chess';
 import { CLASSIFICATION_CONFIG } from './constants';
@@ -405,6 +406,8 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
       console.error('Error generating card preview:', err);
     }
   }, [isOpen, aspectRatio, drawCard]);
+
+  useEscapeToClose(isOpen, onClose);
 
   if (!isOpen) return null;
 

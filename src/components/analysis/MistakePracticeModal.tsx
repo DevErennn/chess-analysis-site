@@ -13,6 +13,7 @@ import {
   Sparkles,
   Award
 } from 'lucide-react';
+import { useEscapeToClose } from '../../lib/useEscapeToClose';
 import type { MoveAnalysis } from '../../types/chess';
 import { CLASSIFICATION_CONFIG } from './constants';
 import { playBrilliantSound, playMoveSound } from '../../lib/soundEffects';
@@ -50,6 +51,8 @@ export const MistakePracticeModal: React.FC<MistakePracticeModalProps> = ({
 
   const currentMistake = mistakeMoves[currentIndex];
   const boardFen = playedFen ?? currentMistake?.fenBefore ?? '';
+
+  useEscapeToClose(isOpen, onClose);
 
   if (!isOpen) return null;
 

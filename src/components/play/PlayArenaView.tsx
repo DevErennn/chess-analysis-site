@@ -540,43 +540,43 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
             <button
               type="button"
               onClick={() => handleModeChange('vs_stockfish')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer ${
                 mode === 'vs_stockfish'
                   ? 'bg-chess-accent text-chess-dark font-bold shadow'
                   : 'text-gray-300 hover:text-white'
               }`}
             >
-              <Bot className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Stockfish ile Oyna</span>
-              <span className="sm:hidden">Bot</span>
+              <Bot className="hidden sm:block w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Stockfish ile Oyna</span>
+              <span className="lg:hidden">Bot</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleModeChange('otb')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer ${
                 mode === 'otb'
                   ? 'bg-cyan-500 text-slate-950 font-bold shadow'
                   : 'text-gray-300 hover:text-white'
               }`}
             >
-              <Users className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Yüz Yüze (2 Kişi)</span>
-              <span className="sm:hidden">2 Kişi</span>
+              <Users className="hidden sm:block w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Yüz Yüze (2 Kişi)</span>
+              <span className="lg:hidden">2 Kişi</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleModeChange('solo_study')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer ${
                 mode === 'solo_study'
                   ? 'bg-emerald-500 text-slate-950 font-bold shadow'
                   : 'text-gray-300 hover:text-white'
               }`}
             >
-              <Compass className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Tek Başına Çalış</span>
-              <span className="sm:hidden">Çalış</span>
+              <Compass className="hidden sm:block w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Tek Başına Çalış</span>
+              <span className="lg:hidden">Çalış</span>
             </button>
           </div>
 
@@ -587,8 +587,8 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
           >
             <Cpu className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Oyunu Analiz Et</span>
-            <span className="sm:hidden">Analiz</span>
+            <span className="hidden lg:inline">Oyunu Analiz Et</span>
+            <span className="lg:hidden">Analiz</span>
           </button>
         </div>
       </header>

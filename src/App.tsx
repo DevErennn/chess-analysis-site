@@ -72,7 +72,8 @@ function App() {
   // Yükleme ekranı bittiğinde ilk olarak Hoş Geldiniz & Bilgilendirme modalı açılsın
   const handleSplashFinish = () => {
     setShowSplash(false);
-    const hasSeenWelcome = sessionStorage.getItem('chess_review_welcomed');
+    const hasSeenWelcome =
+      sessionStorage.getItem('chess_review_welcomed') ?? localStorage.getItem('chess_review_welcomed');
     if (!hasSeenWelcome) {
       setTimeout(() => {
         setIsWelcomeOpen(true);

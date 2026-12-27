@@ -364,7 +364,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
               <div className="space-y-1">
                 {isTask && (
                   <p className="flex justify-between text-xs font-bold text-amber-400 tabular-nums">
-                    <span>Sıra sende</span>
+                    <span>{attempt.failure ? 'Deneme bitti' : attempt.solved ? 'Çözüldü' : 'Sıra sende'}</span>
                     {step.kind === 'mate' && (
                       <span className="text-gray-300">
                         Hamle {attempt.ply} / {step.maxMoves}

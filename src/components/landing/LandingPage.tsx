@@ -224,7 +224,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div
             role="tablist"
             aria-label="Bölümler"
-            className="grid grid-cols-3 sm:grid-cols-7 p-1.5 rounded-2xl bg-chess-surface border border-chess-border mb-6 shadow-inner gap-1"
+            className="grid grid-cols-12 md:grid-cols-7 p-1.5 rounded-2xl bg-chess-surface border border-chess-border mb-6 shadow-inner gap-1"
           >
             {TABS.map(({ id, label, Icon }) => {
               const isActive = activeTab === id;
@@ -235,7 +235,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => handleTabChange(id)}
-                  className={`min-h-11 flex items-center justify-center gap-1.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap border max-sm:last:col-span-3 ${
+                  className={`min-h-11 flex max-md:flex-col items-center justify-center gap-1 md:gap-1.5 px-1 md:px-2 max-md:py-1.5 rounded-xl text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap border max-md:col-span-3 max-md:[&:nth-child(n+5)]:col-span-4 ${
                     isActive
                       ? 'bg-chess-card text-white border-chess-border shadow-md'
                       : 'text-gray-400 border-transparent hover:text-gray-200 hover:bg-chess-card/40'

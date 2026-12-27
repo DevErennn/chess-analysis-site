@@ -11,6 +11,7 @@ import {
   BookOpen,
   Image as ImageIcon
 } from 'lucide-react';
+import { useEscapeToClose } from '../../lib/useEscapeToClose';
 import { ENGINE_NAME } from '../../lib/engineInfo';
 import type { GameMetadata, GameAnalysisResult } from '../../types/chess';
 import type { OpeningInfo } from '../../lib/openingExplorer';
@@ -35,6 +36,8 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [downloadingCard, setDownloadingCard] = useState(false);
   const [cardSuccess, setCardSuccess] = useState(false);
+
+  useEscapeToClose(isOpen, onClose);
 
   if (!isOpen) return null;
 

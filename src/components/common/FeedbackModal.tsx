@@ -10,6 +10,7 @@ import {
   HeartHandshake,
   Loader2
 } from 'lucide-react';
+import { useEscapeToClose } from '../../lib/useEscapeToClose';
 import { GithubIcon } from './GithubIcon';
 
 interface FeedbackModalProps {
@@ -29,6 +30,19 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
   const [formError, setFormError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  const handleClose = () => {
+    setSubmitted(false);
+    setIsSending(false);
+    setMessage('');
+    setName('');
+    setEmail('');
+    setEmailError(null);
+    setFormError(null);
+    onClose();
+  };
+  // Yanlışlıkla basılan Escape yazılan mesajı silmesin.
+  useEscapeToClose(isOpen, submitted ? handleClose : onClose);
 
   if (!isOpen) return null;
 
@@ -119,17 +133,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     setSubmitted(true);
   };
 
-  const handleClose = () => {
-    setSubmitted(false);
-    setIsSending(false);
-    setMessage('');
-    setName('');
-    setEmail('');
-    setEmailError(null);
-    setFormError(null);
-    onClose();
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
@@ -162,7 +165,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 <div>
                   <h3 id="feedback-title" className="text-xl font-black text-white tracking-tight flex items-center gap-2">
                     Görüş ve Önerileriniz
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-chess-accent/20 text-chess-accent font-bold uppercase tracking-wider">
+                    <span className="hidden sm:inline text-[11px] px-2 py-0.5 rounded-full bg-chess-accent/20 text-chess-accent font-bold uppercase tracking-wider">
                       Geri Bildirim
                     </span>
                   </h3>
