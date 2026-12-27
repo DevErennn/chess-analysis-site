@@ -4,6 +4,7 @@ import { LandingPage } from './components/landing/LandingPage';
 import { AnalysisView } from './components/analysis/AnalysisView';
 import { PlayArenaView, type PlayMode } from './components/play/PlayArenaView';
 import { PuzzleView } from './components/puzzles/PuzzleView';
+import { LearnView } from './components/learn/LearnView';
 import { MaintenancePage } from './components/maintenance/MaintenancePage';
 import { FeedbackModal } from './components/common/FeedbackModal';
 import { WelcomeModal } from './components/common/WelcomeModal';
@@ -100,7 +101,7 @@ function App() {
   };
 
   const handleBackToLanding = () => {
-    if (['analysis', 'play', 'puzzles'].includes(window.history.state?.viewMode)) {
+    if (['analysis', 'play', 'puzzles', 'learn'].includes(window.history.state?.viewMode)) {
       window.history.back();
       return;
     }
@@ -110,10 +111,10 @@ function App() {
     });
   };
 
-  const handleOpenPuzzles = () => {
+  const openFromLanding = (view: 'puzzles' | 'learn') => {
     landingScrollYRef.current = window.scrollY;
-    setViewMode('puzzles');
-    window.history.pushState({ viewMode: 'puzzles' }, '');
+    setViewMode(view);
+    window.history.pushState({ viewMode: view }, '');
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
@@ -139,7 +140,8 @@ function App() {
         <LandingPage 
           onSelectGame={handleSelectGame} 
           onOpenPlayMode={handleOpenPlayMode}
-          onOpenPuzzles={handleOpenPuzzles}
+          onOpenPuzzles={() => openFromLanding('puzzles')}
+          onOpenLearn={() => openFromLanding('learn')}
           isActive={viewMode === 'landing'}
           onOpenFeedback={() => setIsFeedbackOpen(true)} 
           onOpenWelcome={() => setIsWelcomeOpen(true)}
@@ -159,6 +161,12 @@ function App() {
       {viewMode === 'puzzles' && (
         <ErrorBoundary onBack={handleBackToLanding} fallbackTitle="Bulmaca ekranı yüklenemedi">
           <PuzzleView onBack={handleBackToLanding} />
+        </ErrorBoundary>
+      )}
+
+      {viewMode === 'learn' && (
+        <ErrorBoundary onBack={handleBackToLanding} fallbackTitle="Ders ekranı yüklenemedi">
+          <LearnView onBack={handleBackToLanding} />
         </ErrorBoundary>
       )}
 

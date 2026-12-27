@@ -13,6 +13,7 @@ import {
   BookOpen,
   Gamepad2,
   Puzzle,
+  GraduationCap,
   type LucideIcon
 } from 'lucide-react';
 import { GithubIcon } from '../common/GithubIcon';
@@ -21,6 +22,7 @@ import { ChessComImporter } from './ChessComImporter';
 import { LichessImporter } from './LichessImporter';
 import { OpeningsExplorerCard } from './OpeningsExplorerCard';
 import { PuzzlesCard } from './PuzzlesCard';
+import { LearnCard } from './LearnCard';
 import { ENGINE_NAME } from '../../lib/engineInfo';
 import { PlayModesCard } from './PlayModesCard';
 import type { PlayMode } from '../play/PlayArenaView';
@@ -35,12 +37,14 @@ const TABS: Array<{ id: LandingTab; label: string; Icon: LucideIcon }> = [
   { id: 'openings', label: 'Açılışlar', Icon: BookOpen },
   { id: 'puzzles', label: 'Bulmacalar', Icon: Puzzle },
   { id: 'play', label: 'Oyna', Icon: Gamepad2 },
+  { id: 'learn', label: 'Öğren', Icon: GraduationCap },
 ];
 
 interface LandingPageProps {
   onSelectGame: (pgn: string, metadata: GameMetadata) => void;
   onOpenPlayMode?: (mode: PlayMode) => void;
   onOpenPuzzles?: () => void;
+  onOpenLearn?: () => void;
   /** Sayfa başka bir ekranın arkasında gizliyken false olur. */
   isActive?: boolean;
   onOpenFeedback?: () => void;
@@ -51,6 +55,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onSelectGame, 
   onOpenPlayMode,
   onOpenPuzzles,
+  onOpenLearn,
   isActive = true,
   onOpenFeedback,
   onOpenWelcome
@@ -219,7 +224,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div
             role="tablist"
             aria-label="Bölümler"
-            className="grid grid-cols-3 sm:grid-cols-6 p-1.5 rounded-2xl bg-chess-surface border border-chess-border mb-6 shadow-inner gap-1"
+            className="grid grid-cols-3 sm:grid-cols-7 p-1.5 rounded-2xl bg-chess-surface border border-chess-border mb-6 shadow-inner gap-1"
           >
             {TABS.map(({ id, label, Icon }) => {
               const isActive = activeTab === id;
@@ -230,7 +235,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => handleTabChange(id)}
-                  className={`min-h-11 flex items-center justify-center gap-1.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap border ${
+                  className={`min-h-11 flex items-center justify-center gap-1.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap border max-sm:last:col-span-3 ${
                     isActive
                       ? 'bg-chess-card text-white border-chess-border shadow-md'
                       : 'text-gray-400 border-transparent hover:text-gray-200 hover:bg-chess-card/40'
@@ -254,6 +259,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <OpeningsExplorerCard onSelectGame={onSelectGame} />
           ) : activeTab === 'puzzles' ? (
             isActive && <PuzzlesCard onStart={() => onOpenPuzzles?.()} />
+          ) : activeTab === 'learn' ? (
+            isActive && <LearnCard onStart={() => onOpenLearn?.()} />
           ) : (
             <PlayModesCard onOpenPlayMode={(m) => onOpenPlayMode?.(m)} />
           )}

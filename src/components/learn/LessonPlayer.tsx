@@ -1,0 +1,316 @@
+import React, { useId, useRef, useState } from 'react';
+import { Chessboard, type Arrow } from 'react-chessboard';
+import { ArrowLeft, ArrowRight, CheckCircle2, Eye, Lightbulb, Target, Trophy, XCircle } from 'lucide-react';
+import {
+  checkLessonMove,
+  lessonChess,
+  movesFrom,
+  splitMarks,
+  TONE_RGB,
+  type Lesson,
+  type LessonStep,
+  type Tone,
+} from '../../lib/learn';
+import { playBrilliantSound, playMoveAnalysisSound, playMoveSound } from '../../lib/soundEffects';
+import { ProgressBar } from './ProgressBar';
+
+interface LessonPlayerProps {
+  lesson: Lesson;
+  moduleTitle: string;
+  modulePercent: number;
+  totalPercent: number;
+  hasNext: boolean;
+  onComplete: () => void;
+  onNext: () => void;
+  onExit: () => void;
+}
+
+/** Tek bir adımı ilgilendiren her şey; adım değişince topluca sıfırlanır. */
+interface Attempt {
+  solved: boolean;
+  /** Doğru hamleden sonraki konum. */
+  played: { fen: string; from: string; to: string } | null;
+  found: string[];
+  feedback: 'none' | 'wrong' | 'illegal' | 'hint';
+  mistakes: number;
+  revealed: boolean;
+}
+const NEW_ATTEMPT: Attempt = { solved: false, played: null, found: [], feedback: 'none', mistakes: 0, revealed: false };
+
+const MISTAKES_BEFORE_REVEAL = 2;
+const TONES = Object.keys(TONE_RGB) as Tone[];
+const fill = (tone: Tone): React.CSSProperties => ({ backgroundColor: `rgba(${TONE_RGB[tone]}, 0.55)` });
+const reachable = (isCapture: boolean): React.CSSProperties => ({
+  background: isCapture
+    ? `radial-gradient(circle, transparent 58%, rgba(${TONE_RGB.target}, 0.8) 60%)`
+    : `radial-gradient(circle, rgba(${TONE_RGB.move}, 0.75) 24%, transparent 27%)`,
+});
+const toArrow = (uci: string, tone: Tone): Arrow => ({
+  startSquare: uci.slice(0, 2),
+  endSquare: uci.slice(2, 4),
+  color: `rgb(${TONE_RGB[tone]})`,
+});
+
+function boardMarks(step: LessonStep, attempt: Attempt, selected: string | null) {
+  const squares: Record<string, React.CSSProperties> = {};
+  const arrows: Arrow[] = [];
+
+  if (attempt.played) {
+    squares[attempt.played.from] = { backgroundColor: 'rgba(250, 204, 21, 0.25)' };
+    squares[attempt.played.to] = { backgroundColor: 'rgba(250, 204, 21, 0.5)' };
+    return { squares, arrows };
+  }
+
+  if (step.reach) for (const m of movesFrom(step.fen, step.reach)) squares[m.to] = reachable(Boolean(m.captured));
+  for (const tone of TONES) {
+    for (const s of splitMarks(step.squares?.[tone])) squares[s] = fill(tone);
+    for (const a of splitMarks(step.arrows?.[tone])) arrows.push(toArrow(a, tone));
+  }
+  for (const s of attempt.found) squares[s] = fill('move');
+  if (attempt.revealed && !attempt.solved) {
+    if (step.kind === 'move') arrows.push(toArrow(step.answers[0], 'move'));
+    if (step.kind === 'squares') for (const s of step.answers) squares[s] = fill('move');
+  }
+  if (selected) {
+    squares[selected] = fill('info');
+    for (const m of movesFrom(step.fen, selected)) squares[m.to] = reachable(Boolean(m.captured));
+  }
+  return { squares, arrows };
+}
+
+const secondaryButton =
+  'min-h-11 flex items-center justify-center gap-1.5 px-4 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-xs font-semibold text-gray-200 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+const primaryButton =
+  'flex-1 min-h-11 flex items-center justify-center gap-2 px-4 rounded-xl bg-chess-accent hover:bg-chess-accentHover text-chess-dark text-sm font-bold cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+
+export const LessonPlayer: React.FC<LessonPlayerProps> = ({
+  lesson,
+  moduleTitle,
+  modulePercent,
+  totalPercent,
+  hasNext,
+  onComplete,
+  onNext,
+  onExit,
+}) => {
+  const [index, setIndex] = useState(0);
+  /** Geçilmiş en ileri adım: geri dönülen soruyu yeniden çözmek gerekmez. */
+  const [furthest, setFurthest] = useState(0);
+  const [attempt, setAttempt] = useState<Attempt>(NEW_ATTEMPT);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [finished, setFinished] = useState(false);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const boardId = `lesson-board-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
+  const step = lesson.steps[index];
+  const isTask = step.kind !== 'explain';
+  const isOpen = isTask && !attempt.solved && !finished;
+  const canContinue = !isTask || attempt.solved || index < furthest;
+
+  const goTo = (next: number) => {
+    setIndex(next);
+    setFurthest((f) => Math.max(f, next));
+    setAttempt(NEW_ATTEMPT);
+    setSelected(null);
+  };
+
+  const advance = () => {
+    if (index + 1 < lesson.steps.length) {
+      goTo(index + 1);
+      return;
+    }
+    setFinished(true);
+    playBrilliantSound();
+    onComplete();
+  };
+
+  const reject = (feedback: 'wrong' | 'illegal') => {
+    setAttempt((a) => ({ ...a, feedback, mistakes: a.mistakes + 1 }));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    boardRef.current?.animate(
+      [0, -8, 8, -6, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+      { duration: 380, easing: 'ease-out' }
+    );
+  };
+
+  const playMove = (from: string, to: string): boolean => {
+    if (step.kind !== 'move' || !isOpen || from === to) return false;
+    setSelected(null);
+    const result = checkLessonMove(step, from, to);
+    if (result.kind !== 'correct') {
+      reject(result.kind);
+      return false;
+    }
+    playMoveAnalysisSound({ san: result.san });
+    setAttempt((a) => ({ ...a, solved: true, played: { fen: result.fen, from, to } }));
+    return true;
+  };
+
+  const onSquareClick = (square: string) => {
+    if (!isOpen) return;
+    if (step.kind === 'squares') {
+      if (attempt.found.includes(square)) return;
+      if (!step.answers.includes(square)) {
+        reject('wrong');
+        return;
+      }
+      playMoveSound();
+      const found = [...attempt.found, square];
+      setAttempt((a) => ({ ...a, found, feedback: 'none', solved: found.length === step.answers.length }));
+      return;
+    }
+    const chess = lessonChess(step.fen);
+    const isOwn = chess.get(square as Parameters<typeof chess.get>[0])?.color === chess.turn();
+    if (isOwn) setSelected(square === selected ? null : square);
+    else if (selected) playMove(selected, square);
+  };
+
+  const { squares, arrows } = boardMarks(step, attempt, selected);
+
+  let message: { tone: string; icon: React.ReactNode; title: string; text: string } | null = null;
+  if (isTask && attempt.solved) {
+    message = {
+      tone: 'border-emerald-500/50 bg-emerald-950/30',
+      icon: <CheckCircle2 className="w-5 h-5 text-emerald-400" />,
+      title: 'Doğru!',
+      text: step.success,
+    };
+  } else if (isTask && attempt.feedback === 'hint') {
+    message = {
+      tone: 'border-amber-500/40 bg-amber-950/20',
+      icon: <Lightbulb className="w-5 h-5 text-amber-400" />,
+      title: 'İpucu',
+      text: step.hint,
+    };
+  } else if (isTask && attempt.feedback !== 'none') {
+    message = {
+      tone: 'border-red-500/40 bg-red-950/20',
+      icon: <XCircle className="w-5 h-5 text-red-400" />,
+      title: attempt.feedback === 'illegal' ? 'Bu taş oraya gidemez' : step.kind === 'move' ? 'Bu hamle değil' : 'Bu kare değil',
+      text: step.hint,
+    };
+  }
+
+  return (
+    <div className="min-h-dvh bg-chess-dark text-gray-100">
+      <header className="sticky top-0 z-30 border-b border-chess-border/70 bg-chess-dark/95 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-3">
+          <button type="button" onClick={onExit} className={`shrink-0 ${secondaryButton}`}>
+            <ArrowLeft className="w-4 h-4" />
+            <span>Dersler</span>
+          </button>
+          <div className="min-w-0">
+            <p className="text-[11px] text-gray-400 truncate">{moduleTitle}</p>
+            <h1 className="text-sm sm:text-base font-bold text-white leading-tight">{lesson.title}</h1>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-3 sm:px-6 py-3 lg:py-6 grid grid-cols-1 max-lg:landscape:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[380px_minmax(0,1fr)] gap-3 lg:gap-8">
+        <div
+          ref={boardRef}
+          className="max-lg:landscape:order-2 lg:order-2 w-full aspect-square max-w-[min(100%,calc(100dvh-320px))] max-lg:landscape:w-[min(55vw,calc(100dvh-84px))] max-lg:landscape:max-w-none max-lg:landscape:sticky max-lg:landscape:top-[72px] lg:max-w-[min(640px,calc(100dvh-120px))] mx-auto rounded-xl overflow-hidden border-2 border-chess-border shadow-2xl self-start"
+        >
+          <Chessboard
+            options={{
+              id: boardId,
+              position: attempt.played?.fen ?? step.fen,
+              boardOrientation: step.flip ? 'black' : 'white',
+              allowDragging: isOpen && step.kind === 'move',
+              allowDrawingArrows: false,
+              onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? playMove(sourceSquare, targetSquare) : false),
+              onSquareClick: ({ square }) => onSquareClick(square),
+              arrows,
+              squareStyles: squares,
+              darkSquareStyle: { backgroundColor: '#769656' },
+              lightSquareStyle: { backgroundColor: '#eeeed2' },
+              animationDurationInMs: 180,
+            }}
+          />
+        </div>
+
+        <div className="w-full max-w-[640px] mx-auto space-y-3">
+          {finished ? (
+            <section role="status" className="p-5 rounded-2xl bg-chess-card border border-chess-accent/40 space-y-5">
+              <div className="flex items-start gap-3">
+                <Trophy className="w-6 h-6 shrink-0 text-chess-accent" />
+                <div className="min-w-0">
+                  <h2 className="text-lg font-bold text-white">{modulePercent === 100 ? 'Modülü tamamladın!' : 'Dersi tamamladın!'}</h2>
+                  <p className="text-sm text-gray-300 leading-relaxed">{lesson.benefit}</p>
+                </div>
+              </div>
+              <ProgressBar label={moduleTitle} percent={modulePercent} />
+              <ProgressBar label="Tüm eğitim" percent={totalPercent} />
+              <div className="flex gap-2">
+                <button type="button" onClick={onExit} className={hasNext ? secondaryButton : primaryButton}>
+                  Derslere Dön
+                </button>
+                {hasNext && (
+                  <button type="button" onClick={onNext} className={primaryButton}>
+                    <span>Sonraki Ders</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </section>
+          ) : (
+            <>
+              {/* Telefonda yer açmak için fayda yalnızca derse girişte görünür. */}
+              <p className={`${index > 0 ? 'hidden lg:flex' : 'flex'} items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-chess-accent/10 border border-chess-accent/30 text-[13px] text-gray-100 leading-snug`}>
+                <Target className="w-4 h-4 mt-0.5 shrink-0 text-chess-accent" />
+                <span>
+                  <strong className="text-chess-accent">Kazancın:</strong> {lesson.benefit}
+                </span>
+              </p>
+
+              <div className="flex gap-1.5" role="img" aria-label={`Adım ${index + 1} / ${lesson.steps.length}`}>
+                {lesson.steps.map((_, i) => (
+                  <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= index ? 'bg-chess-accent' : 'bg-chess-border'}`} />
+                ))}
+              </div>
+
+              <div className="space-y-1">
+                {isTask && <p className="text-xs font-bold text-amber-400">Sıra sende</p>}
+                <p className="text-[15px] lg:text-base text-gray-100 leading-relaxed">{step.text}</p>
+              </div>
+
+              {message && (
+                <div role="status" className={`flex items-start gap-3 p-3 rounded-xl border ${message.tone}`}>
+                  <span className="mt-0.5 shrink-0">{message.icon}</span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white">{message.title}</p>
+                    <p className="text-[13px] text-gray-300 leading-relaxed">{message.text}</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-2 max-lg:sticky max-lg:bottom-0 max-lg:py-2 max-lg:bg-chess-dark">
+                <button type="button" aria-label="Önceki adım" disabled={index === 0} onClick={() => goTo(index - 1)} className={secondaryButton}>
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+                {isOpen &&
+                  (attempt.mistakes >= MISTAKES_BEFORE_REVEAL ? (
+                    <button type="button" disabled={attempt.revealed} onClick={() => setAttempt((a) => ({ ...a, revealed: true }))} className={`flex-1 ${secondaryButton}`}>
+                      <Eye className="w-4 h-4" />
+                      <span>Cevabı Göster</span>
+                    </button>
+                  ) : (
+                    <button type="button" disabled={attempt.feedback !== 'none'} onClick={() => setAttempt((a) => ({ ...a, feedback: 'hint' }))} className={`flex-1 ${secondaryButton}`}>
+                      <Lightbulb className="w-4 h-4" />
+                      <span>İpucu</span>
+                    </button>
+                  ))}
+                {canContinue && (
+                  <button type="button" onClick={advance} className={primaryButton}>
+                    <span>{index + 1 === lesson.steps.length ? 'Dersi Bitir' : 'Devam'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+};
