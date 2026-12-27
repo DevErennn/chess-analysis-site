@@ -3,6 +3,7 @@ import { Share2 } from 'lucide-react';
 import type { MoveAnalysis } from '../../types/chess';
 import { ClassificationBadge } from './ClassificationBadge';
 import { MoveScoreStrip } from './MoveScoreStrip';
+import { t } from '../../i18n';
 
 interface MoveInsightCardProps {
   move: MoveAnalysis;
@@ -24,7 +25,7 @@ export const MoveInsightCard: React.FC<MoveInsightCardProps> = ({ move, onShare 
   return (
     <section
       data-testid="move-insight"
-      aria-label="Hamle açıklaması"
+      aria-label={t('Hamle açıklaması')}
       className={`w-full p-3.5 rounded-xl border shadow-md space-y-2.5 ${tone}`}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -37,18 +38,18 @@ export const MoveInsightCard: React.FC<MoveInsightCardProps> = ({ move, onShare 
           type="button"
           onClick={onShare}
           className="ml-auto inline-flex items-center gap-1.5 min-h-9 px-2.5 rounded-lg bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-[11px] font-semibold text-gray-300 hover:text-white transition-colors cursor-pointer"
-          title="Bu hamleyi görsel kart olarak paylaş"
+          title={t('Bu hamleyi görsel kart olarak paylaş')}
         >
           <Share2 className="w-3.5 h-3.5" />
-          <span>Paylaş</span>
+          <span>{t('Paylaş')}</span>
         </button>
       </div>
 
-      <p className="text-[13px] text-gray-200 leading-relaxed break-words">{move.comment || 'İyi hamle.'}</p>
+      <p className="text-[13px] text-gray-200 leading-relaxed break-words">{move.comment || t('İyi hamle.')}</p>
 
       {move.bestMoveSan && move.bestMoveSan !== move.san && (
         <p className="text-xs text-gray-400">
-          En iyi hamle: <strong className="font-mono text-emerald-400">{move.bestMoveSan}</strong>
+          {t('En iyi hamle:')} <strong className="font-mono text-emerald-400">{move.bestMoveSan}</strong>
         </p>
       )}
 

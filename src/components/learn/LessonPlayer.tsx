@@ -16,6 +16,7 @@ import {
 import { playBrilliantSound, playMoveAnalysisSound, playMoveSound } from '../../lib/soundEffects';
 import { PromotionPicker } from '../common/PromotionPicker';
 import { ProgressBar } from './ProgressBar';
+import { t } from '../../i18n';
 
 interface LessonPlayerProps {
   lesson: Lesson;
@@ -132,7 +133,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
   // Mat pratiğinde takılan kullanıcı dersin kalanından mahrum kalmasın.
   const canSkip = attempt.failure !== null && attempt.mistakes >= MISTAKES_BEFORE_REVEAL;
   const canContinue = !isTask || attempt.solved || index < furthest || canSkip;
-  const hint = step.kind === 'move' ? expectedAt(step, attempt.ply).hint : step.kind === 'explain' ? '' : step.hint;
+  const hint = step.kind === 'move' ? t(expectedAt(step, attempt.ply).hint) : step.kind === 'explain' ? '' : t(step.hint);
 
   // Rakibin cevabı: çok hamleli soruda yazılı hamle, mat pratiğinde en iyi kaçış.
   useEffect(() => {
@@ -147,9 +148,9 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
       const outOfMoves = step.kind === 'mate' && attempt.ply >= step.maxMoves;
       const failure =
         step.kind === 'mate' && reply.captured
-          ? 'Rakip şah korumasız taşını aldı.'
+          ? t('Rakip şah korumasız taşını aldı.')
           : outOfMoves
-            ? 'Hamle hakkın bitti, şah hâlâ kaçıyor.'
+            ? t('Hamle hakkın bitti, şah hâlâ kaçıyor.')
             : null;
       setAttempt((a) => ({
         ...a,
@@ -205,7 +206,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
     const ply = attempt.ply + 1;
     const position = lessonChess(result.fen);
     const solved = step.kind === 'mate' ? position.isCheckmate() : ply > (step.then?.length ?? 0);
-    const failure = step.kind === 'mate' && position.isStalemate() ? 'Pat oldu: siyahın oynayacak hamlesi kalmadı.' : null;
+    const failure = step.kind === 'mate' && position.isStalemate() ? t('Pat oldu: siyahın oynayacak hamlesi kalmadı.') : null;
     setAttempt((a) => ({
       ...a,
       ply,
@@ -247,28 +248,28 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
     message = {
       tone: 'border-emerald-500/50 bg-emerald-950/30',
       icon: <CheckCircle2 className="w-5 h-5 text-emerald-400" />,
-      title: 'Doğru!',
-      text: step.success,
+      title: t('Doğru!'),
+      text: t(step.success),
     };
   } else if (attempt.failure) {
     message = {
       tone: 'border-red-500/40 bg-red-950/20',
       icon: <XCircle className="w-5 h-5 text-red-400" />,
-      title: 'Olmadı, bir daha dene',
+      title: t('Olmadı, bir daha dene'),
       text: attempt.failure,
     };
   } else if (isTask && attempt.feedback === 'hint') {
     message = {
       tone: 'border-amber-500/40 bg-amber-950/20',
       icon: <Lightbulb className="w-5 h-5 text-amber-400" />,
-      title: 'İpucu',
+      title: t('İpucu'),
       text: hint,
     };
   } else if (isTask && attempt.feedback !== 'none') {
     message = {
       tone: 'border-red-500/40 bg-red-950/20',
       icon: <XCircle className="w-5 h-5 text-red-400" />,
-      title: attempt.feedback === 'illegal' ? 'Bu taş oraya gidemez' : step.kind === 'move' ? 'Bu hamle değil' : 'Bu kare değil',
+      title: attempt.feedback === 'illegal' ? t('Bu taş oraya gidemez') : step.kind === 'move' ? t('Bu hamle değil') : t('Bu kare değil'),
       text: hint,
     };
   }
@@ -279,11 +280,11 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
         <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-3">
           <button type="button" onClick={onExit} className={`shrink-0 ${secondaryButton}`}>
             <ArrowLeft className="w-4 h-4" />
-            <span>Dersler</span>
+            <span>{t('Dersler')}</span>
           </button>
           <div className="min-w-0">
             <p className="text-[11px] text-gray-400 truncate">{moduleTitle}</p>
-            <h1 className="text-sm sm:text-base font-bold text-white leading-tight">{lesson.title}</h1>
+            <h1 className="text-sm sm:text-base font-bold text-white leading-tight">{t(lesson.title)}</h1>
           </div>
         </div>
       </header>
@@ -327,19 +328,19 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
               <div className="flex items-start gap-3">
                 <Trophy className="w-6 h-6 shrink-0 text-chess-accent" />
                 <div className="min-w-0">
-                  <h2 className="text-lg font-bold text-white">{modulePercent === 100 ? 'Modülü tamamladın!' : 'Dersi tamamladın!'}</h2>
-                  <p className="text-sm text-gray-300 leading-relaxed">{lesson.benefit}</p>
+                  <h2 className="text-lg font-bold text-white">{modulePercent === 100 ? t('Modülü tamamladın!') : t('Dersi tamamladın!')}</h2>
+                  <p className="text-sm text-gray-300 leading-relaxed">{t(lesson.benefit)}</p>
                 </div>
               </div>
               <ProgressBar label={moduleTitle} percent={modulePercent} />
-              <ProgressBar label="Tüm eğitim" percent={totalPercent} />
+              <ProgressBar label={t('Tüm eğitim')} percent={totalPercent} />
               <div className="flex gap-2">
                 <button type="button" onClick={onExit} className={hasNext ? secondaryButton : primaryButton}>
-                  Derslere Dön
+                  {t('Derslere Dön')}
                 </button>
                 {hasNext && (
                   <button type="button" onClick={onNext} className={primaryButton}>
-                    <span>Sonraki Ders</span>
+                    <span>{t('Sonraki Ders')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 )}
@@ -351,11 +352,11 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
               <p className={`${index > 0 ? 'hidden lg:flex' : 'flex'} items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-chess-accent/10 border border-chess-accent/30 text-[13px] text-gray-100 leading-snug`}>
                 <Target className="w-4 h-4 mt-0.5 shrink-0 text-chess-accent" />
                 <span>
-                  <strong className="text-chess-accent">Kazancın:</strong> {lesson.benefit}
+                  <strong className="text-chess-accent">{t('Kazancın:')}</strong> {t(lesson.benefit)}
                 </span>
               </p>
 
-              <div className="flex gap-1.5" role="img" aria-label={`Adım ${index + 1} / ${lesson.steps.length}`}>
+              <div className="flex gap-1.5" role="img" aria-label={t('Adım {v} / {length}', { v: index + 1, length: lesson.steps.length })}>
                 {lesson.steps.map((_, i) => (
                   <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= index ? 'bg-chess-accent' : 'bg-chess-border'}`} />
                 ))}
@@ -364,15 +365,15 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
               <div className="space-y-1">
                 {isTask && (
                   <p className="flex justify-between text-xs font-bold text-amber-400 tabular-nums">
-                    <span>{attempt.failure ? 'Deneme bitti' : attempt.solved ? 'Çözüldü' : 'Sıra sende'}</span>
+                    <span>{attempt.failure ? t('Deneme bitti') : attempt.solved ? t('Çözüldü') : t('Sıra sende')}</span>
                     {step.kind === 'mate' && (
                       <span className="text-gray-300">
-                        Hamle {attempt.ply} / {step.maxMoves}
+                        {t('Hamle {i} / {n}', { i: attempt.ply, n: step.maxMoves })}
                       </span>
                     )}
                   </p>
                 )}
-                <p className="text-[15px] lg:text-base text-gray-100 leading-relaxed">{step.text}</p>
+                <p className="text-[15px] lg:text-base text-gray-100 leading-relaxed">{t(step.text)}</p>
               </div>
 
               {message && (
@@ -386,7 +387,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
               )}
 
               <div className="flex gap-2 max-lg:sticky max-lg:bottom-0 max-lg:py-2 max-lg:bg-chess-dark">
-                <button type="button" aria-label="Önceki adım" disabled={index === 0} onClick={() => goTo(index - 1)} className={secondaryButton}>
+                <button type="button" aria-label={t('Önceki adım')} disabled={index === 0} onClick={() => goTo(index - 1)} className={secondaryButton}>
                   <ArrowLeft className="w-4 h-4" />
                 </button>
                 {step.kind === 'mate' && isUnsolved && attempt.ply > 0 && (
@@ -399,24 +400,24 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
                     className={`flex-1 ${secondaryButton}`}
                   >
                     <RotateCcw className="w-4 h-4" />
-                    <span>Baştan</span>
+                    <span>{t('Baştan')}</span>
                   </button>
                 )}
                 {isUnsolved && attempt.failure === null &&
                   (step.kind !== 'mate' && attempt.mistakes >= MISTAKES_BEFORE_REVEAL ? (
                     <button type="button" disabled={attempt.revealed} onClick={() => setAttempt((a) => ({ ...a, revealed: true }))} className={`flex-1 ${secondaryButton}`}>
                       <Eye className="w-4 h-4" />
-                      <span>Cevabı Göster</span>
+                      <span>{t('Cevabı Göster')}</span>
                     </button>
                   ) : (
                     <button type="button" disabled={attempt.feedback !== 'none'} onClick={() => setAttempt((a) => ({ ...a, feedback: 'hint' }))} className={`flex-1 ${secondaryButton}`}>
                       <Lightbulb className="w-4 h-4" />
-                      <span>İpucu</span>
+                      <span>{t('İpucu')}</span>
                     </button>
                   ))}
                 {canContinue && (
                   <button type="button" onClick={advance} className={primaryButton}>
-                    <span>{canSkip ? 'Geç' : index + 1 === lesson.steps.length ? 'Dersi Bitir' : 'Devam'}</span>
+                    <span>{canSkip ? t('Geç') : index + 1 === lesson.steps.length ? t('Dersi Bitir') : t('Devam')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 )}

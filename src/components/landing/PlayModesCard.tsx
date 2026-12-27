@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bot, Users, Compass, ArrowRight, Sparkles } from 'lucide-react';
 import type { PlayMode } from '../play/PlayArenaView';
+import { t } from '../../i18n';
 
 interface PlayModesCardProps {
   onOpenPlayMode: (mode: PlayMode) => void;
@@ -15,10 +16,10 @@ export const PlayModesCard: React.FC<PlayModesCardProps> = ({ onOpenPlayMode }) 
         </div>
         <div>
           <h2 className="text-lg font-semibold text-gray-100">
-            Stockfish ile Oyna, Yüz Yüze Maç &amp; Çalışma
+            {t('Stockfish ile Oyna, Yüz Yüze Maç & Çalışma')}
           </h2>
           <p className="text-xs text-gray-400">
-            İster 100–3200 ELO arası botlara karşı oyna, ister arkadaşınla yüz yüze maç yap, ister tek başına canlı motor rehberiyle çalış
+            {t('İster 100–3200 ELO arası botlara karşı oyna, ister arkadaşınla yüz yüze maç yap, ister tek başına canlı motor rehberiyle çalış')}
           </p>
         </div>
       </div>
@@ -35,14 +36,14 @@ export const PlayModesCard: React.FC<PlayModesCardProps> = ({ onOpenPlayMode }) 
               <Bot className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-white group-hover:text-chess-accent transition-colors">
-              Stockfish ile Oyna
+              {t('Stockfish ile Oyna')}
             </h3>
             <p className="text-xs text-gray-400 leading-relaxed">
-              100 ELO acemiden 3200 ELO Magnus Carlsen seviyesine kadar bot seç, tarafını ve süreni belirle, maç sonrası analiz et.
+              {t('100 ELO acemiden 3200 ELO Magnus Carlsen seviyesine kadar bot seç, tarafını ve süreni belirle, maç sonrası analiz et.')}
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-xs font-bold text-chess-accent">
-            <span>Bot Seç &amp; Oyna</span>
+            <span>{t('Bot Seç & Oyna')}</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
           </div>
         </button>
@@ -58,14 +59,14 @@ export const PlayModesCard: React.FC<PlayModesCardProps> = ({ onOpenPlayMode }) 
               <Users className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-white group-hover:text-cyan-400 transition-colors">
-              İki Kişi Yüz Yüze
+              {t('İki Kişi Yüz Yüze')}
             </h3>
             <p className="text-xs text-gray-400 leading-relaxed">
-              Beyaz ve Siyah oyuncu isimlerini yaz, istersen süre koşulu (3+0, 5+0, 10+0 vb.) ekle ve aynı tahtada karşılıklı oyna.
+              {t('Beyaz ve Siyah oyuncu isimlerini yaz, istersen süre koşulu (3+0, 5+0, 10+0 vb.) ekle ve aynı tahtada karşılıklı oyna.')}
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-400">
-            <span>Yüz Yüze Başlat</span>
+            <span>{t('Yüz Yüze Başlat')}</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
           </div>
         </button>
@@ -81,14 +82,14 @@ export const PlayModesCard: React.FC<PlayModesCardProps> = ({ onOpenPlayMode }) 
               <Compass className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-white group-hover:text-emerald-400 transition-colors">
-              Tek Başına Çalış
+              {t('Tek Başına Çalış')}
             </h3>
             <p className="text-xs text-gray-400 leading-relaxed">
-              Kendi hamlelerini oyna; her hamleden sonra Stockfish canlı analiziyle yapman gereken en iyi hamleyi ok üzerinde gör.
+              {t('Kendi hamlelerini oyna; her hamleden sonra Stockfish canlı analiziyle yapman gereken en iyi hamleyi ok üzerinde gör.')}
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
-            <span>Çalışmaya Başla</span>
+            <span>{t('Çalışmaya Başla')}</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
           </div>
         </button>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { History, X, Trash2, Sparkles } from 'lucide-react';
+import { t, rich } from '../../i18n';
 
 type AccentTheme = 'amber' | 'cyan';
 
@@ -33,11 +34,11 @@ export const UsernameSuggestionDropdown: React.FC<UsernameSuggestionDropdownProp
     <div
       className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl bg-chess-card border border-chess-border shadow-2xl shadow-black/60 overflow-hidden"
       role="listbox"
-      aria-label="Geçmiş kullanıcı adı önerileri"
+      aria-label={t('Geçmiş kullanıcı adı önerileri')}
     >
       <div className="px-3 py-1.5 border-b border-chess-border/60 bg-chess-surface/60 flex items-center gap-1.5 text-[11px] font-medium text-gray-400">
         <History className={`w-3 h-3 ${accentText}`} />
-        <span>{hasQuery ? 'Bunu mu arayacaksın?' : 'Geçmiş Aramalar'}</span>
+        <span>{hasQuery ? t('Bunu mu arayacaksın?') : t('Geçmiş Aramalar')}</span>
       </div>
       <ul className="max-h-48 overflow-y-auto divide-y divide-chess-border/30">
         {suggestions.map((item) => (
@@ -62,7 +63,7 @@ export const UsernameSuggestionDropdown: React.FC<UsernameSuggestionDropdownProp
                 e.stopPropagation();
                 onRemove(item);
               }}
-              title="Geçmişten kaldır"
+              title={t('Geçmişten kaldır')}
               className="p-1 rounded-md text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
             >
               <X className="w-3 h-3" />
@@ -103,7 +104,7 @@ export const RecentSearchesRow: React.FC<RecentSearchesRowProps> = ({
     <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
       <span className="text-gray-400 flex items-center gap-1 mr-0.5 text-[11px]">
         <History className={`w-3 h-3 ${iconColor}`} />
-        <span>Son Aramalar:</span>
+        <span>{t('Son Aramalar:')}</span>
       </span>
       {history.map((item) => {
         const isActive = activeUser.toLowerCase() === item.toLowerCase();
@@ -126,7 +127,7 @@ export const RecentSearchesRow: React.FC<RecentSearchesRowProps> = ({
             <button
               type="button"
               onClick={() => onRemove(item)}
-              title={`${item} kullanıcısını geçmişten sil`}
+              title={t('{item} kullanıcısını geçmişten sil', { item })}
               className="pr-1.5 pl-0.5 py-1 text-gray-500 hover:text-red-400 transition-colors cursor-pointer"
             >
               <X className="w-3 h-3" />
@@ -138,11 +139,11 @@ export const RecentSearchesRow: React.FC<RecentSearchesRowProps> = ({
         <button
           type="button"
           onClick={onClearAll}
-          title="Tüm arama geçmişini temizle"
+          title={t('Tüm arama geçmişini temizle')}
           className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
         >
           <Trash2 className="w-3 h-3" />
-          <span>Temizle</span>
+          <span>{t('Temizle')}</span>
         </button>
       )}
     </div>
@@ -173,13 +174,13 @@ export const AutoRestoredBanner: React.FC<AutoRestoredBannerProps> = ({
       <div className="flex items-center gap-2 min-w-0">
         <Sparkles className={`w-3.5 h-3.5 shrink-0 ${iconColor}`} />
         <span className="truncate">
-          Tekrar hoş geldin! Son aradığın <strong>@{username}</strong> otomatik yüklendi.
+          {rich('Tekrar hoş geldin! Son aradığın {user} otomatik yüklendi.', { user: <strong className="text-white">@{username}</strong> })}
         </span>
       </div>
       <button
         type="button"
         onClick={onDismiss}
-        title="Kapat"
+        title={t('Kapat')}
         className="p-1 rounded-md opacity-70 hover:opacity-100 transition-opacity cursor-pointer shrink-0"
       >
         <X className="w-3.5 h-3.5" />

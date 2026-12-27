@@ -1,4 +1,5 @@
 import React from 'react';
+import { pct } from '../../i18n';
 
 interface ProgressBarProps {
   label: string;
@@ -9,7 +10,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ label, percent }) => (
   <div className="space-y-1.5">
     <div className="flex items-baseline justify-between gap-3 text-xs">
       <span className="text-gray-300">{label}</span>
-      <strong className="text-white tabular-nums">%{percent}</strong>
+      <strong className="text-white tabular-nums">{pct(percent)}</strong>
     </div>
     <div
       role="progressbar"

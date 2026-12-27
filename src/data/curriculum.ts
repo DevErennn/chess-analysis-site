@@ -21,12 +21,13 @@ import { opponentPrep } from './lessons/opponentPrep';
 import { novelties } from './lessons/novelties';
 import { tournament } from './lessons/tournament';
 import { specialRules } from './lessons/specialRules';
+import { msg } from '../i18n';
 
 export const LEARN_LEVELS: LearnLevel[] = [
   {
     id: 1,
-    title: 'Temeller',
-    focus: 'Kuralları öğren, ilk matını yap.',
+    title: msg('Temeller'),
+    focus: msg('Kuralları öğren, ilk matını yap.'),
     modules: [
       boardAndPieces,
       checkAndDraw,
@@ -36,8 +37,8 @@ export const LEARN_LEVELS: LearnLevel[] = [
   },
   {
     id: 2,
-    title: 'Prensipler ve Taktikler',
-    focus: 'Açılışı sağlam kur, taktikle taş kazan.',
+    title: msg('Prensipler ve Taktikler'),
+    focus: msg('Açılışı sağlam kur, taktikle taş kazan.'),
     modules: [
       openingPrinciples,
       basicTactics,
@@ -46,8 +47,8 @@ export const LEARN_LEVELS: LearnLevel[] = [
   },
   {
     id: 3,
-    title: 'Strateji',
-    focus: 'Konumu oku, plan kur.',
+    title: msg('Strateji'),
+    focus: msg('Konumu oku, plan kur.'),
     modules: [
       pawnStructures,
       positionalPlay,
@@ -57,8 +58,8 @@ export const LEARN_LEVELS: LearnLevel[] = [
   },
   {
     id: 4,
-    title: 'Planlama ve Hesaplama',
-    focus: 'Uzun vadeli düşün, disiplinli hesapla.',
+    title: msg('Planlama ve Hesaplama'),
+    focus: msg('Uzun vadeli düşün, disiplinli hesapla.'),
     modules: [
       plansAndTrades,
       calculation,
@@ -69,8 +70,8 @@ export const LEARN_LEVELS: LearnLevel[] = [
   },
   {
     id: 5,
-    title: 'Derinleşme',
-    focus: 'Teoriyi derinleştir, hata payını azalt.',
+    title: msg('Derinleşme'),
+    focus: msg('Teoriyi derinleştir, hata payını azalt.'),
     modules: [
       openingTheory,
       complexEndgames,
@@ -79,8 +80,8 @@ export const LEARN_LEVELS: LearnLevel[] = [
   },
   {
     id: 6,
-    title: 'Turnuva Oyuncusu',
-    focus: 'Rakibe hazırlan, turnuvayı yönet.',
+    title: msg('Turnuva Oyuncusu'),
+    focus: msg('Rakibe hazırlan, turnuvayı yönet.'),
     modules: [
       opponentPrep,
       novelties,

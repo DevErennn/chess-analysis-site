@@ -12,6 +12,7 @@ import {
   UploadCloud, 
   ChevronRight
 } from 'lucide-react';
+import { t } from '../../i18n';
 
 interface WelcomeModalProps {
   isOpen: boolean;
@@ -60,16 +61,16 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             type="button"
             onClick={handleSkip}
             className="px-3 py-1.5 rounded-xl bg-chess-surface/80 hover:bg-chess-surface border border-chess-border/80 text-xs font-semibold text-gray-300 hover:text-white transition-all cursor-pointer flex items-center gap-1 shadow-sm"
-            title="Tanıtımı atlayıp doğrudan uygulamaya geç"
+            title={t('Tanıtımı atlayıp doğrudan uygulamaya geç')}
           >
-            <span>Atla</span>
+            <span>{t('Atla')}</span>
             <ChevronRight className="w-3.5 h-3.5 text-chess-accent" />
           </button>
           <button
             type="button"
             onClick={handleSkip}
             className="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-chess-surface transition-colors cursor-pointer"
-            aria-label="Kapat"
+            aria-label={t('Kapat')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -81,25 +82,25 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-chess-accent/15 border border-chess-accent/30 text-chess-accent text-xs font-bold tracking-wide">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Chess Review'e Hoş Geldiniz!</span>
+                <span>{t('Chess Review\'e Hoş Geldiniz!')}</span>
               </div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-200 text-[11px] font-bold">
-                <img src="/turkish.png" alt="Türk Bayrağı" className="w-3.5 h-3.5 object-contain rounded-full shadow-sm" />
-                <span>Türkiye’de Geliştirildi</span>
+                <img src="/turkish.png" alt={t('Türk Bayrağı')} className="w-3.5 h-3.5 object-contain rounded-full shadow-sm" />
+                <span>{t('Türkiye’de Geliştirildi')}</span>
               </div>
             </div>
             <h2 id="welcome-modal-title" className="text-xl sm:text-2xl font-black text-white tracking-tight leading-snug">
-              Görüşleriniz bizim için değerli, bize destek olmak ister misiniz?
+              {t('Görüşleriniz bizim için değerli, bize destek olmak ister misiniz?')}
             </h2>
             <p className="text-xs sm:text-sm text-gray-300 leading-relaxed">
-              DevErennn tarafından açık kaynak ve tamamen ücretsiz olarak geliştirilen satranç analiz platformumuzda maçlarınızı derinlemesine inceleyin.
+              {t('DevErennn tarafından açık kaynak ve tamamen ücretsiz olarak geliştirilen satranç analiz platformumuzda maçlarınızı derinlemesine inceleyin.')}
             </p>
           </div>
 
           {/* Quick Feature Highlights (Sitenin Kullanımı Ana Hatları) */}
           <div className="space-y-2.5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Sitenin Kullanımı & Öne Çıkan Özellikler:
+              {t('Sitenin Kullanımı & Öne Çıkan Özellikler:')}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
@@ -109,9 +110,9 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                   <UploadCloud className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-xs mb-0.5">1. Hızlı Maç İçe Aktarma</h4>
+                  <h4 className="font-bold text-white text-xs mb-0.5">{t('1. Hızlı Maç İçe Aktarma')}</h4>
                   <p className="text-gray-400 text-[11px] leading-relaxed">
-                    Chess.com / Lichess kullanıcı adınızı girip son maçlarınızı tek tıkla çekin veya PGN metninizi yapıştırın.
+                    {t('Chess.com / Lichess kullanıcı adınızı girip son maçlarınızı tek tıkla çekin veya PGN metninizi yapıştırın.')}
                   </p>
                 </div>
               </div>
@@ -124,7 +125,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                 <div>
                   <h4 className="font-bold text-white text-xs mb-0.5">2. {ENGINE_NAME}</h4>
                   <p className="text-gray-400 text-[11px] leading-relaxed">
-                    Tarayıcınızda doğrudan çalışan Stockfish motoru ile anlık centipawn kaybı ve derinlikli hamle analizi.
+                    {t('Tarayıcınızda doğrudan çalışan Stockfish motoru ile anlık centipawn kaybı ve derinlikli hamle analizi.')}
                   </p>
                 </div>
               </div>
@@ -135,9 +136,9 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-xs mb-0.5">3. Dahi (!!) & Harika Hamleler</h4>
+                  <h4 className="font-bold text-white text-xs mb-0.5">{t('3. Dahi (!!) & Harika Hamleler')}</h4>
                   <p className="text-gray-400 text-[11px] leading-relaxed">
-                    Bobby Fischer seviyesinde pasif fedalar dahil, Brilliant (!!) ve Great (!) rozetleriyle oyun kalitenizi keşfedin.
+                    {t('Bobby Fischer seviyesinde pasif fedalar dahil, Brilliant (!!) ve Great (!) rozetleriyle oyun kalitenizi keşfedin.')}
                   </p>
                 </div>
               </div>
@@ -148,9 +149,9 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                   <Share2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-xs mb-0.5">4. "Hey Yaptığım Hamleye Bak!"</h4>
+                  <h4 className="font-bold text-white text-xs mb-0.5">{t('4. "Hey Yaptığım Hamleye Bak!"')}</h4>
                   <p className="text-gray-400 text-[11px] leading-relaxed">
-                    Unutulmaz hamlelerinizi Instagram Hikaye (9:16) veya Kare (1:1) görsel kartlara dönüştürün ve arkadaşlarınızla paylaşın.
+                    {t('Unutulmaz hamlelerinizi Instagram Hikaye (9:16) veya Kare (1:1) görsel kartlara dönüştürün ve arkadaşlarınızla paylaşın.')}
                   </p>
                 </div>
               </div>
@@ -162,10 +163,10 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             <div className="space-y-1">
               <div className="flex items-center gap-1.5 font-bold text-chess-accent">
                 <MessageSquareHeart className="w-4 h-4" />
-                <span>Görüşünüz veya Öneriniz Var mı?</span>
+                <span>{t('Görüşünüz veya Öneriniz Var mı?')}</span>
               </div>
               <p className="text-gray-300 text-[11px] leading-relaxed">
-                Platformu birlikte mükemmelleştirmek için geri bildirimleriniz doğrudan geliştiriciye ulaşıyor.
+                {t('Platformu birlikte mükemmelleştirmek için geri bildirimleriniz doğrudan geliştiriciye ulaşıyor.')}
               </p>
             </div>
             <button
@@ -174,7 +175,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-chess-accent hover:bg-chess-accent/90 text-chess-dark font-extrabold text-xs transition-transform active:scale-95 shadow-md shadow-chess-accent/20 cursor-pointer shrink-0"
             >
               <HeartHandshake className="w-3.5 h-3.5" />
-              <span>Görüş & Destek Bildir</span>
+              <span>{t('Görüş & Destek Bildir')}</span>
             </button>
           </div>
         </div>
@@ -186,7 +187,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             onClick={handleNeverShow}
             className="text-xs text-gray-400 hover:text-white transition-colors cursor-pointer font-medium px-2 py-1"
           >
-            Atla ve Bir Daha Gösterme
+            {t('Atla ve Bir Daha Gösterme')}
           </button>
 
           <div className="flex items-center gap-2">
@@ -195,7 +196,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
               onClick={handleSkip}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-chess-accent hover:bg-chess-accent/90 text-chess-dark font-black text-xs transition-all shadow-md shadow-chess-accent/20 cursor-pointer"
             >
-              <span>Uygulamayı Keşfet</span>
+              <span>{t('Uygulamayı Keşfet')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

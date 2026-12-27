@@ -13,8 +13,10 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { VersionFooter } from './components/common/VersionFooter';
 import { preloadEngineAssets } from './lib/stockfishService';
 import { resolveHistoryView, type AppView } from './lib/appView';
+import { t, useLang } from './i18n';
 
 function App() {
+  useLang(); // Dil değişince bütün ekran yeniden çizilir
   const [currentPgn, setCurrentPgn] = useState<string | null>(null);
   const [gameMetadata, setGameMetadata] = useState<GameMetadata | null>(null);
   const [viewMode, setViewMode] = useState<AppView>('landing');
@@ -150,7 +152,7 @@ function App() {
       </div>
 
       {viewMode === 'play' && (
-        <ErrorBoundary onBack={handleBackToLanding} fallbackTitle="Oyun ekranı yüklenemedi">
+        <ErrorBoundary onBack={handleBackToLanding} fallbackTitle={t('Oyun ekranı yüklenemedi')}>
           <PlayArenaView
             initialMode={playInitialMode}
             onBack={handleBackToLanding}
@@ -160,19 +162,19 @@ function App() {
       )}
 
       {viewMode === 'puzzles' && (
-        <ErrorBoundary onBack={handleBackToLanding} fallbackTitle="Bulmaca ekranı yüklenemedi">
+        <ErrorBoundary onBack={handleBackToLanding} fallbackTitle={t('Bulmaca ekranı yüklenemedi')}>
           <PuzzleView onBack={handleBackToLanding} />
         </ErrorBoundary>
       )}
 
       {viewMode === 'learn' && (
-        <ErrorBoundary onBack={handleBackToLanding} fallbackTitle="Ders ekranı yüklenemedi">
+        <ErrorBoundary onBack={handleBackToLanding} fallbackTitle={t('Ders ekranı yüklenemedi')}>
           <LearnView onBack={handleBackToLanding} />
         </ErrorBoundary>
       )}
 
       {viewMode === 'analysis' && currentPgn && gameMetadata && (
-        <ErrorBoundary key={currentPgn} onBack={handleBackToLanding} fallbackTitle="Analiz ekranı yüklenemedi">
+        <ErrorBoundary key={currentPgn} onBack={handleBackToLanding} fallbackTitle={t('Analiz ekranı yüklenemedi')}>
           <AnalysisView
             key={currentPgn}
             pgn={currentPgn}

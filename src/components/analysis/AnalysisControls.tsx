@@ -8,6 +8,7 @@ import {
   formatEstimate,
 } from '../../lib/engineProfiles';
 import type { EngineProfile } from '../../lib/engineProfiles';
+import { t, pct } from '../../i18n';
 
 interface AnalysisControlsProps {
   totalSteps: number;
@@ -41,14 +42,14 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
             <Cpu className="w-3.5 h-3.5 text-chess-accent" />
-            <span>Analiz Modu</span>
+            <span>{t('Analiz Modu')}</span>
           </span>
           <span className={`text-[11px] px-2 py-0.5 rounded-full border font-mono font-bold ${currentProfile.badgeColor}`}>
-            {currentProfile.shortName}
+            {t(currentProfile.shortName)}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Analiz modu">
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('Analiz modu')}>
           {(Object.values(ENGINE_PROFILES) as EngineProfile[]).map((prof) => {
             const isSelected = prof.id === profileId;
             const estimate = formatEstimate(estimateAnalysisSeconds(prof, totalSteps + 1));
@@ -68,11 +69,11 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                    <span>{prof.shortName}</span>
+                    <span>{t(prof.shortName)}</span>
                   </span>
                   <span className="text-[11px] font-mono opacity-80">{estimate}</span>
                 </div>
-                <div className="text-[11px] mt-1 leading-snug opacity-80">{prof.tagline}</div>
+                <div className="text-[11px] mt-1 leading-snug opacity-80">{t(prof.tagline)}</div>
               </button>
             );
           })}
@@ -80,24 +81,24 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
 
         {/* Seçili modun ayrıntıları: motor bu modda tam olarak ne yapıyor? */}
         <div className={`rounded-lg border p-2.5 space-y-1.5 ${currentProfile.badgeColor}`}>
-          <p className="text-[11px] leading-snug text-gray-200">{currentProfile.description}</p>
+          <p className="text-[11px] leading-snug text-gray-200">{t(currentProfile.description)}</p>
           <ul className="flex flex-wrap gap-1.5">
             {currentProfile.highlights.map((h) => (
               <li
                 key={h}
                 className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/25 text-gray-200"
               >
-                {h}
+                {t(h)}
               </li>
             ))}
           </ul>
           {!currentProfile.canAwardBrilliant && (
             <p className="text-[11px] text-amber-300/90 leading-snug">
-              Bu modda Göz Alıcı hamle verilmez; derin doğrulama gerektiren etiketler için NORMAL veya üstünü seçin.
+              {t('Bu modda Göz Alıcı hamle verilmez; derin doğrulama gerektiren etiketler için NORMAL veya üstünü seçin.')}
             </p>
           )}
           <p className="text-[11px] text-gray-400 leading-snug">
-            Süreler {totalSteps} hamlelik bu oyun için tahminidir; cihazınıza göre değişir.
+            {t('Süreler {n} hamlelik bu oyun için tahminidir; cihazınıza göre değişir.', { n: totalSteps })}
           </p>
         </div>
 
@@ -108,10 +109,10 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
               <div className="flex items-center justify-between text-xs text-gray-300">
                 <span className="flex items-center gap-1.5 font-medium">
                   <span className="w-2 h-2 rounded-full bg-chess-accent animate-ping inline-block" />
-                  Motor Analiz Ediyor...
+                  {t('Motor Analiz Ediyor...')}
                 </span>
                 <span className="font-mono font-bold text-chess-accent">
-                  %{analysisProgress}
+                  {pct(analysisProgress)}
                 </span>
               </div>
 
@@ -129,7 +130,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
                 className="w-full py-2.5 sm:py-2 px-3 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
-                <span>Analizi Durdur</span>
+                <span>{t('Analizi Durdur')}</span>
               </button>
             </div>
           ) : isRefining ? (
@@ -137,7 +138,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
               <div className="flex items-center justify-between text-xs text-gray-300">
                 <span className="flex items-center gap-1.5 font-medium">
                   <span className="w-2 h-2 rounded-full bg-yellow-400 animate-ping inline-block" />
-                  Sonuçlar hazır – hassas tarama sürüyor
+                  {t('Sonuçlar hazır – hassas tarama sürüyor')}
                 </span>
                 <span className="font-mono font-bold text-yellow-400">
                   {refineProgress.done}/{refineProgress.total}
@@ -152,7 +153,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
                 />
               </div>
               <p className="text-[11px] text-gray-500 leading-snug">
-                Kritik hamleler derin taramayla doğrulanıyor; bitince etiketler (özellikle Göz Alıcı) güncellenebilir.
+                {t('Kritik hamleler derin taramayla doğrulanıyor; bitince etiketler (özellikle Göz Alıcı) güncellenebilir.')}
               </p>
               <button
                 type="button"
@@ -160,7 +161,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
                 className="w-full py-2.5 sm:py-2 px-3 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
-                <span>Hassas taramayı durdur</span>
+                <span>{t('Hassas taramayı durdur')}</span>
               </button>
             </div>
           ) : (
@@ -170,7 +171,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
               className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-chess-accent to-emerald-500 hover:from-chess-accentHover hover:to-emerald-400 text-chess-dark font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-chess-accent/20 transition-all cursor-pointer"
             >
               <Sparkles className="w-4 h-4 fill-current" />
-              <span>{analysisProgress === 100 ? 'Yeniden Analiz Et' : 'Tüm Oyunu İncele'}</span>
+              <span>{analysisProgress === 100 ? t('Yeniden Analiz Et') : t('Tüm Oyunu İncele')}</span>
             </button>
           )}
         </div>

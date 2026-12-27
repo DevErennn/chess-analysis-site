@@ -32,6 +32,7 @@ import { playBrilliantSound, playMoveAnalysisSound } from '../../lib/soundEffect
 import { PromotionPicker } from '../common/PromotionPicker';
 import { PuzzleFilters } from './PuzzleFilters';
 import { PuzzleStats } from './PuzzleStats';
+import { t } from '../../i18n';
 
 interface PuzzleViewProps {
   onBack: () => void;
@@ -221,22 +222,22 @@ export const PuzzleView: React.FC<PuzzleViewProps> = ({ onBack }) => {
     squareStyles[round.puzzle.moves[round.ply].slice(0, 2)] = { backgroundColor: 'rgba(56, 189, 248, 0.6)' };
   }
 
-  const turnLabel = solverColor === 'w' ? 'Beyaz' : 'Siyah';
+  const turnLabel = solverColor === 'w' ? t('Beyaz') : t('Siyah');
 
   let status: { tone: string; icon: React.ReactNode; title: string; text: string };
   if (loadError) {
     status = {
       tone: 'border-red-500/40 bg-red-950/20',
       icon: <XCircle className="w-5 h-5 text-red-400" />,
-      title: 'Bulmaca yüklenemedi',
-      text: 'İnternet bağlantını kontrol edip tekrar dene.',
+      title: t('Bulmaca yüklenemedi'),
+      text: t('İnternet bağlantını kontrol edip tekrar dene.'),
     };
   } else if (!round) {
     status = {
       tone: 'border-chess-border bg-chess-card',
       icon: <RefreshCw className="w-5 h-5 text-gray-400 animate-spin" />,
-      title: 'Bulmaca hazırlanıyor',
-      text: 'Seviyene uygun bir konum seçiliyor.',
+      title: t('Bulmaca hazırlanıyor'),
+      text: t('Seviyene uygun bir konum seçiliyor.'),
     };
   } else if (round.finished) {
     const delta = round.ratingDelta > 0 ? `+${round.ratingDelta}` : String(round.ratingDelta);
@@ -244,25 +245,25 @@ export const PuzzleView: React.FC<PuzzleViewProps> = ({ onBack }) => {
     status = {
       tone: ok ? 'border-emerald-500/50 bg-emerald-950/30' : 'border-amber-500/40 bg-amber-950/20',
       icon: <CheckCircle2 className={`w-5 h-5 ${ok ? 'text-emerald-400' : 'text-amber-400'}`} />,
-      title: round.outcome === 'solved' ? 'Çözdün!' : round.outcome === 'hinted' ? 'İpucuyla çözdün' : 'Çözüm tamamlandı',
+      title: round.outcome === 'solved' ? t('Çözdün!') : round.outcome === 'hinted' ? t('İpucuyla çözdün') : t('Çözüm tamamlandı'),
       text:
         round.outcome === 'hinted'
-          ? 'İpucu kullandığın için puanın değişmedi.'
-          : `Puanın ${progress.rating} (${delta}). Bulmacanın puanı ${round.puzzle.rating}.`,
+          ? t('İpucu kullandığın için puanın değişmedi.')
+          : t('Puanın {rating} ({delta}). Bulmacanın puanı {puzzle}.', { rating: progress.rating, delta, puzzle: round.puzzle.rating }),
     };
   } else if (revealing) {
     status = {
       tone: 'border-amber-500/40 bg-amber-950/20',
       icon: <Eye className="w-5 h-5 text-amber-400" />,
-      title: 'Çözüm gösteriliyor',
-      text: 'Hamleler sırayla oynanıyor.',
+      title: t('Çözüm gösteriliyor'),
+      text: t('Hamleler sırayla oynanıyor.'),
     };
   } else if (round.wrongMove) {
     status = {
       tone: 'border-red-500/40 bg-red-950/20',
       icon: <XCircle className="w-5 h-5 text-red-400" />,
-      title: 'Bu hamle değil',
-      text: `Puanın ${progress.rating} (${round.ratingDelta}). Tekrar deneyebilir veya çözüme bakabilirsin.`,
+      title: t('Bu hamle değil'),
+      text: t('Puanın {rating} ({ratingDelta}). Tekrar deneyebilir veya çözüme bakabilirsin.', { rating: progress.rating, ratingDelta: round.ratingDelta }),
     };
   } else {
     status = {
@@ -272,8 +273,8 @@ export const PuzzleView: React.FC<PuzzleViewProps> = ({ onBack }) => {
           className={`block w-4 h-4 rounded-full border ${solverColor === 'w' ? 'bg-white border-gray-400' : 'bg-black border-gray-500'}`}
         />
       ),
-      title: ply > 1 ? 'Doğru, devam et' : `${turnLabel} oynar`,
-      text: `${turnLabel} için en iyi hamleyi bul.`,
+      title: ply > 1 ? t('Doğru, devam et') : t('{side} oynar', { side: turnLabel }),
+      text: t('{turnLabel} için en iyi hamleyi bul.', { turnLabel }),
     };
   }
 
@@ -286,11 +287,11 @@ export const PuzzleView: React.FC<PuzzleViewProps> = ({ onBack }) => {
         <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
           <button type="button" onClick={onBack} className={secondaryButton}>
             <ArrowLeft className="w-4 h-4" />
-            <span>Ana Sayfa</span>
+            <span>{t('Ana Sayfa')}</span>
           </button>
-          <h1 className="text-sm font-bold text-white">Bulmacalar</h1>
+          <h1 className="text-sm font-bold text-white">{t('Bulmacalar')}</h1>
           <span className="text-xs text-gray-400 tabular-nums">
-            Puan <strong className="text-white">{progress.rating}</strong>
+            {t('Puan')} <strong className="text-white">{progress.rating}</strong>
           </span>
         </div>
       </header>
@@ -335,15 +336,15 @@ export const PuzzleView: React.FC<PuzzleViewProps> = ({ onBack }) => {
           {loadError ? (
             <button type="button" onClick={nextPuzzle} className={`w-full ${secondaryButton}`}>
               <RefreshCw className="w-4 h-4" />
-              <span>Tekrar dene</span>
+              <span>{t('Tekrar dene')}</span>
             </button>
           ) : round?.finished ? (
             <>
               <div className="flex gap-2">
-                <button type="button" aria-label="Önceki hamle" disabled={ply === 0} onClick={() => step(-1)} className={`w-12 ${secondaryButton}`}>
+                <button type="button" aria-label={t('Önceki hamle')} disabled={ply === 0} onClick={() => step(-1)} className={`w-12 ${secondaryButton}`}>
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <button type="button" aria-label="Sonraki çözüm hamlesi" disabled={ply === lastPly} onClick={() => step(1)} className={`w-12 ${secondaryButton}`}>
+                <button type="button" aria-label={t('Sonraki çözüm hamlesi')} disabled={ply === lastPly} onClick={() => step(1)} className={`w-12 ${secondaryButton}`}>
                   <ChevronRight className="w-4 h-4" />
                 </button>
                 <button
@@ -351,7 +352,7 @@ export const PuzzleView: React.FC<PuzzleViewProps> = ({ onBack }) => {
                   onClick={nextPuzzle}
                   className="flex-1 min-h-11 flex items-center justify-center gap-2 rounded-xl bg-chess-accent hover:bg-chess-accentHover text-chess-dark text-sm font-bold cursor-pointer transition-colors"
                 >
-                  <span>Sonraki Bulmaca</span>
+                  <span>{t('Sonraki Bulmaca')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -373,7 +374,7 @@ export const PuzzleView: React.FC<PuzzleViewProps> = ({ onBack }) => {
                   className="inline-flex items-center gap-1.5 min-h-11 text-xs text-gray-400 hover:text-white underline"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Lichess’te aç</span>
+                  <span>{t('Lichess’te aç')}</span>
                 </a>
               </div>
             </>
@@ -381,15 +382,15 @@ export const PuzzleView: React.FC<PuzzleViewProps> = ({ onBack }) => {
             <div className="grid grid-cols-3 gap-2">
               <button type="button" disabled={!canMove || round?.hint === 1} onClick={showHint} className={secondaryButton}>
                 <Lightbulb className="w-4 h-4" />
-                <span>İpucu</span>
+                <span>{t('İpucu')}</span>
               </button>
               <button type="button" disabled={!canMove} onClick={showSolution} className={secondaryButton}>
                 <Eye className="w-4 h-4" />
-                <span>Çözüm</span>
+                <span>{t('Çözüm')}</span>
               </button>
               <button type="button" disabled={!round} onClick={nextPuzzle} className={secondaryButton}>
                 <SkipForward className="w-4 h-4" />
-                <span>Atla</span>
+                <span>{t('Atla')}</span>
               </button>
             </div>
           )}

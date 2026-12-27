@@ -3,6 +3,7 @@ import { ArrowRight, GraduationCap } from 'lucide-react';
 import { LEARN_LEVELS, LEARN_MODULES } from '../../data/curriculum';
 import { loadLearnProgress, nextLesson, percentDone } from '../../lib/learn';
 import { ProgressBar } from '../learn/ProgressBar';
+import { t } from '../../i18n';
 
 interface LearnCardProps {
   onStart: () => void;
@@ -20,17 +21,17 @@ export const LearnCard: React.FC<LearnCardProps> = ({ onStart }) => {
           <GraduationCap className="w-5 h-5" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-gray-100">Satranç Öğren</h2>
+          <h2 className="text-lg font-semibold text-gray-100">{t('Satranç Öğren')}</h2>
           <p className="text-xs text-gray-400">
-            Sıfırdan turnuva seviyesine {LEARN_LEVELS.length} basamak. Kısa anlatım, hemen tahtada dene.
+            {t('Sıfırdan turnuva seviyesine {n} basamak. Kısa anlatım, hemen tahtada dene.', { n: LEARN_LEVELS.length })}
           </p>
         </div>
       </div>
 
-      <ProgressBar label="İlerlemen" percent={percentDone(LEARN_MODULES, progress)} />
+      <ProgressBar label={t('İlerlemen')} percent={percentDone(LEARN_MODULES, progress)} />
       {upcoming && (
         <p className="text-sm text-gray-300">
-          Sıradaki ders: <strong className="text-white">{upcoming.title}</strong>
+          {t('Sıradaki ders:')} <strong className="text-white">{t(upcoming.title)}</strong>
         </p>
       )}
 
@@ -39,7 +40,7 @@ export const LearnCard: React.FC<LearnCardProps> = ({ onStart }) => {
         onClick={onStart}
         className="w-full min-h-12 flex items-center justify-center gap-2 rounded-xl bg-chess-accent hover:bg-chess-accentHover text-chess-dark text-sm font-bold cursor-pointer transition-colors"
       >
-        <span>Derslere Git</span>
+        <span>{t('Derslere Git')}</span>
         <ArrowRight className="w-4 h-4" />
       </button>
     </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { MoveClassification } from '../../types/chess';
 import { Sparkles, Star, CheckCircle, ThumbsUp, AlertTriangle, AlertCircle, XCircle, BookOpen } from 'lucide-react';
+import { msg } from '../../i18n';
 
 export const CLASSIFICATION_CONFIG: Record<
   MoveClassification,
@@ -17,7 +18,7 @@ export const CLASSIFICATION_CONFIG: Record<
   }
 > = {
   brilliant: {
-    label: 'Göz Alıcı',
+    label: msg('Göz Alıcı'),
     symbol: '!!',
     color: '#26c2a3',
     bgColor: 'bg-teal-500/20',
@@ -27,7 +28,7 @@ export const CLASSIFICATION_CONFIG: Record<
     image: '/brilliant.png',
   },
   great: {
-    label: 'Harika',
+    label: msg('Harika'),
     symbol: '!',
     color: '#5c8bb0',
     bgColor: 'bg-sky-500/20',
@@ -37,7 +38,7 @@ export const CLASSIFICATION_CONFIG: Record<
     image: '/great.png',
   },
   best: {
-    label: 'En İyi',
+    label: msg('En İyi'),
     symbol: '',
     color: '#81b64c',
     bgColor: 'bg-emerald-500/20',
@@ -47,7 +48,7 @@ export const CLASSIFICATION_CONFIG: Record<
     image: '/best.png',
   },
   excellent: {
-    label: 'Mükemmel',
+    label: msg('Mükemmel'),
     symbol: '',
     color: '#96bc4b',
     bgColor: 'bg-lime-500/20',
@@ -57,7 +58,7 @@ export const CLASSIFICATION_CONFIG: Record<
     image: '/excellent.png',
   },
   good: {
-    label: 'İyi',
+    label: msg('İyi'),
     symbol: '',
     color: '#a88865',
     bgColor: 'bg-stone-500/20',
@@ -67,7 +68,7 @@ export const CLASSIFICATION_CONFIG: Record<
     image: '/good.png',
   },
   book: {
-    label: 'Kitap',
+    label: msg('Kitap'),
     symbol: '',
     color: '#a88865',
     bgColor: 'bg-amber-900/20',
@@ -77,7 +78,7 @@ export const CLASSIFICATION_CONFIG: Record<
     image: '/book.png',
   },
   inaccuracy: {
-    label: 'Şüpheli',
+    label: msg('Şüpheli'),
     symbol: '?!',
     color: '#f0c15c',
     bgColor: 'bg-amber-500/20',
@@ -87,7 +88,7 @@ export const CLASSIFICATION_CONFIG: Record<
     image: '/inaccuracy.png',
   },
   mistake: {
-    label: 'Hata',
+    label: msg('Hata'),
     symbol: '?',
     color: '#e6912c',
     bgColor: 'bg-orange-500/20',
@@ -97,7 +98,7 @@ export const CLASSIFICATION_CONFIG: Record<
     image: '/mistake.png',
   },
   miss: {
-    label: 'Kaçırma',
+    label: msg('Kaçırma'),
     symbol: '',
     color: '#ee5656',
     bgColor: 'bg-red-500/20',
@@ -107,7 +108,7 @@ export const CLASSIFICATION_CONFIG: Record<
     image: '/miss.png',
   },
   blunder: {
-    label: 'Büyük Hata',
+    label: msg('Büyük Hata'),
     symbol: '??',
     color: '#fa412d',
     bgColor: 'bg-red-500/20',

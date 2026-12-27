@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { t, msg } from '../i18n';
 
 /**
  * Oyunun NASIL bittiğini (mat, terk, süre, pat, hamle tekrarı...) tespit eder.
@@ -192,7 +193,8 @@ export interface DetectGameEndInput {
   blackName?: string;
 }
 
-const COLOR_TR: Record<Side, string> = { w: 'Beyaz', b: 'Siyah' };
+const PLACEHOLDER_NAMES = [msg('Beyaz Oyuncu'), msg('Siyah Oyuncu'), msg('Anonim')];
+const COLOR_TR: Record<Side, string> = { w: msg('Beyaz'), b: msg('Siyah') };
 
 export function detectGameEnd(input: DetectGameEndInput): GameEndInfo | null {
   const { result, fens, pgn = '' } = input;
@@ -204,8 +206,8 @@ export function detectGameEnd(input: DetectGameEndInput): GameEndInfo | null {
 
   const label = (side: Side) => {
     const name = side === 'w' ? input.whiteName : input.blackName;
-    const generic = name && !/^(Beyaz|Siyah) Oyuncu$/.test(name) && name !== 'Anonim';
-    return generic ? `${name} (${COLOR_TR[side]})` : COLOR_TR[side];
+    const isRealName = name && !PLACEHOLDER_NAMES.some((p) => name === p || name === t(p));
+    return isRealName ? `${name} (${t(COLOR_TR[side])})` : t(COLOR_TR[side]);
   };
 
   const pos = readPosition(fens);
@@ -278,25 +280,25 @@ export function detectGameEnd(input: DetectGameEndInput): GameEndInfo | null {
     const W = w ? label(w) : '';
     const L = l ? label(l) : '';
     const texts: Record<GameEndKind, [string, string]> = {
-      checkmate: ['Şah Mat', `${W} kazandı. ${L} şah mat oldu.`],
-      resignation: ['Terk', `${L} oyunu terk etti, ${W} kazandı.`],
-      timeout: ['Süre Bitti', `${L} süresini doldurdu, ${W} kazandı.`],
-      abandoned: ['Oyun Terk Edildi', `${L} oyundan ayrıldı, ${W} kazandı.`],
-      violation: ['Kural İhlali', `Oyun bir kural ihlali nedeniyle sonuçlandı. ${W} kazandı.`],
+      checkmate: [t('Şah Mat'), t('{winner} kazandı. {loser} şah mat oldu.', { winner: W, loser: L })],
+      resignation: [t('Terk'), t('{loser} oyunu terk etti, {winner} kazandı.', { loser: L, winner: W })],
+      timeout: [t('Süre Bitti'), t('{loser} süresini doldurdu, {winner} kazandı.', { loser: L, winner: W })],
+      abandoned: [t('Oyun Terk Edildi'), t('{loser} oyundan ayrıldı, {winner} kazandı.', { loser: L, winner: W })],
+      violation: [t('Kural İhlali'), t('Oyun bir kural ihlali nedeniyle sonuçlandı. {winner} kazandı.', { winner: W })],
       'unknown-decisive': [
-        'Oyun Sona Erdi',
-        `${W} kazandı. Mat olmadan bitti; PGN'de terk mi süre mi olduğu yazmıyor.`,
+        t('Oyun Sona Erdi'),
+        t('{winner} kazandı. Mat olmadan bitti; PGN\'de terk mi süre mi olduğu yazmıyor.', { winner: W }),
       ],
-      stalemate: ['Pat', 'Sırası gelen tarafın yasal hamlesi yok ve şahı tehdit altında değil. Oyun berabere.'],
-      repetition: ['Hamle Tekrarı', 'Aynı konum üç kez tekrarlandı. Oyun berabere.'],
-      insufficient: ['Yetersiz Materyal', 'İki tarafta da mat yapmaya yetecek taş kalmadı. Oyun berabere.'],
-      'fifty-move': ['50 Hamle Kuralı', '50 hamle boyunca ne taş alındı ne piyon sürüldü. Oyun berabere.'],
-      agreement: ['Anlaşmalı Beraberlik', 'Oyuncular beraberlik konusunda anlaştı.'],
+      stalemate: [t('Pat'), t('Sırası gelen tarafın yasal hamlesi yok ve şahı tehdit altında değil. Oyun berabere.')],
+      repetition: [t('Hamle Tekrarı'), t('Aynı konum üç kez tekrarlandı. Oyun berabere.')],
+      insufficient: [t('Yetersiz Materyal'), t('İki tarafta da mat yapmaya yetecek taş kalmadı. Oyun berabere.')],
+      'fifty-move': [t('50 Hamle Kuralı'), t('50 hamle boyunca ne taş alındı ne piyon sürüldü. Oyun berabere.')],
+      agreement: [t('Anlaşmalı Beraberlik'), t('Oyuncular beraberlik konusunda anlaştı.')],
       'timeout-vs-insufficient': [
-        'Süre / Yetersiz Materyal',
-        'Bir tarafın süresi doldu, ancak rakibinde mat için yeterli taş yok. Oyun berabere.',
+        t('Süre / Yetersiz Materyal'),
+        t('Bir tarafın süresi doldu, ancak rakibinde mat için yeterli taş yok. Oyun berabere.'),
       ],
-      draw: ['Beraberlik', 'Oyun berabere bitti.'],
+      draw: [t('Beraberlik'), t('Oyun berabere bitti.')],
     };
     const [title, subtitle] = texts[kind];
     return { kind, winner: w, certainty, title, subtitle };

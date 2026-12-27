@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatScoreLabel, normalizeScore, whiteBarPercent, whoIsAhead } from '../../lib/evalDisplay';
+import { t } from '../../i18n';
 
 interface EvalBarProps {
   /** Beyaz bakış açısıyla centipawn (+ Beyaz lehine) */
@@ -53,8 +54,8 @@ export const EvalBar: React.FC<EvalBarProps> = ({
   const showLabelBottom = !showLabelTop;
 
   const title = score
-    ? `Değerlendirme: ${label}${ahead === 'w' ? ' (Beyaz önde)' : ahead === 'b' ? ' (Siyah önde)' : ' (Eşit)'}`
-    : 'Henüz analiz edilmedi';
+    ? `${t('Değerlendirme:')} ${label}${ahead === 'w' ? (' ' + t('(Beyaz önde)')) : ahead === 'b' ? (' ' + t('(Siyah önde)')) : (' ' + t('(Eşit)'))}`
+    : t('Henüz analiz edilmedi');
 
   if (horizontal) {
     const leftIsWhite = isWhiteOrientation;

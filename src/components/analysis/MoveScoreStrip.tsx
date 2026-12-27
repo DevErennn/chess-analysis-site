@@ -1,6 +1,7 @@
 import React from 'react';
 import type { MoveAnalysis } from '../../types/chess';
 import { summarizeMoveScore } from '../../lib/evalDisplay';
+import { t, pct } from '../../i18n';
 
 interface MoveScoreStripProps {
   move: MoveAnalysis | undefined | null;
@@ -34,17 +35,17 @@ export const MoveScoreStrip: React.FC<MoveScoreStripProps> = ({ move, className 
   return (
     <div
       className={`flex flex-wrap items-center gap-1.5 text-[11px] ${className}`}
-      aria-label="Hamle değerlendirme puanı"
+      aria-label={t('Hamle değerlendirme puanı')}
     >
       <span
         className={`px-2 py-0.5 rounded-md border font-mono font-black text-xs ${chipSide}`}
-        title="Hamle sonrası değerlendirme (Beyaz bakışı: + Beyaz önde, − Siyah önde)"
+        title={t('Hamle sonrası değerlendirme (Beyaz bakışı: + Beyaz önde, − Siyah önde)')}
       >
         {s.afterLabel}
       </span>
 
       {s.beforeLabel && s.beforeLabel !== s.afterLabel && (
-        <span className="font-mono text-gray-400" title="Hamleden önce → sonra">
+        <span className="font-mono text-gray-400" title={t('Hamleden önce → sonra')}>
           {s.beforeLabel} → {s.afterLabel}
         </span>
       )}
@@ -52,29 +53,28 @@ export const MoveScoreStrip: React.FC<MoveScoreStripProps> = ({ move, className 
       {s.deltaLabel !== null && (
         <span
           className={`px-1.5 py-0.5 rounded border font-mono font-bold ${TONE_CLASS[s.tone]}`}
-          title={`Bu hamlenin hamleyi yapan taraf için değişimi (piyon)${
-            s.cpl !== null ? ` · Centipawn kaybı: ${s.cpl}` : ''
-          }`}
+          title={t('Bu hamlenin hamleyi yapan taraf için değişimi (piyon)') +
+            (s.cpl !== null ? ` · ${t('Centipawn kaybı: {cpl}', { cpl: s.cpl })}` : '')}
         >
           {arrow} {s.deltaLabel}
         </span>
       )}
 
       {s.cpl !== null && s.cpl > 0 && (
-        <span className="font-mono text-gray-500" title="Centipawn kaybı (CPL)">
+        <span className="font-mono text-gray-500" title={t('Centipawn kaybı (CPL)')}>
           CPL {s.cpl}
         </span>
       )}
 
       {s.winBefore !== null && s.winAfter !== null && (
-        <span className="text-gray-400" title="Hamleyi yapanın kazanma şansı">
-          Kazanma %{s.winBefore} → %{s.winAfter}
+        <span className="text-gray-400" title={t('Hamleyi yapanın kazanma şansı')}>
+          {t('Kazanma {before} → {after}', { before: pct(s.winBefore), after: pct(s.winAfter) })}
         </span>
       )}
 
       {s.accuracy !== null && (
-        <span className="text-gray-400" title="Bu hamlenin doğruluğu">
-          Doğruluk %{s.accuracy}
+        <span className="text-gray-400" title={t('Bu hamlenin doğruluğu')}>
+          {t('Doğruluk {pct}', { pct: pct(s.accuracy) })}
         </span>
       )}
     </div>

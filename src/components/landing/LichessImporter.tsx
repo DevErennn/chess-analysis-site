@@ -21,6 +21,7 @@ import {
 } from './UsernameMemoryUI';
 import { useUsernameMemory, useMountRestore } from '../../lib/useUsernameMemory';
 import type { ChessComGameSummary, GameMetadata } from '../../types/chess';
+import { t, rich, getLocale } from '../../i18n';
 
 interface LichessImporterProps {
   onSelectGame: (pgn: string, metadata: GameMetadata) => void;
@@ -58,7 +59,7 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
   const handleFetchGames = async (targetUsername?: string, fromAutoRestore = false) => {
     const userToFetch = (targetUsername || username).trim();
     if (!userToFetch) {
-      setError('Lütfen bir Lichess kullanıcı adı girin.');
+      setError(t('Lütfen bir Lichess kullanıcı adı girin.'));
       return;
     }
 
@@ -84,7 +85,7 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
       if (err instanceof LichessApiError) {
         setError(err.message);
       } else {
-        setError('Maçlar alınırken beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.');
+        setError(t('Maçlar alınırken beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.'));
       }
     } finally {
       setIsLoading(false);
@@ -106,14 +107,14 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
       const metadata = parsePgnMetadata(game.pgn);
       onSelectGame(game.pgn, metadata);
     } catch {
-      setError('Bu maçın PGN verisi ayrıştırılamadı.');
+      setError(t('Bu maçın PGN verisi ayrıştırılamadı.'));
     }
   };
 
   const formatDate = (timestamp: number) => {
     try {
       const d = new Date(timestamp * 1000);
-      return d.toLocaleDateString('tr-TR', {
+      return d.toLocaleDateString(getLocale(), {
         day: 'numeric',
         month: 'short',
         hour: '2-digit',
@@ -133,10 +134,10 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
         </div>
         <div>
           <h2 className="text-lg font-semibold text-gray-100 flex items-center gap-2">
-            Lichess Maçlarını Getir
+            {t('Lichess Maçlarını Getir')}
           </h2>
           <p className="text-xs text-gray-400">
-            Kullanıcı adını yazarak oynadığın son 10 maçı otomatik listele ve incele
+            {t('Kullanıcı adını yazarak oynadığın son 10 maçı otomatik listele ve incele')}
           </p>
         </div>
       </div>
@@ -145,7 +146,7 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
       <form onSubmit={handleFormSubmit} className="space-y-4">
         <div>
           <label htmlFor={inputId} className="block text-xs font-medium text-gray-300 mb-1.5">
-            Lichess Kullanıcı Adı
+            {t('Lichess Kullanıcı Adı')}
           </label>
           <div className="flex gap-2">
             <div className="relative flex-1">
@@ -159,7 +160,7 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
                 onChange={(e) => setUsername(e.target.value)}
                 onFocus={() => setIsInputFocused(true)}
                 onBlur={() => setIsInputFocused(false)}
-                placeholder="Örn: DrNykterstein, DanielNaroditsky..."
+                placeholder={t('Örn: DrNykterstein, DanielNaroditsky...')}
                 className="w-full bg-chess-surface border border-chess-border focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/50 rounded-xl pl-10 pr-4 py-3 text-sm text-gray-100 placeholder-gray-500 outline-none transition-colors"
                 autoComplete="off"
                 spellCheck={false}
@@ -181,12 +182,12 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="hidden sm:inline">Getiriliyor...</span>
+                  <span className="hidden sm:inline">{t('Getiriliyor...')}</span>
                 </>
               ) : (
                 <>
                   <Search className="w-4 h-4" />
-                  <span>Maçları Getir</span>
+                  <span>{t('Maçları Getir')}</span>
                 </>
               )}
             </button>
@@ -207,7 +208,7 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
         <div className="flex items-center gap-2 flex-wrap pt-1">
           <span className="text-[11px] text-gray-400 flex items-center gap-1">
             <Sparkles className="w-3 h-3 text-cyan-400" />
-            <span>Hızlı Test:</span>
+            <span>{t('Hızlı Test:')}</span>
           </span>
           {POPULAR_LICHESS_PLAYERS.map((p) => (
             <button
@@ -244,9 +245,9 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
         <div className="mt-6 space-y-3">
           <div className="flex items-center justify-between text-xs text-gray-400 px-1">
             <span>
-              <strong className="text-cyan-400">@{searchedUser}</strong> için son {games.length} maç
+              {rich('{user} için son {n} maç', { user: <strong className="text-white">@{searchedUser}</strong>, n: games.length })}
             </span>
-            <span>Tarihe göre sıralı</span>
+            <span>{t('Tarihe göre sıralı')}</span>
           </div>
 
           <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
@@ -272,16 +273,16 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
                       {isDraw ? (
                         <span className="px-2 py-0.5 rounded-full bg-gray-500/20 text-gray-300 border border-gray-500/30 font-medium flex items-center gap-1">
                           <Minus className="w-3 h-3" />
-                          <span>Beraberlik</span>
+                          <span>{t('Beraberlik')}</span>
                         </span>
                       ) : userWon ? (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold flex items-center gap-1">
                           <Trophy className="w-3 h-3" />
-                          <span>Galibiyet</span>
+                          <span>{t('Galibiyet')}</span>
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30 font-medium">
-                          Mağlubiyet
+                          {t('Mağlubiyet')}
                         </span>
                       )}
 
@@ -321,7 +322,7 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}
                       className="p-2 rounded-lg bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-400 hover:text-white transition-colors"
-                      title="Lichess'te Görüntüle"
+                      title={t('Lichess\'te Görüntüle')}
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
@@ -330,7 +331,7 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
                       className="px-3.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-400 font-bold text-xs flex items-center gap-1.5 transition-all group-hover:scale-105"
                     >
                       <Swords className="w-3.5 h-3.5" />
-                      <span>İncele</span>
+                      <span>{t('İncele')}</span>
                     </button>
                   </div>
                 </div>

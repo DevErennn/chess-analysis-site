@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 import { CLASSIFICATION_CONFIG } from './constants';
 import type { EndBadge } from '../../lib/gameEnd';
 import { GameEndSticker, badgePlacement } from './GameEndSticker';
+import { t } from '../../i18n';
 
 // Map classification -> image filename in /public/
 const CLASSIFICATION_IMAGES: Record<string, string> = {
@@ -269,12 +270,12 @@ export const BoardWithArrows: React.FC<BoardWithArrowsProps> = ({
             {verdict && activeMove.classification ? (
               <>
                 <img src={CLASSIFICATION_IMAGES[activeMove.classification]} alt="" className="w-4 h-4" />
-                <span>{activeMove.san}: {verdict.label}</span>
+                <span>{activeMove.san}: {t(verdict.label)}</span>
               </>
             ) : (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>{activeMove.san}: değerlendiriliyor…</span>
+                <span>{t('{san}: değerlendiriliyor…', { san: activeMove.san })}</span>
               </>
             )}
           </div>

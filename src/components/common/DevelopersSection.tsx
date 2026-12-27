@@ -1,6 +1,7 @@
 import React from 'react';
 import { Code2, Sparkles, MessageSquareHeart, Heart } from 'lucide-react';
 import { GithubIcon } from './GithubIcon';
+import { t } from '../../i18n';
 
 interface DevelopersSectionProps {
   onOpenFeedback?: () => void;
@@ -17,24 +18,24 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-chess-accent/10 border border-chess-accent/30 text-chess-accent text-xs font-semibold">
               <Code2 className="w-3.5 h-3.5" />
-              <span>Açık Kaynak & Bağımsız Geliştirme</span>
+              <span>{t('Açık Kaynak & Bağımsız Geliştirme')}</span>
             </div>
 
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-100 text-xs font-bold shadow-sm">
               <img 
                 src="/turkish.png" 
-                alt="Türk Bayrağı" 
+                alt={t('Türk Bayrağı')} 
                 className="w-4 h-4 object-contain rounded-full shadow-sm" 
               />
-              <span>Türkiye’de Geliştirildi</span>
+              <span>{t('Türkiye’de Geliştirildi')}</span>
             </div>
           </div>
 
           <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-            Geliştirici
+            {t('Geliştirici')}
           </h2>
           <p className="text-xs text-gray-400 mt-1 max-w-lg mx-auto">
-            Chess Review platformunun arkasındaki geliştirici.
+            {t('Chess Review platformunun arkasındaki geliştirici.')}
           </p>
         </div>
 
@@ -55,7 +56,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-gray-400 mt-0.5">
-                  Full-Stack Geliştirici & Satranç Algoritmaları
+                  {t('Full-Stack Geliştirici & Satranç Algoritmaları')}
                 </p>
               </div>
             </div>
@@ -63,7 +64,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
             <div className="mt-4 pt-3 border-t border-chess-border/50 flex items-center justify-between text-xs">
               <span className="text-[11px] text-gray-500 flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-chess-accent" />
-                Motor Mimarisi
+                {t('Motor Mimarisi')}
               </span>
               <a
                 href="https://github.com/DevErennn/chess-analysis-site"
@@ -78,7 +79,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
           </div>
         </div>
 
-        <p className="mt-4 text-center text-xs text-gray-400">Projeye katkıları için Onur’a teşekkürler.</p>
+        <p className="mt-4 text-center text-xs text-gray-400">{t('Projeye katkıları için Onur’a teşekkürler.')}</p>
 
         {/* Quick Feedback & Repository CTA Bar */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs">
@@ -89,7 +90,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-200 hover:text-white transition-colors cursor-pointer shadow-sm"
             >
               <MessageSquareHeart className="w-4 h-4 text-chess-accent" />
-              <span>Görüş ve Önerileriniz Penceresi</span>
+              <span>{t('Görüş ve Önerileriniz Penceresi')}</span>
             </button>
           )}
 
@@ -100,14 +101,14 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-200 hover:text-white transition-colors"
           >
             <GithubIcon className="w-4 h-4 text-gray-300" />
-            <span>GitHub Proje Deposu</span>
+            <span>{t('GitHub Proje Deposu')}</span>
           </a>
         </div>
 
         {/* Bottom copyright notice */}
         <div className="mt-8 pt-4 border-t border-chess-border/40 text-center text-[11px] text-gray-500 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <span>Satranç tutkunları için sevgiyle geliştirildi</span>
+            <span>{t('Satranç tutkunları için sevgiyle geliştirildi')}</span>
             <Heart className="w-3 h-3 text-red-500 fill-red-500 inline" />
           </div>
           <div>
@@ -119,7 +120,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
                 rel="noreferrer"
                 className="underline hover:text-gray-300"
               >
-                MIT Lisansı
+                {t('MIT Lisansı')}
               </a>
             </span>
           </div>

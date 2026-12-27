@@ -12,6 +12,7 @@ import type {
 } from '../types/chess';
 import { isBookMove, isNamedTheoryMove } from './openingExplorer';
 import { explainMove } from './moveExplainer';
+import { t, msg, pct } from '../i18n';
 
 /**
  * Centralized thresholds for move classification and accuracy calculation.
@@ -155,7 +156,7 @@ export function countMaterial(chess: Chess, color: 'w' | 'b'): number {
 // Sacrifice detection (capture exchange search)
 // ---------------------------------------------------------------------
 const PIECE_VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const PIECE_NAME_TR: Record<string, string> = { p: 'Piyon', n: 'At', b: 'Fil', r: 'Kale', q: 'Vezir', k: 'Şah' };
+const PIECE_NAME_TR: Record<string, string> = { p: msg('Piyon'), n: msg('At'), b: msg('Fil'), r: msg('Kale'), q: msg('Vezir'), k: msg('Şah') };
 
 function materialBalance(chess: Chess, color: 'w' | 'b'): number {
   return countMaterial(chess, color) - countMaterial(chess, color === 'w' ? 'b' : 'w');
@@ -321,10 +322,10 @@ export function verifyMaterialSacrifice(
 
     if (materialLost >= CLASSIFICATION_THRESHOLDS.BRILLIANT_MIN_MATERIAL_SACRIFICE) {
       const names: Record<string, string> = {
-        n: 'At',
-        b: 'Fil',
-        r: 'Kale',
-        q: 'Vezir',
+        n: t('At'),
+        b: t('Fil'),
+        r: t('Kale'),
+        q: t('Vezir'),
       };
       return {
         isSacrifice: true,
@@ -350,11 +351,11 @@ export interface HangingPieceResult {
 }
 
 const PIECE_NAMES_TR: Record<string, string> = {
-  p: 'Piyon',
-  n: 'At',
-  b: 'Fil',
-  r: 'Kale',
-  q: 'Vezir',
+  p: msg('Piyon'),
+  n: msg('At'),
+  b: msg('Fil'),
+  r: msg('Kale'),
+  q: msg('Vezir'),
 };
 
 /**
@@ -523,7 +524,7 @@ function classifyMoveCore(
       cpl: 0,
       accuracy: 100,
       isBook: false,
-      comment: 'Zorunlu hamle (oynanabilecek tek yasal hamle).',
+      comment: t('Zorunlu hamle (oynanabilecek tek yasal hamle).'),
     };
   }
 
@@ -594,7 +595,7 @@ function classifyMoveCore(
       cpl: 0,
       accuracy: 100,
       isBook: true,
-      comment: 'Kitap hamlesi (Açılış teorisi devam yolu).',
+      comment: t('Kitap hamlesi (Açılış teorisi devam yolu).'),
     };
   }
 
@@ -622,7 +623,7 @@ function classifyMoveCore(
       classification = 'brilliant';
       const pieceName = sac.pieceName || 'Taş';
       const square = sac.square || to;
-      comment = `Göz Alıcı Feda (Brilliant): ${pieceName} fedası (${square} karesinde)! Malzeme vererek avantajını koruyan dahiyane devam yolu.`;
+      comment = t('Göz Alıcı Feda (Brilliant): {piece} fedası ({square} karesinde)! Malzeme vererek avantajını koruyan dahiyane devam yolu.', { piece: t(pieceName), square });
       return {
         classification,
         winChanceBefore: winBefore,
@@ -660,10 +661,10 @@ function classifyMoveCore(
     if (turnedPosition || onlyWinningMove || tacticalGreatMove) {
       classification = 'great';
       comment = turnedPosition
-        ? '! Pozisyonu tersine çeviren harika ve kritik hamle!'
+        ? t('! Pozisyonu tersine çeviren harika ve kritik hamle!')
         : onlyWinningMove
-        ? '! Taktiksel üstünlüğü koruyan tek ve kusursuz hamle!'
-        : '! Vezir çıkma veya şah çekişiyle kazancı perçinleyen harika hamle!';
+        ? t('! Taktiksel üstünlüğü koruyan tek ve kusursuz hamle!')
+        : t('! Vezir çıkma veya şah çekişiyle kazancı perçinleyen harika hamle!');
       return {
         classification,
         winChanceBefore: winBefore,
@@ -682,7 +683,7 @@ function classifyMoveCore(
   // ---------------------------------------------------------------
   if (isBestMove) {
     classification = 'best';
-    comment = 'Motorun önerdiği en güçlü hamle.';
+    comment = t('Motorun önerdiği en güçlü hamle.');
     return {
       classification,
       winChanceBefore: winBefore,
@@ -724,32 +725,32 @@ function classifyMoveCore(
   if (failedToCapitalize) {
     classification = 'miss';
     comment = threwAwayMate
-      ? 'Kaçırılan fırsat! Zorunlu mat yolu vardı, ancak bu hamle onu kaçırdı.'
-      : 'Kaçırılan fırsat! Rakibin hatasından yararlanılamadı, daha güçlü bir devam vardı.';
+      ? t('Kaçırılan fırsat! Zorunlu mat yolu vardı, ancak bu hamle onu kaçırdı.')
+      : t('Kaçırılan fırsat! Rakibin hatasından yararlanılamadı, daha güçlü bir devam vardı.');
   } else if (!isStillDecisivelyWinning && (winLoss > CLASSIFICATION_THRESHOLDS.MISTAKE_MAX_LOSS || threwAwayMate || leadCollapsing)) {
     classification = 'blunder';
     comment = threwAwayMate
-      ? 'Büyük hata! Zorunlu mat kazancı kaçırıldı.'
+      ? t('Büyük hata! Zorunlu mat kazancı kaçırıldı.')
       : leadCollapsing
-      ? 'Büyük hata! Belirgin kazanç pozisyonu kaybedilen konuma düştü.'
-      : 'Büyük hata (Gaf)! Rakibe ciddi bir üstünlük veya taktiksel fırsat verdi.';
+      ? t('Büyük hata! Belirgin kazanç pozisyonu kaybedilen konuma düştü.')
+      : t('Büyük hata (Gaf)! Rakibe ciddi bir üstünlük veya taktiksel fırsat verdi.');
   } else if (winLoss > CLASSIFICATION_THRESHOLDS.MISTAKE_MAX_LOSS) {
     classification = 'mistake';
     comment = isStillDecisivelyWinning
-      ? 'Hata: Daha hızlı kazandıran bir yol vardı, ancak pozisyon hala belirgin üstün.'
-      : 'Pozisyonel veya taktiksel hata, daha iyi bir devam yolu vardı.';
+      ? t('Hata: Daha hızlı kazandıran bir yol vardı, ancak pozisyon hala belirgin üstün.')
+      : t('Pozisyonel veya taktiksel hata, daha iyi bir devam yolu vardı.');
   } else if (winLoss > CLASSIFICATION_THRESHOLDS.INACCURACY_MAX_LOSS) {
     classification = 'mistake';
-    comment = 'Pozisyonel veya taktiksel hata, daha iyi bir devam yolu vardı.';
+    comment = t('Pozisyonel veya taktiksel hata, daha iyi bir devam yolu vardı.');
   } else if (winLoss > CLASSIFICATION_THRESHOLDS.GOOD_MAX_LOSS) {
     classification = 'inaccuracy';
-    comment = 'Küçük bir avantaj kaybı (Şüpheli hamle).';
+    comment = t('Küçük bir avantaj kaybı (Şüpheli hamle).');
   } else if (winLoss > CLASSIFICATION_THRESHOLDS.EXCELLENT_MAX_LOSS) {
     classification = 'good';
-    comment = 'Sağlam ve güvenli bir devam hamlesi.';
+    comment = t('Sağlam ve güvenli bir devam hamlesi.');
   } else {
     classification = 'excellent';
-    comment = 'En iyi hamleye çok yakın güçlü bir alternatif.';
+    comment = t('En iyi hamleye çok yakın güçlü bir alternatif.');
   }
 
   return {
@@ -933,8 +934,8 @@ export function detectTurningPoint(moves: MoveAnalysis[]): TurningPoint | null {
 
   if (!bestCandidate) return null;
 
-  const moverColor = bestCandidate.color === 'w' ? 'Beyaz' : 'Siyah';
-  const opponentColor = bestCandidate.color === 'w' ? 'Siyah' : 'Beyaz';
+  const moverColor = bestCandidate.color === 'w' ? t('Beyaz') : t('Siyah');
+  const opponentColor = bestCandidate.color === 'w' ? t('Siyah') : t('Beyaz');
   const moveLabel = `${bestCandidate.moveNumber}${bestCandidate.color === 'w' ? '.' : '...'} ${bestCandidate.san}`;
 
   return {
@@ -947,7 +948,9 @@ export function detectTurningPoint(moves: MoveAnalysis[]): TurningPoint | null {
     evalBefore: bestCandidate.evalBefore ?? 0,
     evalAfter: bestCandidate.evalAfter ?? 0,
     winChanceLoss: bestCandidate.winChanceLoss ?? 0,
-    description: `${moveLabel} hamlesi oyunun kırılma anı oldu. ${moverColor} bu hamleyle %${(bestCandidate.winChanceLoss ?? 0).toFixed(0)} galibiyet şansı kaybederek inisiyatifi ${opponentColor} taşlara devretti.`,
+    description: t('{move} hamlesi oyunun kırılma anı oldu. {mover} bu hamleyle {pct} galibiyet şansı kaybederek inisiyatifi {opponent} taşlara devretti.', {
+      move: moveLabel, mover: moverColor, opponent: opponentColor, pct: pct((bestCandidate.winChanceLoss ?? 0).toFixed(0)),
+    }),
   };
 }
 
@@ -967,7 +970,9 @@ export function detectMissedWins(moves: MoveAnalysis[]): MissedWin[] {
         color: m.color,
         san: m.san,
         bestMoveSan: m.bestMoveSan,
-        description: `Hamle ${m.moveNumber}: %${winBefore.toFixed(0)} kazanç şansı varken oynanan ${m.san} hamlesi kazancı kaçırdı. Motorun önerisi: ${m.bestMoveSan || 'en iyi hamle'}.`,
+        description: t('Hamle {n}: {pct} kazanç şansı varken oynanan {san} hamlesi kazancı kaçırdı. Motorun önerisi: {best}.', {
+          n: m.moveNumber, pct: pct(winBefore.toFixed(0)), san: m.san, best: m.bestMoveSan || t('en iyi hamle'),
+        }),
       });
     }
   }
@@ -981,9 +986,9 @@ export function detectMissedWins(moves: MoveAnalysis[]): MissedWin[] {
 export function calculatePhaseAdvice(moves: MoveAnalysis[]): PhaseAdvice {
   if (moves.length === 0) {
     return {
-      opening: { score: 100, comment: 'Açılış aşaması.' },
-      middlegame: { score: 100, comment: 'Oyun ortası.' },
-      endgame: { score: 100, comment: 'Oyun sonu.' },
+      opening: { score: 100, comment: t('Açılış aşaması.') },
+      middlegame: { score: 100, comment: t('Oyun ortası.') },
+      endgame: { score: 100, comment: t('Oyun sonu.') },
       weakestPhase: 'opening',
     };
   }
@@ -1039,9 +1044,9 @@ export function calculatePhaseAdvice(moves: MoveAnalysis[]): PhaseAdvice {
   }
 
   const adviceMap = {
-    opening: 'Açılış teorisinde daha erken taş geliştirip şah güvenliğini (rok) sağlamalısınız.',
-    middlegame: 'Oyun ortasında taktiksel hesaplamalara ve taş koordinasyonuna daha fazla dikkat edin.',
-    endgame: 'Oyun sonunda aktif şah kullanımı ve geçer piyon yaratma stratejileri üzerinde çalışın.',
+    opening: t('Açılış teorisinde daha erken taş geliştirip şah güvenliğini (rok) sağlamalısınız.'),
+    middlegame: t('Oyun ortasında taktiksel hesaplamalara ve taş koordinasyonuna daha fazla dikkat edin.'),
+    endgame: t('Oyun sonunda aktif şah kullanımı ve geçer piyon yaratma stratejileri üzerinde çalışın.'),
   };
 
   return {
@@ -1071,25 +1076,28 @@ export function generateCoachSummary(
   turningPoint: TurningPoint | null,
   phaseAdvice: PhaseAdvice
 ): string {
-  const winner = result === '1-0' ? 'Beyaz' : result === '0-1' ? 'Siyah' : null;
+  const winner = result === '1-0' ? t('Beyaz') : result === '0-1' ? t('Siyah') : null;
   const whiteTotalErrors = counts.white.mistake + counts.white.blunder;
   const blackTotalErrors = counts.black.mistake + counts.black.blunder;
 
   let summary = '';
 
   if (winner) {
-    summary += `${winner} tarafı %${winner === 'Beyaz' ? accuracy.white : accuracy.black} doğrulukla oynayarak zafere ulaştı. `;
+    summary += t('{winner} tarafı {pct} doğrulukla oynayarak zafere ulaştı.', { winner, pct: pct(result === '1-0' ? accuracy.white : accuracy.black) }) + ' ';
   } else {
-    summary += `Karşılaşma çekişmeli bir beraberlikle tamamlandı (Beyaz: %${accuracy.white}, Siyah: %${accuracy.black}). `;
+    summary += t('Karşılaşma çekişmeli bir beraberlikle tamamlandı (Beyaz: {white}, Siyah: {black}).', { white: pct(accuracy.white), black: pct(accuracy.black) }) + ' ';
   }
 
   if (turningPoint) {
     summary += turningPoint.description + ' ';
   } else if (whiteTotalErrors === 0 && blackTotalErrors === 0) {
-    summary += 'Her iki taraf da kritik taktiksel hatalardan kaçınarak temiz bir oyun sergiledi. ';
+    summary += t('Her iki taraf da kritik taktiksel hatalardan kaçınarak temiz bir oyun sergiledi.') + ' ';
   }
 
-  summary += `Gelişim tavsiyesi: ${phaseAdvice[phaseAdvice.weakestPhase].comment} - ${phaseAdvice.weakestPhase === 'opening' ? 'Açılış' : phaseAdvice.weakestPhase === 'middlegame' ? 'Oyun ortası' : 'Oyun sonu'} evresine odaklanılmalı.`;
+  summary += t('Gelişim tavsiyesi: {comment} - {phase} evresine odaklanılmalı.', {
+    comment: phaseAdvice[phaseAdvice.weakestPhase].comment,
+    phase: phaseAdvice.weakestPhase === 'opening' ? t('Açılış') : phaseAdvice.weakestPhase === 'middlegame' ? t('Oyun ortası') : t('Oyun sonu'),
+  });
 
   return summary;
 }

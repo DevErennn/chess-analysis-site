@@ -20,6 +20,7 @@ import {
 } from '../../lib/openingExplorer';
 import { filterOpenings } from '../../lib/openingFilter';
 import type { GameMetadata } from '../../types/chess';
+import { t, openingName } from '../../i18n';
 
 interface OpeningsExplorerCardProps {
   onSelectGame: (pgn: string, metadata: GameMetadata) => void;
@@ -83,10 +84,10 @@ function buildOpeningPgn(
   }
 
   return [
-    `[Event "Açılış Çalışması: ${sanitizePgnTag(variant.name)}"]`,
+    `[Event "${t('Açılış Çalışması')}: ${sanitizePgnTag(variant.name)}"]`,
     `[Site "ChessReview"]`,
-    `[White "Beyaz (${sanitizePgnTag(opening.turkishName)})"]`,
-    `[Black "Siyah (${sanitizePgnTag(variant.turkishName)})"]`,
+    `[White "${t('Beyaz')} (${sanitizePgnTag(openingName(opening))})"]`,
+    `[Black "${t('Siyah')} (${sanitizePgnTag(openingName(variant))})"]`,
     `[ECO "${variant.eco}"]`,
     `[Opening "${sanitizePgnTag(variant.name)}"]`,
     `[Result "*"]`,
@@ -226,9 +227,9 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
         : selectedVariant.moves;
     const pgn = buildOpeningPgn(selectedOpening, selectedVariant, movesToAnalyze);
     const metadata: GameMetadata = {
-      white: { name: 'Beyaz (Açılış)' },
-      black: { name: 'Siyah (Açılış)' },
-      event: `Açılış Çalışması: ${selectedOpening.turkishName} — ${selectedVariant.turkishName}`,
+      white: { name: t('Beyaz (Açılış)') },
+      black: { name: t('Siyah (Açılış)') },
+      event: `${t('Açılış Çalışması')}: ${openingName(selectedOpening)} — ${openingName(selectedVariant)}`,
       eco: selectedVariant.eco,
       opening: selectedVariant.name,
       result: '*',
@@ -274,10 +275,10 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-semibold text-gray-100">
-              Popüler Açılışlar &amp; Kitap Hamleleri
+              {t('Popüler Açılışlar & Kitap Hamleleri')}
             </h2>
             <p className="text-xs text-gray-400">
-              Kitap hamlelerini adım adım incele veya tahtada taşları sürükleyerek kendi varyantını dene
+              {t('Kitap hamlelerini adım adım incele veya tahtada taşları sürükleyerek kendi varyantını dene')}
             </p>
           </div>
         </div>
@@ -286,18 +287,18 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
       {/* Opening Selector Chips */}
       <div className="flex flex-col sm:flex-row gap-2 mb-3">
         <label className="relative flex-1">
-          <span className="sr-only">Açılış ara</span>
+          <span className="sr-only">{t('Açılış ara')}</span>
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Açılış, varyant veya ECO kodu ara"
+            placeholder={t('Açılış, varyant veya ECO kodu ara')}
             className="w-full min-h-10 pl-9 pr-3 rounded-xl bg-chess-surface border border-chess-border focus:border-chess-accent text-sm text-gray-100 placeholder-gray-500 outline-none"
           />
         </label>
-        <div className="flex gap-1 p-1 rounded-xl bg-chess-surface border border-chess-border" role="group" aria-label="Taraf">
-          {([['all', 'Hepsi'], ['white', 'Beyaz'], ['black', 'Siyah']] as const).map(([id, label]) => (
+        <div className="flex gap-1 p-1 rounded-xl bg-chess-surface border border-chess-border" role="group" aria-label={t('Taraf')}>
+          {([['all', t('Hepsi')], ['white', t('Beyaz')], ['black', t('Siyah')]] as const).map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -315,7 +316,7 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 max-h-72 overflow-y-auto overscroll-contain-y pr-1">
         {visibleOpenings.length === 0 && (
-          <p className="col-span-full py-6 text-center text-sm text-gray-400">Bu aramayla eşleşen açılış yok.</p>
+          <p className="col-span-full py-6 text-center text-sm text-gray-400">{t('Bu aramayla eşleşen açılış yok.')}</p>
         )}
         {visibleOpenings.map((opening) => {
           const isSelected = opening.id === selectedOpening.id;
@@ -341,12 +342,11 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
                       : 'bg-black/40 text-gray-300 border border-gray-700'
                   }`}
                 >
-                  {opening.side === 'white' ? 'Beyaz' : 'Siyah'}
+                  {opening.side === 'white' ? t('Beyaz') : t('Siyah')}
                 </span>
               </div>
               <div className="text-xs font-bold leading-snug line-clamp-2">
-                {opening.turkishName}
-              </div>
+                {openingName(opening)}</div>
             </button>
           );
         })}
@@ -355,7 +355,7 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
       {/* Variant Selector */}
       <div className="mb-5 p-3 rounded-xl bg-chess-surface/60 border border-chess-border/70">
         <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
-          Varyant Seç ({selectedOpening.variants.length} varyant)
+          {t('Varyant Seç ({n} varyant)', { n: selectedOpening.variants.length })}
         </div>
         <div className="flex flex-wrap gap-1.5">
           {selectedOpening.variants.map((variant) => {
@@ -378,7 +378,7 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
                 >
                   {variant.eco}
                 </span>
-                <span>{variant.turkishName}</span>
+                <span>{openingName(variant)}</span>
               </button>
             );
           })}
@@ -416,7 +416,7 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
                 setStepIndex(0);
               }}
               disabled={safeStepIndex === 0}
-              title="Başlangıca dön"
+              title={t('Başlangıca dön')}
               className="p-2.5 rounded-xl bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-gray-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               <ChevronsLeft className="w-4 h-4" />
@@ -428,11 +428,11 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
                 setStepIndex((prev) => Math.max(0, prev - 1));
               }}
               disabled={safeStepIndex === 0}
-              title="Önceki hamle"
+              title={t('Önceki hamle')}
               className="flex-1 py-2.5 px-3 rounded-xl bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center gap-1 text-xs font-semibold"
             >
               <ChevronLeft className="w-4 h-4" />
-              <span>Geri</span>
+              <span>{t('Geri')}</span>
             </button>
             <button
               type="button"
@@ -441,10 +441,10 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
                 setStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
               }}
               disabled={safeStepIndex >= steps.length - 1}
-              title="Sonraki hamle"
+              title={t('Sonraki hamle')}
               className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors flex items-center justify-center gap-1 text-xs font-bold"
             >
-              <span>İleri</span>
+              <span>{t('İleri')}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
             <button
@@ -454,7 +454,7 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
                 setStepIndex(steps.length - 1);
               }}
               disabled={safeStepIndex >= steps.length - 1}
-              title="Sona git"
+              title={t('Sona git')}
               className="p-2.5 rounded-xl bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-gray-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               <ChevronsRight className="w-4 h-4" />
@@ -462,7 +462,7 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
             <button
               type="button"
               onClick={() => setOrientation((prev) => (prev === 'white' ? 'black' : 'white'))}
-              title="Tahtayı çevir"
+              title={t('Tahtayı çevir')}
               className="p-2.5 rounded-xl bg-chess-surface hover:bg-chess-cardHover border border-chess-border text-gray-300 cursor-pointer transition-colors"
             >
               <RotateCw className="w-4 h-4" />
@@ -475,25 +475,24 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
           <div className="p-4 rounded-xl bg-chess-surface/70 border border-chess-border/80 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
-                <img src="/book.png" alt="Kitap Hamlesi" className="w-4 h-4 object-contain" />
-                <span>ECO {selectedVariant.eco} • {customMoves ? 'Serbest Varyant' : 'Kitap Dizisi'}</span>
+                <img src="/book.png" alt={t('Kitap Hamlesi')} className="w-4 h-4 object-contain" />
+                <span>ECO {selectedVariant.eco} • {customMoves ? t('Serbest Varyant') : t('Kitap Dizisi')}</span>
               </span>
               <span className="text-xs font-mono text-gray-400">
-                {safeStepIndex} / {steps.length - 1} hamle
+                {t('{i} / {n} hamle', { i: safeStepIndex, n: steps.length - 1 })}
               </span>
             </div>
 
             <h3 className="text-base font-bold text-white">
-              {selectedOpening.turkishName} — {selectedVariant.turkishName}
-            </h3>
-            <p className="text-xs text-gray-300 leading-relaxed">{selectedVariant.description}</p>
+              {openingName(selectedOpening)} — {openingName(selectedVariant)}</h3>
+            <p className="text-xs text-gray-300 leading-relaxed">{t(selectedVariant.description)}</p>
           </div>
 
           {/* Custom Branch Controls when user plays their own moves */}
           {customMoves && (
             <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-indigo-200 font-medium">
-                Tahtada kendi varyantını oynuyorsun.
+                {t('Tahtada kendi varyantını oynuyorsun.')}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -502,7 +501,7 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-200 cursor-pointer"
                 >
                   <Undo2 className="w-3 h-3" />
-                  <span>Geri Al</span>
+                  <span>{t('Geri Al')}</span>
                 </button>
                 <button
                   type="button"
@@ -510,7 +509,7 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-semibold cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
-                  <span>Kitaba Dön</span>
+                  <span>{t('Kitaba Dön')}</span>
                 </button>
               </div>
             </div>
@@ -520,7 +519,7 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
           <div className="p-4 rounded-xl bg-chess-surface/50 border border-chess-border/70">
             <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center justify-between gap-1.5">
               <span className="flex items-center gap-1.5">
-                <span>{customMoves ? 'Oynanan Hamleler' : 'Kitap Hamleleri (Tahtada Oynayabilirsin)'}</span>
+                <span>{customMoves ? t('Oynanan Hamleler') : t('Kitap Hamleleri (Tahtada Oynayabilirsin)')}</span>
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -562,7 +561,7 @@ export const OpeningsExplorerCard: React.FC<OpeningsExplorerCardProps> = ({ onSe
             className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
           >
             <Cpu className="w-4 h-4" />
-            <span>Bu Açılışı Analiz ile Çalış (Stockfish)</span>
+            <span>{t('Bu Açılışı Analiz ile Çalış (Stockfish)')}</span>
           </button>
         </div>
       </div>

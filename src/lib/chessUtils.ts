@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import type { GameMetadata } from '../types/chess';
+import { t } from '../i18n';
 
 /**
  * Garry Kasparov vs Veselin Topalov, Wijk aan Zee (1999) - "Kasparov's Immortal"
@@ -83,8 +84,8 @@ export function parsePgnMetadata(pgn: string): GameMetadata {
     else if (/\b1\/2-1\/2\b/.test(cleanPgn)) result = '1/2-1/2';
   }
 
-  const whiteName = headers['White'] || 'Beyaz Oyuncu';
-  const blackName = headers['Black'] || 'Siyah Oyuncu';
+  const whiteName = headers['White'] || t('Beyaz Oyuncu');
+  const blackName = headers['Black'] || t('Siyah Oyuncu');
   const whiteRating = headers['WhiteElo'] || undefined;
   const blackRating = headers['BlackElo'] || undefined;
 
@@ -116,13 +117,13 @@ export function formatGameResult(
   blackName: string
 ): { winner: 'white' | 'black' | 'draw' | 'unknown'; label: string } {
   if (result === '1-0') {
-    return { winner: 'white', label: `${whiteName} kazandı (1-0)` };
+    return { winner: 'white', label: t('{whiteName} kazandı (1-0)', { whiteName }) };
   }
   if (result === '0-1') {
-    return { winner: 'black', label: `${blackName} kazandı (0-1)` };
+    return { winner: 'black', label: t('{blackName} kazandı (0-1)', { blackName }) };
   }
   if (result === '1/2-1/2') {
-    return { winner: 'draw', label: 'Berabere (½ - ½)' };
+    return { winner: 'draw', label: t('Berabere (½ - ½)') };
   }
-  return { winner: 'unknown', label: 'Sonuç Belirsiz' };
+  return { winner: 'unknown', label: t('Sonuç Belirsiz') };
 }

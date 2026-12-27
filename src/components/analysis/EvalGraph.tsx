@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { MoveAnalysis } from '../../types/chess';
 import { calculateWinChance } from '../../lib/moveClassifier';
+import { t, pct } from '../../i18n';
 
 interface EvalGraphProps {
   moves: MoveAnalysis[];
@@ -66,14 +67,14 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
       <div className="flex items-center justify-between text-[11px] text-gray-400 mb-1.5 px-1 h-5">
         <span className="flex items-center gap-1.5 font-medium">
           <span className="w-2 h-2 rounded-full bg-chess-accent inline-block" />
-          <span>Değerlendirme Akışı</span>
+          <span>{t('Değerlendirme Akışı')}</span>
         </span>
 
         {/* Dynamic Tooltip / Current Step info */}
         {hoverIndex !== null ? (
           <span className="text-white font-mono text-[11px] bg-chess-surface px-2 py-0.5 rounded border border-chess-border flex items-center gap-1.5 shadow-sm">
             {hoverIndex === 0 ? (
-              <span className="text-gray-300">Başlangıç (50-50)</span>
+              <span className="text-gray-300">{t('Başlangıç (50-50)')}</span>
             ) : hoveredMove ? (
               <>
                 <strong className="text-chess-accent font-bold">
@@ -81,7 +82,7 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
                 </strong>
                 <span className="text-gray-500">|</span>
                 <span className="text-emerald-400 font-semibold">
-                  %{activeHoverCoord?.winChance.toFixed(0)} Kazanma
+                  {t('{pct} Kazanma', { pct: pct(activeHoverCoord?.winChance.toFixed(0)) })}
                 </span>
                 {hoveredMove.evalAfter !== undefined && (
                   <span className="text-gray-400 text-[11px]">
@@ -93,7 +94,7 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
           </span>
         ) : (
           <span className="font-mono text-gray-300 text-[11px]">
-            Hamle {currentStep === 0 ? 0 : moves[currentStep - 1]?.moveNumber ?? Math.ceil(currentStep / 2)} / {Math.ceil(moves.length / 2)}
+            {t('Hamle')} {currentStep === 0 ? 0 : moves[currentStep - 1]?.moveNumber ?? Math.ceil(currentStep / 2)} / {Math.ceil(moves.length / 2)}
           </span>
         )}
       </div>

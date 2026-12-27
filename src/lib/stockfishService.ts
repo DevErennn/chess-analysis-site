@@ -2,6 +2,7 @@ import { ENGINE_NAME, ENGINE_FALLBACK_NAME } from './engineInfo';
 import { Chess } from 'chess.js';
 import type { EngineEvaluation, MultiPvCandidate, EngineScore } from '../types/chess';
 import { evaluationToWinProbability, detectSacrifice } from './moveClassifier';
+import { t, pct } from '../i18n';
 
 export interface AnalysisOptions {
   depth?: number;
@@ -131,15 +132,15 @@ export function preloadEngineAssets(): Promise<boolean> {
   preloadPromise = (async () => {
     const name = ENGINE_NAME;
     try {
-      setEngineStatus({ state: 'loading', engine: name, message: 'indiriliyor %0' });
+      setEngineStatus({ state: 'loading', engine: name, message: t('indiriliyor {pct}', { pct: pct(0) }) });
       const js = await fetch(ENGINE_URL_PRIMARY, { cache: 'force-cache' });
-      if (!js.ok) throw new Error(`motor betiği ${js.status}`);
+      if (!js.ok) throw new Error(t('motor betiği {status}', { status: js.status }));
       await js.arrayBuffer();
 
       const res = await fetch(ENGINE_WASM_URL, { cache: 'force-cache' });
       const type = res.headers.get('content-type') || '';
       if (!res.ok || !type.includes('wasm')) {
-        throw new Error(`wasm yanlış yanıt (${res.status}, ${type || 'tür yok'})`);
+        throw new Error(t('wasm yanlış yanıt ({status}, {type})', { status: res.status, type: type || t('tür yok') }));
       }
       const reader = res.body?.getReader();
       if (!reader) {
@@ -151,13 +152,13 @@ export function preloadEngineAssets(): Promise<boolean> {
           const chunk = await Promise.race([
             reader.read(),
             new Promise<never>((_, rej) => {
-              stall = setTimeout(() => rej(new Error('indirme takıldı')), DOWNLOAD_STALL_MS);
+              stall = setTimeout(() => rej(new Error(t('indirme takıldı'))), DOWNLOAD_STALL_MS);
             }),
           ]).finally(() => stall && clearTimeout(stall));
           if (chunk.done) break;
           received += chunk.value?.length ?? 0;
-          const pct = Math.min(99, Math.round((received / ENGINE_WASM_BYTES) * 100));
-          setEngineStatus({ state: 'loading', engine: name, message: `indiriliyor %${pct}` });
+          const done = Math.min(99, Math.round((received / ENGINE_WASM_BYTES) * 100));
+          setEngineStatus({ state: 'loading', engine: name, message: t('indiriliyor {pct}', { pct: pct(done) }) });
         }
       }
       return true;
@@ -166,7 +167,7 @@ export function preloadEngineAssets(): Promise<boolean> {
       setEngineStatus({
         state: 'error',
         engine: name,
-        message: `indirilemedi: ${err instanceof Error ? err.message : String(err)}`,
+        message: t('indirilemedi: {error}', { error: err instanceof Error ? err.message : String(err) }),
       });
       preloadPromise = null; // allow a retry later
       return false;
@@ -447,7 +448,7 @@ export class StockfishService {
     setEngineStatus({
       state: 'error',
       engine: 'Stockfish',
-      message: 'Satranç motoru başlatılamadı (wasm yüklenemedi).',
+      message: t('Satranç motoru başlatılamadı (wasm yüklenemedi).'),
     });
     throw new Error('Chess engine failed to start');
   }

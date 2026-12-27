@@ -26,18 +26,20 @@ import { LearnCard } from './LearnCard';
 import { ENGINE_NAME } from '../../lib/engineInfo';
 import { PlayModesCard } from './PlayModesCard';
 import type { PlayMode } from '../play/PlayArenaView';
+import { LanguageSelect } from '../common/LanguageSelect';
 import { DevelopersSection } from '../common/DevelopersSection';
 import { getLastActiveTab, setLastActiveTab, type LandingTab } from '../../lib/searchHistory';
 import type { GameMetadata } from '../../types/chess';
+import { t, msg } from '../../i18n';
 
 const TABS: Array<{ id: LandingTab; label: string; Icon: LucideIcon }> = [
   { id: 'pgn', label: 'PGN', Icon: FileText },
   { id: 'chesscom', label: 'Chess.com', Icon: User },
   { id: 'lichess', label: 'Lichess', Icon: Swords },
-  { id: 'openings', label: 'Açılışlar', Icon: BookOpen },
-  { id: 'puzzles', label: 'Bulmacalar', Icon: Puzzle },
-  { id: 'play', label: 'Oyna', Icon: Gamepad2 },
-  { id: 'learn', label: 'Öğren', Icon: GraduationCap },
+  { id: 'openings', label: msg('Açılışlar'), Icon: BookOpen },
+  { id: 'puzzles', label: msg('Bulmacalar'), Icon: Puzzle },
+  { id: 'play', label: msg('Oyna'), Icon: Gamepad2 },
+  { id: 'learn', label: msg('Öğren'), Icon: GraduationCap },
 ];
 
 interface LandingPageProps {
@@ -81,20 +83,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="min-w-0">
               <span className="font-extrabold text-base sm:text-lg tracking-tight text-white flex items-center gap-1.5">
                 Chess<span className="text-chess-accent">Review</span>
-                <span className="hidden sm:inline-block text-[11px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-chess-surface border border-chess-border text-chess-accent">
-                  Açık Kaynak
+                <span className="hidden lg:inline-block text-[11px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-chess-surface border border-chess-border text-chess-accent">
+                  {t('Açık Kaynak')}
                 </span>
               </span>
             </div>
 
             {/* %100 Türk Geliştirici Logosu - Büyütülmüş & Görünür */}
             <div 
-              className="flex items-center pl-2 sm:pl-3 border-l border-chess-border/70 shrink-0"
-              title="Türkiye’de Geliştirildi"
+              className="hidden min-[350px]:flex items-center md:pl-3 md:border-l border-chess-border/70 shrink-0"
+              title={t('Türkiye’de Geliştirildi')}
             >
               <img 
                 src="/turkish.png" 
-                alt="Türkiye’de Geliştirildi" 
+                alt={t('Türkiye’de Geliştirildi')} 
                 className="h-9 sm:h-11 w-auto object-contain shrink-0 drop-shadow hover:scale-105 transition-transform"
               />
             </div>
@@ -106,15 +108,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <span>{ENGINE_NAME}</span>
             </div>
 
+            <LanguageSelect />
+
             {onOpenWelcome && (
               <button
                 type="button"
                 onClick={onOpenWelcome}
                 className="min-h-10 min-w-10 justify-center px-2.5 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-300 hover:text-white transition-colors flex items-center gap-1.5 font-medium cursor-pointer text-xs"
-                title="Sitenin Kullanımı ve Özellikleri"
+                title={t('Sitenin Kullanımı ve Özellikleri')}
               >
                 <Sparkles className="w-3.5 h-3.5 text-chess-accent" />
-                <span className="hidden sm:inline">Nasıl Kullanılır?</span>
+                <span className="hidden sm:inline">{t('Nasıl Kullanılır?')}</span>
               </button>
             )}
 
@@ -123,10 +127,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 type="button"
                 onClick={onOpenFeedback}
                 className="min-h-10 min-w-10 justify-center px-2.5 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-chess-accent hover:text-white transition-colors flex items-center gap-1.5 font-medium cursor-pointer text-xs"
-                title="Görüş ve Önerileriniz"
+                title={t('Görüş ve Önerileriniz')}
               >
                 <MessageSquareHeart className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Görüş & Öneri</span>
+                <span className="hidden sm:inline">{t('Görüş & Öneri')}</span>
               </button>
             )}
 
@@ -134,10 +138,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               href="https://github.com/DevErennn/chess-analysis-site"
               target="_blank"
               rel="noreferrer"
-              className="min-h-10 min-w-10 justify-center px-2.5 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-300 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-xs"
+              className="hidden sm:flex px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-gray-300 hover:text-white transition-colors items-center gap-1.5 font-medium text-xs"
             >
               <GithubIcon className="w-3.5 h-3.5 text-gray-400" />
-              <span className="hidden sm:inline">GitHub</span>
+              <span className="hidden md:inline">GitHub</span>
             </a>
           </div>
         </div>
@@ -150,29 +154,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-2.5 mb-5">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-chess-accent/10 border border-chess-accent/30 text-chess-accent text-xs font-semibold shadow-sm">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Tamamen Ücretsiz • Sınırsız Oyun Analizi</span>
+              <span>{t('Tamamen Ücretsiz • Sınırsız Oyun Analizi')}</span>
             </div>
 
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-500/15 border border-red-500/35 text-red-100 text-xs font-bold shadow-sm">
               <img 
                 src="/turkish.png" 
-                alt="Türk Bayrağı" 
+                alt={t('Türk Bayrağı')} 
                 className="w-4 h-4 object-contain rounded-full shadow-sm" 
               />
-              <span>Türkiye’de Geliştirildi</span>
+              <span>{t('Türkiye’de Geliştirildi')}</span>
             </div>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight mb-4 leading-tight sm:leading-snug">
-            Ücretsiz & Sınırsız <br className="hidden sm:inline" />
+            {t('Ücretsiz & Sınırsız')} <br className="hidden sm:inline" />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-chess-accent via-emerald-400 to-chess-brilliant">
-              Satranç Oyun Analizi
+              {t('Satranç Oyun Analizi')}
             </span>
           </h1>
 
           <p className="text-sm sm:text-base text-gray-300 max-w-2xl mx-auto leading-relaxed">
-            Chess.com Game Review kalitesinde, tamamen tarayıcınızda çalışan, 
-            Stockfish destekli ücretsiz analiz aracı. Üyelik veya kredi kartı gerektirmez.
+            {t('Chess.com Game Review kalitesinde, tamamen tarayıcınızda çalışan, Stockfish destekli ücretsiz analiz aracı. Üyelik veya kredi kartı gerektirmez.')}
           </p>
 
           {/* Quick Feature Badges */}
@@ -182,8 +185,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <InfinityIcon className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-gray-200">%100 Ücretsiz</div>
-                <div className="text-[11px] text-gray-400 leading-snug">Sınırsız İnceleme</div>
+                <div className="text-xs font-bold text-gray-200">{t('%100 Ücretsiz')}</div>
+                <div className="text-[11px] text-gray-400 leading-snug">{t('Sınırsız İnceleme')}</div>
               </div>
             </div>
 
@@ -192,8 +195,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-gray-200">Sıfır Sunucu Kaydı</div>
-                <div className="text-[11px] text-gray-400 leading-snug">Gizli & İstemci Tabanlı</div>
+                <div className="text-xs font-bold text-gray-200">{t('Sıfır Sunucu Kaydı')}</div>
+                <div className="text-[11px] text-gray-400 leading-snug">{t('Gizli & İstemci Tabanlı')}</div>
               </div>
             </div>
 
@@ -202,8 +205,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <Cpu className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-gray-200">Stockfish Motoru</div>
-                <div className="text-[11px] text-gray-400 leading-snug">Tarayıcında çalışır</div>
+                <div className="text-xs font-bold text-gray-200">{t('Stockfish Motoru')}</div>
+                <div className="text-[11px] text-gray-400 leading-snug">{t('Tarayıcında çalışır')}</div>
               </div>
             </div>
 
@@ -212,8 +215,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <BadgeCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-gray-200">Hamle Rozetleri</div>
-                <div className="text-[11px] text-gray-400 leading-snug">Göz alıcıdan büyük hataya</div>
+                <div className="text-xs font-bold text-gray-200">{t('Hamle Rozetleri')}</div>
+                <div className="text-[11px] text-gray-400 leading-snug">{t('Göz alıcıdan büyük hataya')}</div>
               </div>
             </div>
           </div>
@@ -223,7 +226,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <section className="max-w-3xl mx-auto">
           <div
             role="tablist"
-            aria-label="Bölümler"
+            aria-label={t('Bölümler')}
             className="grid grid-cols-12 md:grid-cols-7 p-1.5 rounded-2xl bg-chess-surface border border-chess-border mb-6 shadow-inner gap-1"
           >
             {TABS.map(({ id, label, Icon }) => {
@@ -242,7 +245,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   }`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-chess-accent' : ''}`} />
-                  <span>{label}</span>
+                  <span>{t(label)}</span>
                 </button>
               );
             })}
@@ -272,7 +275,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <Award className="w-5 h-5" />
           </div>
           <div className="flex-1 text-center sm:text-left">
-            <span className="text-gray-200 font-semibold">Nasıl Çalışır?</span> PGN kodunu yapıştırdığınızda veya Chess.com maçınızı seçtiğinizde, hamleler ve oyun metadataları ayrıştırılır ve tarayıcınızda çalışan analiz motoruna aktarılır.
+            <span className="text-gray-200 font-semibold">{t('Nasıl Çalışır?')}</span> {t('PGN kodunu yapıştırdığınızda veya Chess.com maçınızı seçtiğinizde, hamleler ve oyun metadataları ayrıştırılır ve tarayıcınızda çalışan analiz motoruna aktarılır.')}
           </div>
         </section>
       </main>

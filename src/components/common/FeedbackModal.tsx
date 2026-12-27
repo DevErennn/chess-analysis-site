@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEscapeToClose } from '../../lib/useEscapeToClose';
 import { GithubIcon } from './GithubIcon';
+import { t, rich } from '../../i18n';
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -54,7 +55,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(trimmed)) {
-      setEmailError('Lütfen geçerli bir e-posta adresi giriniz (örn: isim@mail.com).');
+      setEmailError(t('Lütfen geçerli bir e-posta adresi giriniz (örn: isim@mail.com).'));
       return false;
     }
     setEmailError(null);
@@ -84,7 +85,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       const now = Date.now();
       if (now - lastSent < 30000) {
         const remainingSec = Math.ceil((30000 - (now - lastSent)) / 1000);
-        setFormError(`Spam koruması: Lütfen ${remainingSec} saniye sonra tekrar deneyin.`);
+        setFormError(t('Spam koruması: Lütfen {remainingSec} saniye sonra tekrar deneyin.', { remainingSec }));
         return;
       }
     } catch {
@@ -121,7 +122,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
     setIsSending(false);
     if (!delivered) {
-      setFormError('Mesajınız iletilemedi. Lütfen biraz sonra tekrar deneyin veya GitHub üzerinden issue açın.');
+      setFormError(t('Mesajınız iletilemedi. Lütfen biraz sonra tekrar deneyin veya GitHub üzerinden issue açın.'));
       return;
     }
 
@@ -149,7 +150,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
           type="button"
           onClick={handleClose}
           className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 p-2 rounded-xl text-gray-400 hover:text-white hover:bg-chess-surface border border-transparent hover:border-chess-border transition-colors cursor-pointer z-10"
-          aria-label="Kapat"
+          aria-label={t('Kapat')}
         >
           <X className="w-5 h-5" />
         </button>
@@ -164,13 +165,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 </div>
                 <div>
                   <h3 id="feedback-title" className="text-xl font-black text-white tracking-tight flex items-center gap-2">
-                    Görüş ve Önerileriniz
+                    {t('Görüş ve Önerileriniz')}
                     <span className="hidden sm:inline text-[11px] px-2 py-0.5 rounded-full bg-chess-accent/20 text-chess-accent font-bold uppercase tracking-wider">
-                      Geri Bildirim
+                      {t('Geri Bildirim')}
                     </span>
                   </h3>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    Chess Review deneyiminizi geliştirmemiz için düşünceleriniz çok kıymetli!
+                    {t('Chess Review deneyiminizi geliştirmemiz için düşünceleriniz çok kıymetli!')}
                   </p>
                 </div>
               </div>
@@ -191,7 +192,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 {/* Type Selection */}
                 <div>
                   <label className="block text-xs font-semibold text-gray-300 mb-2">
-                    Geri Bildirim Türü
+                    {t('Geri Bildirim Türü')}
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <button
@@ -204,7 +205,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                       }`}
                     >
                       <Lightbulb className="w-3.5 h-3.5" />
-                      <span>Öneri</span>
+                      <span>{t('Öneri')}</span>
                     </button>
 
                     <button
@@ -217,7 +218,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                       }`}
                     >
                       <Bug className="w-3.5 h-3.5" />
-                      <span>Hata</span>
+                      <span>{t('Hata|bildirim')}</span>
                     </button>
 
                     <button
@@ -230,7 +231,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                       }`}
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>Beğeni</span>
+                      <span>{t('Beğeni')}</span>
                     </button>
 
                     <button
@@ -243,7 +244,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                       }`}
                     >
                       <HeartHandshake className="w-3.5 h-3.5" />
-                      <span>Diğer</span>
+                      <span>{t('Diğer')}</span>
                     </button>
                   </div>
                 </div>
@@ -251,7 +252,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 {/* Message Input */}
                 <div>
                   <label htmlFor="feedback-message" className="block text-xs font-semibold text-gray-300 mb-1.5">
-                    Mesajınız veya Öneriniz <span className="text-chess-accent">*</span>
+                    {t('Mesajınız veya Öneriniz')} <span className="text-chess-accent">*</span>
                   </label>
                   <textarea
                     id="feedback-message"
@@ -259,7 +260,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                     rows={4}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Deneyiminizi, görmek istediğiniz özellikleri veya karşılaştığınız durumları yazabilirsiniz..."
+                    placeholder={t('Deneyiminizi, görmek istediğiniz özellikleri veya karşılaştığınız durumları yazabilirsiniz...')}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-chess-surface border border-chess-border text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-chess-accent focus:ring-1 focus:ring-chess-accent transition-colors resize-none"
                   />
                 </div>
@@ -268,21 +269,21 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="feedback-name" className="block text-xs font-semibold text-gray-300 mb-1.5">
-                      İsim / Kullanıcı Adı <span className="text-gray-500 font-normal">(opsiyonel)</span>
+                      {t('İsim / Kullanıcı Adı')} <span className="text-gray-500 font-normal">{t('(opsiyonel)')}</span>
                     </label>
                     <input
                       id="feedback-name"
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Örn: Ahmet veya Chess.com nicki"
+                      placeholder={t('Örn: Ahmet veya Chess.com nicki')}
                       className="w-full px-3.5 py-2 rounded-xl bg-chess-surface border border-chess-border text-xs text-gray-100 placeholder-gray-500 focus:outline-none focus:border-chess-accent focus:ring-1 focus:ring-chess-accent transition-colors"
                     />
                   </div>
 
                   <div>
                     <label htmlFor="feedback-email" className="block text-xs font-semibold text-gray-300 mb-1.5">
-                      E-posta Adresi <span className="text-gray-500 font-normal">(opsiyonel)</span>
+                      {t('E-posta Adresi')} <span className="text-gray-500 font-normal">{t('(opsiyonel)')}</span>
                     </label>
                     <input
                       id="feedback-email"
@@ -293,7 +294,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                         if (emailError) validateEmail(e.target.value);
                       }}
                       onBlur={(e) => validateEmail(e.target.value)}
-                      placeholder="ornek@mail.com"
+                      placeholder={t('ornek@mail.com')}
                       className={`w-full px-3.5 py-2 rounded-xl bg-chess-surface border text-xs text-gray-100 placeholder-gray-500 focus:outline-none transition-colors ${
                         emailError 
                           ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/50' 
@@ -311,7 +312,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 {/* Developer note */}
                 <div className="p-3 rounded-xl bg-chess-surface/70 border border-chess-border/60 text-[11px] text-gray-400 leading-relaxed flex items-center gap-2">
                   <span>
-                    Geri bildirimler doğrudan geliştirici <strong className="text-gray-200">DevErennn</strong> tarafından incelenmektedir. Yazdığınız mesaj, isim ve e-posta Discord üzerinden geliştiriciye iletilir.
+                    {rich('Geri bildirimler doğrudan geliştirici {dev} tarafından incelenmektedir. Yazdığınız mesaj, isim ve e-posta Discord üzerinden geliştiriciye iletilir.', {
+                    dev: <strong className="text-gray-200">DevErennn</strong>,
+                  })}
                   </span>
                 </div>
 
@@ -330,7 +333,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                     className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition-colors"
                   >
                     <GithubIcon className="w-3.5 h-3.5" />
-                    <span>GitHub'da Issue Aç</span>
+                    <span>{t('GitHub\'da Issue Aç')}</span>
                   </a>
 
                   <div className="flex items-center gap-2">
@@ -339,7 +342,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                       onClick={handleClose}
                       className="px-4 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-300 hover:text-white transition-colors cursor-pointer"
                     >
-                      Daha Sonra
+                      {t('Daha Sonra')}
                     </button>
                     <button
                       type="submit"
@@ -349,12 +352,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                       {isSending ? (
                         <>
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          <span>İletiliyor...</span>
+                          <span>{t('İletiliyor...')}</span>
                         </>
                       ) : (
                         <>
                           <Send className="w-3.5 h-3.5" />
-                          <span>Gönder</span>
+                          <span>{t('Gönder')}</span>
                         </>
                       )}
                     </button>
@@ -369,13 +372,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <div>
-                <h4 className="text-xl font-black text-white">Görüşünüz İletildi!</h4>
+                <h4 className="text-xl font-black text-white">{t('Görüşünüz İletildi!')}</h4>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold">
                   <Sparkles className="w-3 h-3 text-indigo-400" />
-                  <span>Geliştiriciye ulaştırıldı</span>
+                  <span>{t('Geliştiriciye ulaştırıldı')}</span>
                 </div>
                 <p className="text-xs text-gray-300 max-w-sm mx-auto mt-2 leading-relaxed">
-                  Değerli görüş ve önerileriniz için çok teşekkür ederim. Mesajınızı inceleyeceğim.
+                  {t('Değerli görüş ve önerileriniz için çok teşekkür ederim. Mesajınızı inceleyeceğim.')}
                 </p>
               </div>
 
@@ -387,14 +390,14 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 transition-colors"
                 >
                   <GithubIcon className="w-4 h-4 text-chess-accent" />
-                  <span>GitHub Projesi</span>
+                  <span>{t('GitHub Projesi')}</span>
                 </a>
                 <button
                   type="button"
                   onClick={handleClose}
                   className="px-5 py-2 rounded-xl bg-chess-accent hover:bg-chess-accent/90 text-chess-dark text-xs font-bold transition-colors cursor-pointer"
                 >
-                  Tamamdır
+                  {t('Tamamdır')}
                 </button>
               </div>
             </div>
