@@ -5,6 +5,7 @@ import { basicTactics } from './lessons/basicTactics';
 import { boardAndPieces } from './lessons/boardAndPieces';
 import { calculation } from './lessons/calculation';
 import { checkAndDraw } from './lessons/checkAndDraw';
+import { classicGames } from './lessons/classicGames';
 import { dynamicStatic } from './lessons/dynamicStatic';
 import { openingPrinciples } from './lessons/openingPrinciples';
 import { pawnStructures } from './lessons/pawnStructures';
@@ -59,7 +60,7 @@ export const LEARN_LEVELS: LearnLevel[] = [
       calculation,
       prophylaxis,
       dynamicStatic,
-      planned('classic-games', 'Klasik Oyunlar', 'Dünya şampiyonlarının öğretici maçları'),
+      classicGames,
     ],
   },
   {
