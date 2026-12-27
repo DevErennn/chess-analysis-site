@@ -6,6 +6,7 @@ import { boardAndPieces } from './lessons/boardAndPieces';
 import { checkAndDraw } from './lessons/checkAndDraw';
 import { openingPrinciples } from './lessons/openingPrinciples';
 import { pawnStructures } from './lessons/pawnStructures';
+import { positionalPlay } from './lessons/positionalPlay';
 import { specialRules } from './lessons/specialRules';
 
 const planned = (id: string, title: string, summary: string): LearnModule => ({ id, title, summary, lessons: [] });
@@ -38,7 +39,7 @@ export const LEARN_LEVELS: LearnLevel[] = [
     focus: 'Konumu oku, plan kur.',
     modules: [
       pawnStructures,
-      planned('positional-play', 'Konumsal Kavramlar', 'Açık hat, 7. yatay, iyi ve kötü fil, karakol'),
+      positionalPlay,
       planned('repertoire', 'Açılış Repertuvarı', 'Beyaz ve siyahla temel açılışların planları'),
       planned('rook-endgames', 'Kale Oyun Sonları', 'Lucena ve Philidor konumları'),
     ],
