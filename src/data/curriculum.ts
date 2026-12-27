@@ -8,6 +8,7 @@ import { checkAndDraw } from './lessons/checkAndDraw';
 import { classicGames } from './lessons/classicGames';
 import { dynamicStatic } from './lessons/dynamicStatic';
 import { openingPrinciples } from './lessons/openingPrinciples';
+import { openingTheory } from './lessons/openingTheory';
 import { pawnStructures } from './lessons/pawnStructures';
 import { plansAndTrades } from './lessons/plansAndTrades';
 import { positionalPlay } from './lessons/positionalPlay';
@@ -68,7 +69,7 @@ export const LEARN_LEVELS: LearnLevel[] = [
     title: 'Derinleşme',
     focus: 'Teoriyi derinleştir, hata payını azalt.',
     modules: [
-      planned('opening-theory', 'Derin Açılış Teorisi', 'Ana ve yan varyantlar, sürpriz hamleler'),
+      openingTheory,
       planned('complex-endgames', 'Karmaşık Oyun Sonları', 'Fil ve at uyumu, vezir oyun sonları, geçişler'),
       planned('game-analysis', 'Oyun Analizi Yöntemi', 'Önce motorsuz analiz, sonra motorla kıyas'),
     ],
