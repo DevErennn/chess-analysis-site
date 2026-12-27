@@ -22,7 +22,7 @@ A modern, high-performance, and open-source chess analysis platform running **St
 - **⚡ Turning Point Detection:** Pinpoints the exact pivotal moves that altered the outcome of the match.
 - **🧩 Mistake Practice Trainer:** Interactive puzzle mode enabling players to replay mistakes and discover top engine recommendations.
 - **🧪 Interactive Sandbox Mode:** Free-play board allowing users to explore alternative branches at any move without losing game context.
-- **🎓 Chess Lessons:** Six-level interactive curriculum (in progress) with short board-first lessons, move-the-piece checks and progress tracking.
+- **🎓 Chess Lessons:** Six-level interactive curriculum (22 modules, 91 lessons) with short board-first lessons, move-the-piece checks and progress tracking.
 - **📥 Multi-Source Game Importer:**
   - Raw PGN input and file upload
   - Direct Chess.com user game archives fetch
