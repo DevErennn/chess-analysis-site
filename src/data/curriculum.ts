@@ -6,6 +6,7 @@ import { boardAndPieces } from './lessons/boardAndPieces';
 import { checkAndDraw } from './lessons/checkAndDraw';
 import { openingPrinciples } from './lessons/openingPrinciples';
 import { pawnStructures } from './lessons/pawnStructures';
+import { plansAndTrades } from './lessons/plansAndTrades';
 import { positionalPlay } from './lessons/positionalPlay';
 import { repertoire } from './lessons/repertoire';
 import { rookEndgames } from './lessons/rookEndgames';
@@ -51,7 +52,7 @@ export const LEARN_LEVELS: LearnLevel[] = [
     title: 'Planlama ve Hesaplama',
     focus: 'Uzun vadeli düşün, disiplinli hesapla.',
     modules: [
-      planned('plans-and-trades', 'Planlar ve Taş Değişimi', 'Hangi taş kalmalı, hangisi değişilmeli?'),
+      plansAndTrades,
       planned('calculation', 'Hesaplama Teknikleri', 'Aday hamleler ve zorlayıcı hamle sırası'),
       planned('prophylaxis', 'Profilaksi', 'Rakibin planını önceden görüp engelleme'),
       planned('dynamic-static', 'Dinamik ve Statik Üstünlük', 'Konumsal feda, inisiyatif ve zaman avantajı'),
