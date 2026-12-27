@@ -6,6 +6,7 @@ import { LessonPlayer } from '../../components/learn/LessonPlayer';
 import { resolveHistoryView } from '../appView';
 import {
   checkLessonMove,
+  chooseDefence,
   lessonChess,
   movesFrom,
   nextLesson,
@@ -14,6 +15,7 @@ import {
   splitMarks,
   type LearnModule,
   type LessonStep,
+  type MateStep,
   type MoveStep,
 } from '../learn';
 
@@ -58,6 +60,13 @@ describe('ders içeriği', () => {
         expect(step.answers.length, name).toBeGreaterThan(0);
         for (const a of step.answers) {
           expect(checkLessonMove(step, a.slice(0, 2), a.slice(2, 4), a[4]).kind, `${name} ${a}`).toBe('correct');
+        }
+        const chess = lessonChess(step.fen);
+        chess.move(step.answers[0]);
+        for (const { reply, answers } of step.then ?? []) {
+          expect(() => chess.move(reply), name).not.toThrow();
+          for (const a of answers) expect(chess.moves({ verbose: true }).map((m) => m.lan), name).toContain(a);
+          chess.move(answers[0]);
         }
       }
     }
@@ -160,6 +169,65 @@ describe('özel kurallar modülü', () => {
     rook.move('Ka6');
     rook.move('Ra8');
     expect(rook.isCheckmate()).toBe(true);
+  });
+});
+
+describe('temel matlar modülü', () => {
+  const stepOf = (id: string, no: number) => lessons.find((l) => l.id === id)!.steps[no - 1];
+
+  it('merdiven sorusu adım adım matla biter', () => {
+    const step = stepOf('ladder-mate', 2) as MoveStep;
+    const chess = lessonChess(step.fen);
+    chess.move(step.answers[0]);
+    for (const { reply, answers } of step.then!) {
+      expect(chess.isCheck()).toBe(true);
+      chess.move(reply);
+      chess.move(answers[0]);
+    }
+    expect(chess.isCheckmate()).toBe(true);
+  });
+
+  it('tek hamlelik mat ve pat örnekleri doğrudur', () => {
+    for (const no of [2, 4]) {
+      const step = stepOf('edge-mates', no) as MoveStep;
+      const mates = lessonChess(step.fen).moves({ verbose: true }).filter((m) => m.san.endsWith('#')).map((m) => m.lan);
+      expect(mates).toEqual(step.answers);
+    }
+    expect(lessonChess(stepOf('edge-mates', 1).fen).isCheckmate()).toBe(true);
+    expect(lessonChess(stepOf('queen-mate', 3).fen).isStalemate()).toBe(true);
+    const step = stepOf('queen-mate', 4) as MoveStep;
+    for (const a of step.answers) {
+      const chess = lessonChess(step.fen);
+      chess.move(a);
+      expect(chess.moves(), a).toEqual(['Kh8']);
+      chess.move('Kh8');
+      expect(chess.move('Qg7').san, a).toBe('Qg7#');
+    }
+  });
+
+  it('mat pratikleri hamle sınırı içinde kazanılabilir', () => {
+    const solutions: Record<string, string> = {
+      'ladder-mate': 'a1a5 h1h4 a5a3 h4d4 a3e3',
+      'edge-mates': 'a1a5 b2b6 a5a7 b6b8',
+      'queen-mate': 'g1f2 a1a5 f2f3 a5b4 f3e2 e2d3 b4d2',
+    };
+    const practices = lessons.flatMap((l) => l.steps.filter((s): s is MateStep => s.kind === 'mate').map((step) => ({ id: l.id, step })));
+    expect(practices.map((x) => x.id).sort()).toEqual(Object.keys(solutions).sort());
+    for (const { id, step } of practices) {
+      const moves = solutions[id].split(' ');
+      expect(moves.length).toBeLessThanOrEqual(step.maxMoves);
+      const chess = lessonChess(step.fen);
+      for (const m of moves) {
+        chess.move(m);
+        const reply = chooseDefence(chess.fen());
+        if (reply) chess.move(reply.san);
+      }
+      expect(chess.isCheckmate(), id).toBe(true);
+    }
+  });
+
+  it('kaçan şah korumasız taşı alır', () => {
+    expect(chooseDefence('8/8/3k4/4Q3/8/8/1R6/6K1 b - - 0 1')?.san).toBe('Kxe5');
   });
 });
 

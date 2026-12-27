@@ -1,4 +1,5 @@
 import type { LearnLevel, LearnModule } from '../lib/learn';
+import { basicMates } from './lessons/basicMates';
 import { boardAndPieces } from './lessons/boardAndPieces';
 import { checkAndDraw } from './lessons/checkAndDraw';
 import { specialRules } from './lessons/specialRules';
@@ -14,7 +15,7 @@ export const LEARN_LEVELS: LearnLevel[] = [
       boardAndPieces,
       checkAndDraw,
       specialRules,
-      planned('basic-mates', 'Temel Matlar', 'Merdiven matı ve tek vezirle mat'),
+      basicMates,
     ],
   },
   {

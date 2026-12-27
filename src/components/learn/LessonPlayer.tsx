@@ -1,8 +1,10 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Chessboard, type Arrow } from 'react-chessboard';
-import { ArrowLeft, ArrowRight, CheckCircle2, Eye, Lightbulb, Target, Trophy, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Eye, Lightbulb, RotateCcw, Target, Trophy, XCircle } from 'lucide-react';
 import {
   checkLessonMove,
+  chooseDefence,
+  expectedAt,
   lessonChess,
   movesFrom,
   splitMarks,
@@ -29,14 +31,32 @@ interface LessonPlayerProps {
 /** Tek bir adımı ilgilendiren her şey; adım değişince topluca sıfırlanır. */
 interface Attempt {
   solved: boolean;
-  /** Doğru hamleden sonraki konum. */
+  /** Son oynanan hamle ve tahtanın o anki konumu. */
   played: { fen: string; from: string; to: string } | null;
+  /** Kullanıcının oynadığı hamle sayısı. */
+  ply: number;
+  /** Sıra rakipte; cevabı birazdan oynanacak. */
+  waiting: boolean;
+  /** Mat pratiği bozulduysa nedeni. */
+  failure: string | null;
   found: string[];
   feedback: 'none' | 'wrong' | 'illegal' | 'hint';
   mistakes: number;
   revealed: boolean;
 }
-const NEW_ATTEMPT: Attempt = { solved: false, played: null, found: [], feedback: 'none', mistakes: 0, revealed: false };
+const NEW_ATTEMPT: Attempt = {
+  solved: false,
+  played: null,
+  ply: 0,
+  waiting: false,
+  failure: null,
+  found: [],
+  feedback: 'none',
+  mistakes: 0,
+  revealed: false,
+};
+
+const REPLY_DELAY_MS = 450;
 
 const MISTAKES_BEFORE_REVEAL = 2;
 const TONES = Object.keys(TONE_RGB) as Tone[];
@@ -59,22 +79,21 @@ function boardMarks(step: LessonStep, attempt: Attempt, selected: string | null)
   if (attempt.played) {
     squares[attempt.played.from] = { backgroundColor: 'rgba(250, 204, 21, 0.25)' };
     squares[attempt.played.to] = { backgroundColor: 'rgba(250, 204, 21, 0.5)' };
-    return { squares, arrows };
-  }
-
-  if (step.reach) for (const m of movesFrom(step.fen, step.reach)) squares[m.to] = reachable(Boolean(m.captured));
-  for (const tone of TONES) {
-    for (const s of splitMarks(step.squares?.[tone])) squares[s] = fill(tone);
-    for (const a of splitMarks(step.arrows?.[tone])) arrows.push(toArrow(a, tone));
+  } else {
+    if (step.reach) for (const m of movesFrom(step.fen, step.reach)) squares[m.to] = reachable(Boolean(m.captured));
+    for (const tone of TONES) {
+      for (const s of splitMarks(step.squares?.[tone])) squares[s] = fill(tone);
+      for (const a of splitMarks(step.arrows?.[tone])) arrows.push(toArrow(a, tone));
+    }
   }
   for (const s of attempt.found) squares[s] = fill('move');
   if (attempt.revealed && !attempt.solved) {
-    if (step.kind === 'move') arrows.push(toArrow(step.answers[0], 'move'));
+    if (step.kind === 'move') arrows.push(toArrow(expectedAt(step, attempt.ply).answers[0], 'move'));
     if (step.kind === 'squares') for (const s of step.answers) squares[s] = fill('move');
   }
   if (selected) {
     squares[selected] = fill('info');
-    for (const m of movesFrom(step.fen, selected)) squares[m.to] = reachable(Boolean(m.captured));
+    for (const m of movesFrom(attempt.played?.fen ?? step.fen, selected)) squares[m.to] = reachable(Boolean(m.captured));
   }
   return { squares, arrows };
 }
@@ -106,8 +125,42 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
 
   const step = lesson.steps[index];
   const isTask = step.kind !== 'explain';
-  const isOpen = isTask && !attempt.solved && !finished;
-  const canContinue = !isTask || attempt.solved || index < furthest;
+  const isMoveTask = step.kind === 'move' || step.kind === 'mate';
+  const fen = attempt.played?.fen ?? step.fen;
+  const isUnsolved = isTask && !attempt.solved && !finished;
+  const isOpen = isUnsolved && !attempt.waiting && attempt.failure === null;
+  // Mat pratiğinde takılan kullanıcı dersin kalanından mahrum kalmasın.
+  const canSkip = attempt.failure !== null && attempt.mistakes >= MISTAKES_BEFORE_REVEAL;
+  const canContinue = !isTask || attempt.solved || index < furthest || canSkip;
+  const hint = step.kind === 'move' ? expectedAt(step, attempt.ply).hint : step.kind === 'explain' ? '' : step.hint;
+
+  // Rakibin cevabı: çok hamleli soruda yazılı hamle, mat pratiğinde en iyi kaçış.
+  useEffect(() => {
+    if (!attempt.waiting) return;
+    const timer = window.setTimeout(() => {
+      const scripted = step.kind === 'move' ? step.then?.[attempt.ply - 1]?.reply : undefined;
+      const reply = scripted
+        ? movesFrom(fen, scripted.slice(0, 2)).find((m) => m.lan === scripted)
+        : chooseDefence(fen);
+      if (!reply) return;
+      playMoveAnalysisSound({ san: reply.san });
+      const outOfMoves = step.kind === 'mate' && attempt.ply >= step.maxMoves;
+      const failure =
+        step.kind === 'mate' && reply.captured
+          ? 'Rakip şah korumasız taşını aldı.'
+          : outOfMoves
+            ? 'Hamle hakkın bitti, şah hâlâ kaçıyor.'
+            : null;
+      setAttempt((a) => ({
+        ...a,
+        waiting: false,
+        played: { fen: reply.after, from: reply.from, to: reply.to },
+        failure,
+        mistakes: a.mistakes + (failure ? 1 : 0),
+      }));
+    }, REPLY_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [attempt.waiting, attempt.ply, fen, step]);
 
   const goTo = (next: number) => {
     setIndex(next);
@@ -128,7 +181,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
   };
 
   const reject = (feedback: 'wrong' | 'illegal') => {
-    setAttempt((a) => ({ ...a, feedback, mistakes: a.mistakes + 1 }));
+    setAttempt((a) => ({ ...a, feedback, mistakes: a.mistakes + (step.kind === 'mate' ? 0 : 1) }));
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     boardRef.current?.animate(
       [0, -8, 8, -6, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
@@ -137,19 +190,34 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
   };
 
   const playMove = (from: string, to: string, piece?: string): boolean => {
-    if (step.kind !== 'move' || !isOpen || from === to) return false;
+    if ((step.kind !== 'move' && step.kind !== 'mate') || !isOpen || from === to) return false;
     setSelected(null);
-    if (!piece && movesFrom(step.fen, from).some((m) => m.to === to && m.promotion)) {
+    if (!piece && movesFrom(fen, from).some((m) => m.to === to && m.promotion)) {
       setPromotion({ from, to });
       return false;
     }
-    const result = checkLessonMove(step, from, to, piece);
+    const result = checkLessonMove(step, from, to, piece, { fen, ply: attempt.ply });
     if (result.kind !== 'correct') {
       reject(result.kind);
       return false;
     }
     playMoveAnalysisSound({ san: result.san });
-    setAttempt((a) => ({ ...a, solved: true, played: { fen: result.fen, from, to } }));
+    const ply = attempt.ply + 1;
+    const position = lessonChess(result.fen);
+    const solved = step.kind === 'mate' ? position.isCheckmate() : ply > (step.then?.length ?? 0);
+    const failure = step.kind === 'mate' && position.isStalemate() ? 'Pat oldu: siyahın oynayacak hamlesi kalmadı.' : null;
+    setAttempt((a) => ({
+      ...a,
+      ply,
+      solved,
+      failure,
+      waiting: !solved && !failure,
+      played: { fen: result.fen, from, to },
+      feedback: 'none',
+      revealed: false,
+      // Mat pratiğinde yalnızca bozulan denemeler sayılır; çok hamleli soruda her hamle yeni bir sorudur.
+      mistakes: step.kind === 'mate' ? a.mistakes + (failure ? 1 : 0) : 0,
+    }));
     return true;
   };
 
@@ -166,7 +234,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
       setAttempt((a) => ({ ...a, found, feedback: 'none', solved: found.length === step.answers.length }));
       return;
     }
-    const chess = lessonChess(step.fen);
+    const chess = lessonChess(fen);
     const isOwn = chess.get(square as Parameters<typeof chess.get>[0])?.color === chess.turn();
     if (isOwn) setSelected(square === selected ? null : square);
     else if (selected) playMove(selected, square);
@@ -182,19 +250,26 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
       title: 'Doğru!',
       text: step.success,
     };
+  } else if (attempt.failure) {
+    message = {
+      tone: 'border-red-500/40 bg-red-950/20',
+      icon: <XCircle className="w-5 h-5 text-red-400" />,
+      title: 'Olmadı, bir daha dene',
+      text: attempt.failure,
+    };
   } else if (isTask && attempt.feedback === 'hint') {
     message = {
       tone: 'border-amber-500/40 bg-amber-950/20',
       icon: <Lightbulb className="w-5 h-5 text-amber-400" />,
       title: 'İpucu',
-      text: step.hint,
+      text: hint,
     };
   } else if (isTask && attempt.feedback !== 'none') {
     message = {
       tone: 'border-red-500/40 bg-red-950/20',
       icon: <XCircle className="w-5 h-5 text-red-400" />,
       title: attempt.feedback === 'illegal' ? 'Bu taş oraya gidemez' : step.kind === 'move' ? 'Bu hamle değil' : 'Bu kare değil',
-      text: step.hint,
+      text: hint,
     };
   }
 
@@ -221,9 +296,9 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
           <Chessboard
             options={{
               id: boardId,
-              position: attempt.played?.fen ?? step.fen,
+              position: fen,
               boardOrientation: step.flip ? 'black' : 'white',
-              allowDragging: isOpen && step.kind === 'move' && !promotion,
+              allowDragging: isOpen && isMoveTask && !promotion,
               allowDrawingArrows: false,
               onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? playMove(sourceSquare, targetSquare) : false),
               onSquareClick: ({ square }) => onSquareClick(square),
@@ -236,7 +311,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
           />
           {promotion && (
             <PromotionPicker
-              color={lessonChess(step.fen).turn()}
+              color={lessonChess(fen).turn()}
               onPick={(piece) => {
                 setPromotion(null);
                 playMove(promotion.from, promotion.to, piece);
@@ -287,7 +362,16 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
               </div>
 
               <div className="space-y-1">
-                {isTask && <p className="text-xs font-bold text-amber-400">Sıra sende</p>}
+                {isTask && (
+                  <p className="flex justify-between text-xs font-bold text-amber-400 tabular-nums">
+                    <span>Sıra sende</span>
+                    {step.kind === 'mate' && (
+                      <span className="text-gray-300">
+                        Hamle {attempt.ply} / {step.maxMoves}
+                      </span>
+                    )}
+                  </p>
+                )}
                 <p className="text-[15px] lg:text-base text-gray-100 leading-relaxed">{step.text}</p>
               </div>
 
@@ -305,8 +389,21 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
                 <button type="button" aria-label="Önceki adım" disabled={index === 0} onClick={() => goTo(index - 1)} className={secondaryButton}>
                   <ArrowLeft className="w-4 h-4" />
                 </button>
-                {isOpen &&
-                  (attempt.mistakes >= MISTAKES_BEFORE_REVEAL ? (
+                {step.kind === 'mate' && isUnsolved && attempt.ply > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttempt((a) => ({ ...NEW_ATTEMPT, mistakes: a.mistakes }));
+                      setSelected(null);
+                    }}
+                    className={`flex-1 ${secondaryButton}`}
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>Baştan</span>
+                  </button>
+                )}
+                {isUnsolved && attempt.failure === null &&
+                  (step.kind !== 'mate' && attempt.mistakes >= MISTAKES_BEFORE_REVEAL ? (
                     <button type="button" disabled={attempt.revealed} onClick={() => setAttempt((a) => ({ ...a, revealed: true }))} className={`flex-1 ${secondaryButton}`}>
                       <Eye className="w-4 h-4" />
                       <span>Cevabı Göster</span>
@@ -319,7 +416,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
                   ))}
                 {canContinue && (
                   <button type="button" onClick={advance} className={primaryButton}>
-                    <span>{index + 1 === lesson.steps.length ? 'Dersi Bitir' : 'Devam'}</span>
+                    <span>{canSkip ? 'Geç' : index + 1 === lesson.steps.length ? 'Dersi Bitir' : 'Devam'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 )}

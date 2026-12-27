@@ -37,6 +37,14 @@ export interface MoveStep extends BoardMarks, TaskText {
   text: string;
   /** Kabul edilen hamleler (UCI); terfide taş harfi eklenir: e7e8q */
   answers: string[];
+  /** Çok hamleli sorular: rakibin cevabı ve ardından beklenen hamle. */
+  then?: Array<{ reply: string; answers: string[]; hint?: string }>;
+}
+/** Serbest pratik: rakip kaçar, kullanıcı hamle sınırı içinde mat eder. */
+export interface MateStep extends BoardMarks, TaskText {
+  kind: 'mate';
+  text: string;
+  maxMoves: number;
 }
 /** Tahtada doğru kareye/karelere dokunma sorusu; hepsi bulununca biter. */
 export interface SquareStep extends BoardMarks, TaskText {
@@ -44,7 +52,7 @@ export interface SquareStep extends BoardMarks, TaskText {
   text: string;
   answers: string[];
 }
-export type LessonStep = ExplainStep | MoveStep | SquareStep;
+export type LessonStep = ExplainStep | MoveStep | MateStep | SquareStep;
 
 export interface Lesson {
   id: string;
@@ -82,11 +90,38 @@ export function movesFrom(fen: string, square: string): Move[] {
 
 export type MoveCheck = { kind: 'illegal' } | { kind: 'wrong' } | { kind: 'correct'; fen: string; san: string };
 
-export function checkLessonMove(step: MoveStep, from: string, to: string, promotion?: string): MoveCheck {
-  const move = movesFrom(step.fen, from).find((m) => m.to === to && m.promotion === promotion);
+/** Kullanıcının `ply` numaralı hamlesi için kabul edilenler ve ipucu. */
+export function expectedAt(step: MoveStep, ply: number): { answers: string[]; hint: string } {
+  const later = ply > 0 ? step.then?.[ply - 1] : undefined;
+  return { answers: later?.answers ?? step.answers, hint: later?.hint ?? step.hint };
+}
+
+/** `at`: çok hamleli sorularda o anki konum ve kullanıcının kaçıncı hamlesi olduğu. */
+export function checkLessonMove(
+  step: MoveStep | MateStep,
+  from: string,
+  to: string,
+  promotion?: string,
+  at: { fen: string; ply: number } = { fen: step.fen, ply: 0 }
+): MoveCheck {
+  const move = movesFrom(at.fen, from).find((m) => m.to === to && m.promotion === promotion);
   if (!move) return { kind: 'illegal' };
-  if (!step.answers.includes(move.lan)) return { kind: 'wrong' };
+  if (step.kind === 'move' && !expectedAt(step, at.ply).answers.includes(move.lan)) return { kind: 'wrong' };
   return { kind: 'correct', fen: move.after, san: move.san };
+}
+
+/** Mat pratiğinde kaçan şah: taş alabilirse alır, tek hamlelik mattan kaçınır, merkeze ve geniş alana gider. */
+export function chooseDefence(fen: string): Move | null {
+  const score = (m: Move): number => {
+    const next = lessonChess(m.after);
+    const allowsMate = next.moves().some((san) => san.endsWith('#'));
+    const file = m.to.charCodeAt(0) - 97;
+    const rank = Number(m.to[1]) - 1;
+    const centre = -Math.max(Math.abs(file - 3.5), Math.abs(rank - 3.5));
+    return (m.captured ? 1000 : 0) - (allowsMate ? 100 : 0) + centre * 10 - (Math.abs(file - 3.5) + Math.abs(rank - 3.5));
+  };
+  const moves = lessonChess(fen).moves({ verbose: true });
+  return moves.length === 0 ? null : moves.reduce((best, m) => (score(m) > score(best) ? m : best));
 }
 
 // ---------------------------------------------------------------- ilerleme
