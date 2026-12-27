@@ -9,6 +9,7 @@ import { openingPrinciples } from './lessons/openingPrinciples';
 import { pawnStructures } from './lessons/pawnStructures';
 import { plansAndTrades } from './lessons/plansAndTrades';
 import { positionalPlay } from './lessons/positionalPlay';
+import { prophylaxis } from './lessons/prophylaxis';
 import { repertoire } from './lessons/repertoire';
 import { rookEndgames } from './lessons/rookEndgames';
 import { specialRules } from './lessons/specialRules';
@@ -55,7 +56,7 @@ export const LEARN_LEVELS: LearnLevel[] = [
     modules: [
       plansAndTrades,
       calculation,
-      planned('prophylaxis', 'Profilaksi', 'Rakibin planını önceden görüp engelleme'),
+      prophylaxis,
       planned('dynamic-static', 'Dinamik ve Statik Üstünlük', 'Konumsal feda, inisiyatif ve zaman avantajı'),
       planned('classic-games', 'Klasik Oyunlar', 'Dünya şampiyonlarının öğretici maçları'),
     ],
