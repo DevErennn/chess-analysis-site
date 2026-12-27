@@ -1,4 +1,5 @@
 import type { LearnLevel, LearnModule } from '../lib/learn';
+import { basicEndgames } from './lessons/basicEndgames';
 import { basicMates } from './lessons/basicMates';
 import { basicTactics } from './lessons/basicTactics';
 import { boardAndPieces } from './lessons/boardAndPieces';
@@ -27,7 +28,7 @@ export const LEARN_LEVELS: LearnLevel[] = [
     modules: [
       openingPrinciples,
       basicTactics,
-      planned('basic-endgames', 'Basit Oyun Sonları', 'Tek kaleyle mat, opozisyon ve omuzlama'),
+      basicEndgames,
     ],
   },
   {

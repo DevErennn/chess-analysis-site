@@ -209,6 +209,7 @@ describe('temel matlar modülü', () => {
     const solutions: Record<string, string> = {
       'ladder-mate': 'a1a5 h1h4 a5a3 h4d4 a3e3',
       'edge-mates': 'a1a5 b2b6 a5a7 b6b8',
+      'rook-mate': 'a1a7 e5d6 a7c7 c7c5 c5f5 f5f8',
       'queen-mate': 'g1f2 a1a5 f2f3 a5b4 f3e2 e2d3 b4d2',
     };
     const practices = lessons.flatMap((l) => l.steps.filter((s): s is MateStep => s.kind === 'mate').map((step) => ({ id: l.id, step })));
@@ -281,6 +282,23 @@ describe('temel taktikler modülü', () => {
       const captures = lessonChess(reply.after).moves({ verbose: true });
       expect(captures.some((m) => m.captured === 'q'), reply.san).toBe(true);
     }
+  });
+});
+
+describe('basit oyun sonları modülü', () => {
+  const stepOf = (id: string, no: number) => lessons.find((l) => l.id === id)!.steps[no - 1];
+
+  it('opozisyonla kurtarış gerçekten patla biter', () => {
+    const chess = lessonChess(stepOf('opposition', 5).fen);
+    for (const m of ['Kd8', 'e7+', 'Ke8', 'Ke6']) chess.move(m);
+    expect(chess.isStalemate()).toBe(true);
+  });
+
+  it('anlatımdaki kale matı ve omuzlama doğrudur', () => {
+    const mate = lessonChess(stepOf('rook-mate', 3).fen);
+    expect(mate.move('Ra1').san).toBe('Ra1#');
+    const blocked = movesFrom(stepOf('shouldering', 1).fen, 'c6').map((m) => m.to);
+    for (const s of ['d5', 'd6']) expect(blocked).not.toContain(s);
   });
 });
 
