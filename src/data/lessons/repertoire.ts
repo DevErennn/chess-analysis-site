@@ -144,7 +144,7 @@ export const repertoire: LearnModule = {
           fen: 'rn1qkbnr/pp2pppp/2p5/3pPb2/3P4/5N2/PPP2PPP/RNBQKB1R b KQkq - 2 4',
           flip: true,
           text: 'Fil f5’teyken e6 artık onu hapsetmez. Sonraki plan c5: beyazın merkezini tabanından, d4’ten sarsmak.',
-          arrows: { info: 'e7e6', move: 'c6c5', target: 'c5d4' },
+          arrows: { move: 'e7e6', info: 'c6c5', target: 'c5d4' },
           squares: { focus: 'f5', target: 'd4' },
         },
         {

@@ -164,7 +164,7 @@ export const specialRules: LearnModule = {
           kind: 'explain',
           fen: 'r1b3k1/1P3ppp/8/8/8/8/5PPP/6K1 w - - 0 1',
           text: 'Piyon son yataya bir taş alarak da ulaşabilir. O zaman hem taş kazanır hem terfi eder.',
-          arrows: { target: 'b7a8 b7c8', move: 'b7b8' },
+          arrows: { move: 'b7a8', target: 'b7c8' },
           squares: { target: 'a8 c8' },
         },
         {

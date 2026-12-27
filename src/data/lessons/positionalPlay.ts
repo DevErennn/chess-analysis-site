@@ -123,18 +123,18 @@ export const positionalPlay: LearnModule = {
         },
         {
           kind: 'explain',
-          fen: 'r4rk1/pp1bnppp/4p3/3pP3/3P4/3B1N2/PP3PPP/R4RK1 b - - 0 1',
+          fen: 'r4rk1/1p1bnppp/p3p3/3pP3/3P4/3B1N2/PP3PPP/R4RK1 b - - 0 1',
           text: 'Siyahın d5 ve e6 piyonları açık karelerde; d7’deki fil onların arkasında sıkışık. Kötü filin en iyi çözümü, rakibin iyi filiyle değişmektir.',
           arrows: { move: 'd7b5', target: 'b5d3' },
           squares: { target: 'd5 e6', focus: 'd7' },
         },
         {
           kind: 'move',
-          fen: 'r4rk1/pp1bnppp/4p3/3pP3/3P4/3B1N2/PP3PPP/R4RK1 b - - 0 1',
+          fen: 'r4rk1/1p1bnppp/p3p3/3pP3/3P4/3B1N2/PP3PPP/R4RK1 b - - 0 1',
           flip: true,
           text: 'Siyahsın. Kötü filini beyazın iyi filiyle değişmeyi teklif et.',
           answers: ['d7b5'],
-          hint: 'd3’teki file saldıran kareye git.',
+          hint: 'd3’teki file saldıran, a6 piyonunun koruduğu kareye git.',
           success: 'Eşit puanlı bir değişim, ama sen kötü taşını verip rakibin en iyi taşını alıyorsun.',
         },
         {

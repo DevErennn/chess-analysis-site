@@ -375,7 +375,7 @@ export const boardAndPieces: LearnModule = {
         },
         {
           kind: 'move',
-          fen: '1k6/2r1p1p1/5b2/3N4/8/8/8/6K1 w - - 0 1',
+          fen: '1k6/2r1p1p1/5b2/3N4/8/8/5PPP/6K1 w - - 0 1',
           text: 'Atın üç taşı alabilir ve üçü de korunuyor. En kârlı alışı yap.',
           answers: ['d5c7'],
           hint: 'Atın 3 puan. Karşılığında en çok puanı hangi taş verir?',
