@@ -1,59 +1,30 @@
-import React, { useState, useEffect } from 'react';
-import { ENGINE_NAME } from '../../lib/engineInfo';
-import { t, pct } from '../../i18n';
+import React, { useEffect, useState } from 'react';
 
 interface SplashScreenProps {
   onFinish: () => void;
-  minDuration?: number;
 }
 
-export const SplashScreen: React.FC<SplashScreenProps> = ({ 
-  onFinish, 
-  minDuration = 2200 
-}) => {
-  const [progress, setProgress] = useState(0);
-  const [statusText, setStatusText] = useState(t('{NAME} hazırlanıyor...', { NAME: ENGINE_NAME }));
+const VISIBLE_MS = 700;
+const FADE_MS = 200;
+
+/** Kısa açılış ekranı: ilk çizimi index.html'deki aynı görünümlü yer tutucudan devralır. */
+export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
   const [isFadingOut, setIsFadingOut] = useState(false);
 
   useEffect(() => {
-    const startTime = Date.now();
-    const interval = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const currentProgress = Math.min(100, Math.floor((elapsed / minDuration) * 100));
-      setProgress(currentProgress);
-
-      if (currentProgress < 35) {
-        setStatusText(t('{NAME} hazırlanıyor...', { NAME: ENGINE_NAME }));
-      } else if (currentProgress < 70) {
-        setStatusText(t('Açılış kitabı yükleniyor...'));
-      } else if (currentProgress < 95) {
-        setStatusText(t('Tahta kuruluyor...'));
-      } else {
-        setStatusText(t('Chess Review hazır!'));
-      }
-
-      if (elapsed >= minDuration) {
-        clearInterval(interval);
-        setIsFadingOut(true);
-        setTimeout(() => {
-          onFinish();
-        }, 500); // 500ms fade transition
-      }
-    }, 40);
-
-    return () => clearInterval(interval);
-  }, [minDuration, onFinish]);
-
-  const handleSkip = () => {
-    setIsFadingOut(true);
-    setTimeout(() => {
-      onFinish();
-    }, 200);
-  };
+    const fade = setTimeout(() => setIsFadingOut(true), VISIBLE_MS);
+    const done = setTimeout(onFinish, VISIBLE_MS + FADE_MS);
+    return () => {
+      clearTimeout(fade);
+      clearTimeout(done);
+    };
+    // Yalnızca açılışta bir kez çalışır; üst bileşenin yeniden çizilmesi süreyi baştan başlatmamalı
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div 
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-chess-dark transition-opacity duration-500 select-none px-4 ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-chess-dark transition-opacity duration-200 select-none px-4 ${
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
@@ -153,31 +124,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           <h1 className="text-2xl font-black text-white tracking-tight">
             Chess<span className="text-chess-accent">Review</span>
           </h1>
-        </div>
-
-        {/* Status text */}
-        <p className="text-xs text-gray-400 font-medium h-5 transition-all mb-4 px-2 truncate">
-          {statusText}
-        </p>
-
-        {/* Progress bar container */}
-        <div className="w-full bg-chess-card border border-chess-border/80 rounded-full h-2.5 p-0.5 overflow-hidden shadow-inner">
-          <div 
-            className="h-full bg-gradient-to-r from-chess-accent via-emerald-400 to-cyan-400 rounded-full transition-all duration-75 shadow-sm"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-
-        {/* Bottom percentage & skip button */}
-        <div className="w-full flex items-center justify-between text-[11px] text-gray-500 mt-2.5 px-1 font-mono">
-          <span>{pct(progress)}</span>
-          <button
-            type="button"
-            onClick={handleSkip}
-            className="text-gray-400 hover:text-white transition-colors underline cursor-pointer"
-          >
-            {t('Atla »')}
-          </button>
         </div>
       </div>
     </div>
