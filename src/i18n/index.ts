@@ -17,8 +17,8 @@ export const LANGUAGES: Array<{ id: Lang; name: string; locale: string }> = [
   { id: 'fr', name: 'Français', locale: 'fr-FR' },
 ];
 
-const STORAGE_KEY = 'chess_review_lang';
-const isLang = (v: unknown): v is Lang => LANGUAGES.some((l) => l.id === v);
+export const LANG_KEY = 'chess_review_lang';
+export const isLang = (v: unknown): v is Lang => LANGUAGES.some((l) => l.id === v);
 
 const LOADERS: Record<Exclude<Lang, 'tr'>, () => Promise<Dict[]>> = {
   // Dersler şimdilik yalnızca İngilizceye çevrili; diğer dillerde İngilizcesi gösterilir.
@@ -95,7 +95,7 @@ async function apply(next: Lang): Promise<void> {
 export async function initLang(): Promise<void> {
   let saved: string | null = null;
   try {
-    saved = localStorage.getItem(STORAGE_KEY);
+    saved = localStorage.getItem(LANG_KEY);
   } catch {
     /* depolama kapalı */
   }
@@ -110,7 +110,7 @@ export async function initLang(): Promise<void> {
 export async function setLang(next: Lang): Promise<void> {
   await apply(next);
   try {
-    localStorage.setItem(STORAGE_KEY, next);
+    localStorage.setItem(LANG_KEY, next);
   } catch {
     /* depolama kapalı */
   }

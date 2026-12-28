@@ -1,14 +1,15 @@
 import React from 'react';
 import { Code2, Sparkles, MessageSquareHeart, Heart } from 'lucide-react';
 import { GithubIcon } from './GithubIcon';
+import { ISSUES_URL } from '../../lib/siteInfo';
 import { t } from '../../i18n';
 
 interface DevelopersSectionProps {
-  onOpenFeedback?: () => void;
+  onOpenPrivacy: () => void;
 }
 
 export const DevelopersSection: React.FC<DevelopersSectionProps> = ({ 
-  onOpenFeedback
+  onOpenPrivacy
 }) => {
   return (
     <section className="w-full mt-16 pt-10 border-t border-chess-border/60">
@@ -83,16 +84,15 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
 
         {/* Quick Feedback & Repository CTA Bar */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs">
-          {onOpenFeedback && (
-            <button
-              type="button"
-              onClick={onOpenFeedback}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-200 hover:text-white transition-colors cursor-pointer shadow-sm"
-            >
-              <MessageSquareHeart className="w-4 h-4 text-chess-accent" />
-              <span>{t('Görüş ve Önerileriniz Penceresi')}</span>
-            </button>
-          )}
+          <a
+            href={ISSUES_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl bg-chess-card hover:bg-chess-cardHover border border-chess-border text-gray-200 hover:text-white transition-colors shadow-sm"
+          >
+            <MessageSquareHeart className="w-4 h-4 text-chess-accent" />
+            <span>{t('GitHub’da görüş yaz')}</span>
+          </a>
 
           <a
             href="https://github.com/DevErennn/chess-analysis-site"
@@ -114,6 +114,10 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
           <div>
             <span>
               © 2026 Chess Review ·{' '}
+              <button type="button" onClick={onOpenPrivacy} className="underline hover:text-gray-300 cursor-pointer min-h-11">
+                {t('Gizlilik ve aydınlatma metni')}
+              </button>{' '}
+              ·{' '}
               <a
                 href="https://github.com/DevErennn/chess-analysis-site/blob/main/LICENSE"
                 target="_blank"

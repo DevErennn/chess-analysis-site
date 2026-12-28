@@ -12,18 +12,17 @@ import {
   UploadCloud, 
   ChevronRight
 } from 'lucide-react';
+import { ISSUES_URL } from '../../lib/siteInfo';
 import { t } from '../../i18n';
 
 interface WelcomeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onOpenFeedback: () => void;
 }
 
 export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   isOpen,
   onClose,
-  onOpenFeedback,
 }) => {
   const handleSkip = () => {
     sessionStorage.setItem('chess_review_welcomed', 'true');
@@ -36,12 +35,6 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   const handleNeverShow = () => {
     localStorage.setItem('chess_review_welcomed', 'true');
     handleSkip();
-  };
-
-  const handleSupportAndFeedback = () => {
-    sessionStorage.setItem('chess_review_welcomed', 'true');
-    onClose();
-    onOpenFeedback();
   };
 
   return (
@@ -166,17 +159,18 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                 <span>{t('Görüşünüz veya Öneriniz Var mı?')}</span>
               </div>
               <p className="text-gray-300 text-[11px] leading-relaxed">
-                {t('Platformu birlikte mükemmelleştirmek için geri bildirimleriniz doğrudan geliştiriciye ulaşıyor.')}
+                {t('Görüşler GitHub üzerinden alınır ve herkese açıktır; kişisel bilgi yazmayın.')}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleSupportAndFeedback}
+            <a
+              href={ISSUES_URL}
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-chess-accent hover:bg-chess-accent/90 text-chess-dark font-extrabold text-xs transition-transform active:scale-95 shadow-md shadow-chess-accent/20 cursor-pointer shrink-0"
             >
               <HeartHandshake className="w-3.5 h-3.5" />
-              <span>{t('Görüş & Destek Bildir')}</span>
-            </button>
+              <span>{t('GitHub’da görüş yaz')}</span>
+            </a>
           </div>
         </div>
 

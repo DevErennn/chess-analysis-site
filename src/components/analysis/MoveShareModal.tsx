@@ -145,7 +145,7 @@ export const MoveShareModal: React.FC<MoveShareModalProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return canvas;
 
-    const FONT = 'Inter, system-ui, sans-serif';
+    const FONT = '"Inter Variable", system-ui, sans-serif';
     const ACCENT = '#81b64c';
     const MUTED = '#8b8987';
     const TEXT = '#f2f1ef';

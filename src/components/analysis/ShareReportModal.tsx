@@ -217,11 +217,11 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
 
       // Top Title Bar
       ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 22px Inter, sans-serif';
+      ctx.font = 'bold 22px "Inter Variable", sans-serif';
       ctx.fillText(t('SATRANÇ OYUN İNCELEMESİ • GAME REVIEW'), 60, 75);
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '500 18px Inter, sans-serif';
+      ctx.font = '500 18px "Inter Variable", sans-serif';
       const openingText = openingInfo
         ? `${openingInfo.eco} - ${openingName(openingInfo)}`
         : metadata.opening || metadata.event || t('Klasik Karşılaşma');
@@ -256,11 +256,11 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
 
       // White player name & rating
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 28px Inter, sans-serif';
+      ctx.font = 'bold 28px "Inter Variable", sans-serif';
       ctx.fillText(t(white.name || 'Beyaz').slice(0, 18), 140, 205);
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '18px Inter, sans-serif';
+      ctx.font = '18px "Inter Variable", sans-serif';
       ctx.fillText(white.rating ? `${t('Puan')}: ${white.rating}` : t('Oyuncu'), 140, 235);
 
       // White accuracy score
@@ -269,12 +269,12 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
       ctx.fillText(pct(accuracy.white), 105, 315);
 
       ctx.fillStyle = '#64748b';
-      ctx.font = '600 15px Inter, sans-serif';
+      ctx.font = '600 15px "Inter Variable", sans-serif';
       ctx.fillText(t('DOĞRULUK ORANI'), 315, 308);
 
       // Center VS & Result
       ctx.fillStyle = '#64748b';
-      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.font = 'bold 26px "Inter Variable", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('VS', 600, 230);
 
@@ -303,11 +303,11 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
 
       // Black player name & rating
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 28px Inter, sans-serif';
+      ctx.font = 'bold 28px "Inter Variable", sans-serif';
       ctx.fillText(t(black.name || 'Siyah').slice(0, 18), 750, 205);
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '18px Inter, sans-serif';
+      ctx.font = '18px "Inter Variable", sans-serif';
       ctx.fillText(black.rating ? `${t('Puan')}: ${black.rating}` : t('Oyuncu'), 750, 235);
 
       // Black accuracy score
@@ -316,7 +316,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
       ctx.fillText(pct(accuracy.black), 715, 315);
 
       ctx.fillStyle = '#64748b';
-      ctx.font = '600 15px Inter, sans-serif';
+      ctx.font = '600 15px "Inter Variable", sans-serif';
       ctx.fillText(t('DOĞRULUK ORANI'), 925, 308);
 
       // Stats Banner Box
@@ -328,7 +328,7 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.font = 'bold 18px "Inter Variable", sans-serif';
       ctx.fillStyle = '#38bdf8';
       ctx.fillText(`${t('Göz Alıcı')}: ${(counts.white.brilliant || 0) + (counts.black.brilliant || 0)}`, 90, 430);
 
@@ -343,13 +343,13 @@ export const ShareReportModal: React.FC<ShareReportModalProps> = ({
 
       // Coach comment
       ctx.fillStyle = '#94a3b8';
-      ctx.font = 'italic 16px Inter, sans-serif';
+      ctx.font = 'italic 16px "Inter Variable", sans-serif';
       const cleanCoach = (coachSummary || t('Kapsamlı oyun analizi ve hamle sınıflandırması.')).replace(/\n/g, ' ');
       ctx.fillText(`"${cleanCoach.slice(0, 95)}${cleanCoach.length > 95 ? '...' : ''}"`, 90, 468);
 
       // Bottom Watermark
       ctx.fillStyle = '#64748b';
-      ctx.font = '600 15px Inter, sans-serif';
+      ctx.font = '600 15px "Inter Variable", sans-serif';
       ctx.fillText(t('{NAME} & Açık Kaynak Doğruluk Modeli', { NAME: ENGINE_NAME }), 60, 545);
 
       ctx.textAlign = 'right';

@@ -67,20 +67,19 @@ import { MistakePracticeModal } from './MistakePracticeModal';
 import { MultiPvPanel } from './MultiPvPanel';
 import { MoveInsightCard } from './MoveInsightCard';
 import { MoveShareModal } from './MoveShareModal';
+import { ISSUES_URL } from '../../lib/siteInfo';
 import { t, pct, openingName } from '../../i18n';
 
 interface AnalysisViewProps {
   pgn: string;
   metadata: GameMetadata;
   onBack: () => void;
-  onOpenFeedback?: () => void;
 }
 
 export const AnalysisView: React.FC<AnalysisViewProps> = ({
   pgn,
   metadata,
   onBack,
-  onOpenFeedback,
 }) => {
   const [copied, setCopied] = useState(false);
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
@@ -1294,15 +1293,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             <span>{t('Türkiye’de Geliştirildi')}</span>
           </div>
           <span>{t('Geliştirici:')} <a href="https://github.com/DevErennn/chess-analysis-site" target="_blank" rel="noreferrer" className="inline-flex items-center min-h-10 lg:min-h-0 px-1 text-gray-400 hover:text-white underline font-medium">DevErennn</a></span>
-          {onOpenFeedback && (
-            <button
-              type="button"
-              onClick={onOpenFeedback}
-              className="inline-flex items-center min-h-10 lg:min-h-0 px-2 text-chess-accent hover:underline cursor-pointer"
-            >
-              {t('Görüş & Öneri')}
-            </button>
-          )}
+          <a href={ISSUES_URL} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-10 lg:min-h-0 px-2 text-chess-accent hover:underline">
+            {t('Görüş & Öneri')}
+          </a>
         </div>
       </footer>
     </div>

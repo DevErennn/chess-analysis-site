@@ -30,7 +30,7 @@ describe('motor sürümü', () => {
     expect(ENGINE_URL_PRIMARY).toContain('sf18');
     expect(ENGINE_NAME).toContain('18');
     expect(getStockfishService().getEngineMetadata().name).toContain(ENGINE_NAME);
-    expect(renderToString(<LandingPage onSelectGame={() => {}} />)).toContain(ENGINE_NAME);
+    expect(renderToString(<LandingPage onOpenProfile={() => {}} onOpenPrivacy={() => {}} onSelectGame={() => {}} />)).toContain(ENGINE_NAME);
   });
 });
 
@@ -44,7 +44,7 @@ describe('arayüz sadeleştirme', () => {
   });
 
   it('Bulmacalar sekmesi vardır', () => {
-    expect(renderToString(<LandingPage onSelectGame={() => {}} onOpenPlayMode={() => {}} />)).toContain('Bulmacalar');
+    expect(renderToString(<LandingPage onOpenProfile={() => {}} onOpenPrivacy={() => {}} onSelectGame={() => {}} onOpenPlayMode={() => {}} />)).toContain('Bulmacalar');
   });
 
   it('analiz ekranında Debug düğmesi yoktur', () => {

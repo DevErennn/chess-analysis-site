@@ -6,7 +6,8 @@ import { PlayArenaView, type PlayMode } from './components/play/PlayArenaView';
 import { PuzzleView } from './components/puzzles/PuzzleView';
 import { LearnView } from './components/learn/LearnView';
 import { MaintenancePage } from './components/maintenance/MaintenancePage';
-import { FeedbackModal } from './components/common/FeedbackModal';
+import { ProfileModal } from './components/profile/ProfileModal';
+import { PrivacyView } from './components/profile/PrivacyView';
 import { WelcomeModal } from './components/common/WelcomeModal';
 import { SplashScreen } from './components/common/SplashScreen';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
@@ -37,6 +38,7 @@ function App() {
   useEffect(() => {
     try {
       localStorage.removeItem('chess_review_user_feedbacks');
+      localStorage.removeItem('chess_review_feedback_last_sent');
     } catch {
       // Ignore storage errors
     }
@@ -67,7 +69,7 @@ function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
-  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
 
@@ -104,7 +106,7 @@ function App() {
   };
 
   const handleBackToLanding = () => {
-    if (['analysis', 'play', 'puzzles', 'learn'].includes(window.history.state?.viewMode)) {
+    if (['analysis', 'play', 'puzzles', 'learn', 'privacy'].includes(window.history.state?.viewMode)) {
       window.history.back();
       return;
     }
@@ -114,7 +116,7 @@ function App() {
     });
   };
 
-  const openFromLanding = (view: 'puzzles' | 'learn') => {
+  const openFromLanding = (view: 'puzzles' | 'learn' | 'privacy') => {
     landingScrollYRef.current = window.scrollY;
     setViewMode(view);
     window.history.pushState({ viewMode: view }, '');
@@ -146,7 +148,9 @@ function App() {
           onOpenPuzzles={() => openFromLanding('puzzles')}
           onOpenLearn={() => openFromLanding('learn')}
           isActive={viewMode === 'landing'}
-          onOpenFeedback={() => setIsFeedbackOpen(true)} 
+          isProfileOpen={isProfileOpen}
+          onOpenProfile={() => setIsProfileOpen(true)}
+          onOpenPrivacy={() => openFromLanding('privacy')}
           onOpenWelcome={() => setIsWelcomeOpen(true)}
         />
       </div>
@@ -167,6 +171,8 @@ function App() {
         </ErrorBoundary>
       )}
 
+      {viewMode === 'privacy' && <PrivacyView onBack={handleBackToLanding} />}
+
       {viewMode === 'learn' && (
         <ErrorBoundary onBack={handleBackToLanding} fallbackTitle={t('Ders ekranı yüklenemedi')}>
           <LearnView onBack={handleBackToLanding} />
@@ -180,7 +186,6 @@ function App() {
             pgn={currentPgn}
             metadata={gameMetadata}
             onBack={handleBackToLanding}
-            onOpenFeedback={() => setIsFeedbackOpen(true)}
           />
         </ErrorBoundary>
       )}
@@ -189,17 +194,17 @@ function App() {
       <WelcomeModal
         isOpen={isWelcomeOpen}
         onClose={() => setIsWelcomeOpen(false)}
-        onOpenFeedback={() => {
-          setIsWelcomeOpen(false);
-          setIsFeedbackOpen(true);
-        }}
       />
 
-      {/* Görüş ve Önerileriniz Penceresi */}
-      <FeedbackModal
-        isOpen={isFeedbackOpen}
-        onClose={() => setIsFeedbackOpen(false)}
-      />
+      {isProfileOpen && (
+        <ProfileModal
+          onClose={() => setIsProfileOpen(false)}
+          onOpenPrivacy={() => {
+            setIsProfileOpen(false);
+            openFromLanding('privacy');
+          }}
+        />
+      )}
 
       <VersionFooter />
     </div>
