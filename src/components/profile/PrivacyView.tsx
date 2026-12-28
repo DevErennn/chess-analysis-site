@@ -131,6 +131,16 @@ const PARTS: Array<{ title: string; sections: LegalSection[] }> = [
         title: msg('Nasıl başvurursun?'),
         body: [
           msg('{email} adresine adını, ne istediğini ve sana cevap verebileceğimiz bir adresi yaz. T.C. kimlik numaranı ya da kimlik fotoğrafını gönderme; kimliğini doğrulamamız gerekirse ayrıca sorarız. Başvurun ücretsizdir ve en geç 30 gün içinde yanıtlanır. Cevap gelmezse ya da yeterli bulmazsan Kişisel Verileri Koruma Kurulu’na şikâyette bulunabilirsin. Tarayıcındaki kayıtları biz göremeyiz; onları yalnızca sen silebilirsin.'),
+          msg('Başvuruları adil ve güvenli yanıtlamak için şu kurallar geçerlidir:'),
+        ],
+        items: [
+          msg('Adın ya da ne istediğin anlaşılmıyorsa önce eksik bilgiyi isteriz.'),
+          msg('Aynı kişinin aynı içerikli başvurularını tek cevapla yanıtlayabiliriz.'),
+          msg('Gerçek bir talep içermeyen otomatik ya da toplu gönderimleri ayrı ayrı yanıtlamayabiliriz; bunların kayıtlarını kanıt olarak saklayabiliriz.'),
+          msg('Başvuranın kim olduğunu doğrulayamazsak kişisel veri paylaşmayız; nedenini açıklarız.'),
+        ],
+        after: [
+          msg('Bu kurallar gerçek bir başvurunun cevapsız bırakılacağı anlamına gelmez.'),
         ],
       },
       {
