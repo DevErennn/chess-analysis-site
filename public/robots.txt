@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://chess-analysis-site.vercel.app/sitemap.xml
