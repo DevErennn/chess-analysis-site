@@ -12,6 +12,7 @@ import {
   UploadCloud, 
   ChevronRight
 } from 'lucide-react';
+import { setItem } from '../../lib/deviceStorage';
 import { ISSUES_URL } from '../../lib/siteInfo';
 import { t } from '../../i18n';
 
@@ -24,17 +25,13 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const handleSkip = () => {
-    sessionStorage.setItem('chess_review_welcomed', 'true');
-    onClose();
-  };
-  useEscapeToClose(isOpen, handleSkip);
+  useEscapeToClose(isOpen, onClose);
 
   if (!isOpen) return null;
 
   const handleNeverShow = () => {
-    localStorage.setItem('chess_review_welcomed', 'true');
-    handleSkip();
+    setItem('chess_review_welcomed', 'true');
+    onClose();
   };
 
   return (
@@ -52,7 +49,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
         <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 flex items-center gap-2 z-10">
           <button
             type="button"
-            onClick={handleSkip}
+            onClick={onClose}
             className="px-3 py-1.5 rounded-xl bg-chess-surface/80 hover:bg-chess-surface border border-chess-border/80 text-xs font-semibold text-gray-300 hover:text-white transition-all cursor-pointer flex items-center gap-1 shadow-sm"
             title={t('Tanıtımı atlayıp doğrudan uygulamaya geç')}
           >
@@ -61,7 +58,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
           </button>
           <button
             type="button"
-            onClick={handleSkip}
+            onClick={onClose}
             className="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-chess-surface transition-colors cursor-pointer"
             aria-label={t('Kapat')}
           >
@@ -187,7 +184,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleSkip}
+              onClick={onClose}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-chess-accent hover:bg-chess-accent/90 text-chess-dark font-black text-xs transition-all shadow-md shadow-chess-accent/20 cursor-pointer"
             >
               <span>{t('Uygulamayı Keşfet')}</span>

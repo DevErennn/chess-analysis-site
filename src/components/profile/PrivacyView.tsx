@@ -15,7 +15,7 @@ const SECTIONS: Array<{ title: string; body?: string; items?: string[] }> = [
   },
   {
     title: msg('Tarayıcında tutulanlar'),
-    body: msg('Bu kayıtlar siteyi kullandıkça tarayıcının yerel depolama alanına yazılır. Amaçları seni ve kaldığın yeri hatırlamaktır:'),
+    body: msg('İlk girişte sorarız. “Evet, hatırla” demeden bu kayıtlar tarayıcına yazılmaz; “Hayır” dersen yalnızca bu yanıtın saklanır. Kararını “Profilim” penceresinden istediğin an değiştirebilirsin. Evet dersen, seni ve kaldığın yeri hatırlamak için şunlar tarayıcının yerel depolama alanında tutulur:'),
     items: [
       msg('Yazdıysan takma adın'),
       msg('Tamamladığın dersler'),
@@ -33,8 +33,8 @@ const SECTIONS: Array<{ title: string; body?: string; items?: string[] }> = [
     body: msg('İnternette her bağlantı gibi, aşağıdaki hizmetler IP adresini ve tarayıcı bilgilerini görür. Sunucuları yurt dışında olabilir ve kendi gizlilik kuralları geçerlidir:'),
     items: [
       msg('Vercel: siteyi barındırır. Sitenin çalışması ve güvenliği için teknik erişim kayıtları tutabilir.'),
-      msg('Chess.com ve Lichess: maç aradığında yazdığın kullanıcı adı, tarayıcından doğrudan ilgili siteye gider. O sekmeyi yeniden açtığında son aradığın ad kendiliğinden bir daha sorulur.'),
-      msg('Lichess: analiz sırasında tahtadaki konum, hazır değerlendirme aramak için gönderilebilir. Adın ya da profilin gönderilmez.'),
+      msg('Chess.com ve Lichess: maç aradığında yazdığın kullanıcı adı, tarayıcından doğrudan ilgili siteye gider ve o site IP adresini görür. Lichess’e yalnızca sen arama yaptığında bağlanılır. Chess.com sekmesi yeniden açıldığında son aradığın ad kendiliğinden bir daha sorulur.'),
+      msg('Analiz, bilgisayara karşı oyun ve bulmacalar tarayıcında çalışır; maçların ve hamlelerin bir sunucuya gönderilmez.'),
       msg('GitHub ve WhatsApp: yalnızca bağlantılarına ya da paylaş düğmesine bastığında açılır.'),
     ],
   },
@@ -44,11 +44,11 @@ const SECTIONS: Array<{ title: string; body?: string; items?: string[] }> = [
   },
   {
     title: msg('Sorumlu, amaç ve hukuki sebep'),
-    body: msg('Sitenin geliştiricisi ve veri sorumlusu DevErennn’dir. Barındırma sırasında işlenen IP adresi ve erişim bilgileri otomatik yolla toplanır. Amaç siteyi sunmak ve güvenliğini sağlamaktır; hukuki sebep 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (KVKK) 5. maddesindeki meşru menfaattir.'),
+    body: msg('Sitenin geliştiricisi ve veri sorumlusu Eren UÇAR’dır (GitHub: DevErennn). Barındırma sırasında işlenen IP adresi ve erişim bilgileri otomatik yolla toplanır. Amaç siteyi sunmak ve güvenliğini sağlamaktır; hukuki sebep 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (KVKK) 5. maddesindeki meşru menfaattir.'),
   },
   {
     title: msg('Hakların'),
-    body: msg('KVKK’nın 11. maddesine göre verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini ya da silinmesini isteme ve işlemeye itiraz etme hakkın var. Tarayıcındaki kayıtları biz göremediğimiz için onları yalnızca sen silebilirsin. Diğer istekler için geliştiriciye GitHub’dan ulaşabilir, sonuç alamazsan Kişisel Verileri Koruma Kurulu’na şikâyette bulunabilirsin.'),
+    body: msg('KVKK’nın 11. maddesine göre verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini ya da silinmesini isteme ve işlemeye itiraz etme hakkın var. Tarayıcındaki kayıtları biz göremediğimiz için onları yalnızca sen silebilirsin. Diğer istekler için GitHub’da “KVKK başvurusu” başlıklı bir kayıt aç; orası herkese açık olduğundan kişisel bilgi yazma, görüşmek için sana özel bir yol bildirilir. Sonuç alamazsan Kişisel Verileri Koruma Kurulu’na şikâyette bulunabilirsin.'),
   },
 ];
 

@@ -199,8 +199,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-gray-200">{t('Sıfır Sunucu Kaydı')}</div>
-                <div className="text-[11px] text-gray-400 leading-snug">{t('Gizli & İstemci Tabanlı')}</div>
+                <div className="text-xs font-bold text-gray-200">{t('Üyelik Yok')}</div>
+                <div className="text-[11px] text-gray-400 leading-snug">{t('İlerlemen sende kalır')}</div>
               </div>
             </div>
 

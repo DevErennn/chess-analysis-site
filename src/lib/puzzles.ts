@@ -1,3 +1,4 @@
+import { getItem, setItem } from './deviceStorage';
 import { Chess } from 'chess.js';
 import index from '../data/puzzleIndex.json';
 import { t, msg } from '../i18n';
@@ -243,7 +244,7 @@ export function parseProgress(raw: string | null): PuzzleProgress {
 
 export function loadProgress(): PuzzleProgress {
   try {
-    return parseProgress(window.localStorage.getItem(STORAGE_KEY));
+    return parseProgress(getItem(STORAGE_KEY));
   } catch {
     return emptyProgress();
   }
@@ -251,7 +252,7 @@ export function loadProgress(): PuzzleProgress {
 
 export function saveProgress(progress: PuzzleProgress): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    setItem(STORAGE_KEY, JSON.stringify(progress));
   } catch {
     // Gizli sekme veya dolu depolama: ilerleme yalnızca bu oturumda tutulur.
   }

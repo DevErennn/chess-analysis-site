@@ -19,6 +19,16 @@ describe('gizlilik metni kodla uyumlu', () => {
     expect(source).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
   });
 
+  it('depolamaya yalnızca izin kapısından erişilir', () => {
+    const direct = files('src').filter((f) => /(local|session)Storage\b/.test(readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')));
+    expect(direct.map((f) => f.replace(/\\/g, '/'))).toEqual(['src/lib/deviceStorage.ts']);
+  });
+
+  it('Lichess’e yalnızca arama yapınca bağlanılır', () => {
+    expect(source).not.toContain('cloud-eval');
+    expect(readFileSync('src/components/landing/LichessImporter.tsx', 'utf8')).not.toContain('useMountRestore');
+  });
+
   it('çerez, ölçüm aracı ve veri toplayan sunucu işlevi yok', () => {
     expect(source).not.toMatch(/document\.cookie|gtag\(|@vercel\/analytics/);
     expect(existsSync('api')).toBe(false);

@@ -17,9 +17,8 @@ import { parsePgnMetadata } from '../../lib/chessUtils';
 import {
   UsernameSuggestionDropdown,
   RecentSearchesRow,
-  AutoRestoredBanner,
 } from './UsernameMemoryUI';
-import { useUsernameMemory, useMountRestore } from '../../lib/useUsernameMemory';
+import { useUsernameMemory } from '../../lib/useUsernameMemory';
 import type { ChessComGameSummary, GameMetadata } from '../../types/chess';
 import { t, rich, getLocale } from '../../i18n';
 
@@ -35,7 +34,6 @@ const POPULAR_LICHESS_PLAYERS = [
 ];
 
 export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }) => {
-  const [username, setUsername] = useState('');
   const [searchedUser, setSearchedUser] = useState('');
   const [games, setGames] = useState<ChessComGameSummary[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -46,25 +44,21 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
   const {
     initialLastUser,
     history,
-    isAutoRestored,
-    dismissAutoRestored,
     recordSuccess,
     removeHistoryItem,
     clearAllHistory,
     getSuggestions,
   } = useUsernameMemory('lichess');
+  // Son ad yalnızca kutuya yazılır: Lichess'e, dolayısıyla IP adresine, düğmeye basılmadan bağlanılmaz
+  const [username, setUsername] = useState(initialLastUser ?? '');
 
   const suggestions = getSuggestions(username);
 
-  const handleFetchGames = async (targetUsername?: string, fromAutoRestore = false) => {
+  const handleFetchGames = async (targetUsername?: string) => {
     const userToFetch = (targetUsername || username).trim();
     if (!userToFetch) {
       setError(t('Lütfen bir Lichess kullanıcı adı girin.'));
       return;
-    }
-
-    if (!fromAutoRestore) {
-      dismissAutoRestored();
     }
 
     if (targetUsername) {
@@ -96,10 +90,6 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
     e.preventDefault();
     handleFetchGames();
   };
-
-  useMountRestore(initialLastUser, (savedUser) => {
-    void handleFetchGames(savedUser, true);
-  });
 
   const handleGameClick = (game: ChessComGameSummary) => {
     if (!game.pgn) return;
@@ -194,6 +184,10 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
           </div>
         </div>
 
+        <p className="text-[11px] text-gray-400 leading-relaxed">
+          {t('Arama yaptığında tarayıcın doğrudan Lichess’e bağlanır; Lichess IP adresini görür. Sen aramadan bağlantı kurulmaz.')}
+        </p>
+
         {/* Recent Searches */}
         <RecentSearchesRow
           history={history}
@@ -222,15 +216,6 @@ export const LichessImporter: React.FC<LichessImporterProps> = ({ onSelectGame }
           ))}
         </div>
       </form>
-
-      {/* Auto-restored welcome banner */}
-      {isAutoRestored && searchedUser && !error && (
-        <AutoRestoredBanner
-          username={searchedUser}
-          accent="cyan"
-          onDismiss={dismissAutoRestored}
-        />
-      )}
 
       {/* Error Message */}
       {error && (

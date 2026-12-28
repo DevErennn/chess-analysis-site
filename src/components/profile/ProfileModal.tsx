@@ -5,13 +5,13 @@ import { loadLearnProgress } from '../../lib/learn';
 import { loadProgress } from '../../lib/puzzles';
 import {
   createBackup,
-  deleteLocalData,
   loadNickname,
   MAX_BACKUP_BYTES,
   MAX_NICKNAME,
   restoreBackup,
   saveNickname,
 } from '../../lib/localProfile';
+import { clearAll, setRemember, useRemember } from '../../lib/deviceStorage';
 import { useEscapeToClose } from '../../lib/useEscapeToClose';
 import { msg, t } from '../../i18n';
 
@@ -36,6 +36,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose, onOpenPriva
   const [learned] = useState(loadLearnProgress);
   const [puzzles] = useState(loadProgress);
   const fileInput = useRef<HTMLInputElement>(null);
+  const remember = useRemember() === 'yes';
   useEscapeToClose(true, onClose);
 
   const lessons = LEARN_MODULES.flatMap((m) => m.lessons);
@@ -49,7 +50,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose, onOpenPriva
     e.preventDefault();
     const ok = saveNickname(name);
     if (ok) setName(loadNickname());
-    setNotice(ok ? { text: t('Kaydedildi.') } : { text: t(STORAGE_ERROR), error: true });
+    const saved = remember ? t('Kaydedildi.') : t('Tamam. “Bu cihazda hatırla” kapalı olduğu için sayfa kapanınca silinecek.');
+    setNotice(ok ? { text: saved } : { text: t(STORAGE_ERROR), error: true });
   };
 
   const download = () => {
@@ -73,7 +75,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose, onOpenPriva
 
   const confirm = () => {
     if (!pending) return;
-    const ok = pending.kind === 'delete' ? deleteLocalData() : restoreBackup(pending.text);
+    const ok = pending.kind === 'delete' ? clearAll() : restoreBackup(pending.text);
     setPending(null);
     // Açık ekranlar eski kayıtları bellekte tutar; sayfa yeniden açılınca hepsi yenisini okur.
     if (ok) window.location.reload();
@@ -105,6 +107,21 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose, onOpenPriva
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        <label className="flex items-start gap-3 p-3 rounded-xl bg-chess-surface border border-chess-border cursor-pointer">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setNotice(setRemember(e.target.checked) ? null : { text: t(STORAGE_ERROR), error: true })}
+            className="mt-0.5 w-5 h-5 shrink-0 accent-chess-accent cursor-pointer"
+          />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-white">{t('Bu cihazda hatırla')}</span>
+            <span className="block text-xs text-gray-400 leading-relaxed">
+              {t('Kapatırsan kayıtların tarayıcıdan silinir, ilerlemen yalnızca bu sayfa açık kaldıkça durur.')}
+            </span>
+          </span>
+        </label>
 
         <form onSubmit={submitName} className="space-y-1.5">
           <label htmlFor="profile-name" className="block text-xs font-semibold text-gray-300">
@@ -154,7 +171,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose, onOpenPriva
             <p id="profile-confirm" className="text-sm text-red-100 leading-relaxed">
               {pending.kind === 'delete'
                 ? t('Takma adın, ders ve bulmaca ilerlemen, arama geçmişin ve ayarların bu tarayıcıdan silinecek. Bu işlem geri alınamaz.')
-                : t('Yedekteki ilerleme, bu cihazdaki ilerlemenin yerine geçecek.')}
+                : t('Yedekteki ilerleme, bu cihazdaki ilerlemenin yerine geçecek ve bu cihazda hatırlanacak.')}
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setPending(null)} className={BUTTON}>{t('Vazgeç')}</button>

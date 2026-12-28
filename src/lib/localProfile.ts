@@ -1,13 +1,13 @@
 import { LANG_KEY, isLang } from '../i18n';
+import { getItem, removeItem, setItem, setRemember } from './deviceStorage';
 import { loadLearnProgress, parseLearnProgress, saveLearnProgress } from './learn';
 import { loadProgress, parseProgress, saveProgress } from './puzzles';
 import { isSoundMuted, setSoundMuted } from './soundEffects';
 
 /**
  * Üyeliksiz profil: her şey yalnızca bu tarayıcıda durur, hiçbir yere gönderilmez.
- * Sitenin yeni bir kaydı eklenirse anahtarı PREFIXES'ten biriyle başlamalı ve PrivacyView'da anlatılmalıdır.
+ * Sitenin yeni bir kaydı eklenirse anahtarı deviceStorage'daki öneklerden biriyle başlamalı ve PrivacyView'da anlatılmalıdır.
  */
-const PREFIXES = ['chess_review_', 'chess_analysis_'];
 const NICKNAME_KEY = 'chess_review_nickname';
 export const MAX_NICKNAME = 24;
 export const MAX_BACKUP_BYTES = 1_000_000;
@@ -18,33 +18,19 @@ const cleanNickname = (value: unknown): string =>
     : '';
 
 export function loadNickname(): string {
-  try {
-    return cleanNickname(localStorage.getItem(NICKNAME_KEY));
-  } catch {
-    return '';
-  }
+  return cleanNickname(getItem(NICKNAME_KEY));
 }
 
 /** Boş ad kaydı siler. Tarayıcı kayda izin vermezse false döner. */
 export function saveNickname(value: string): boolean {
   const name = cleanNickname(value);
-  try {
-    if (name) localStorage.setItem(NICKNAME_KEY, name);
-    else localStorage.removeItem(NICKNAME_KEY);
-    return true;
-  } catch {
-    return false;
-  }
+  if (name) return setItem(NICKNAME_KEY, name);
+  removeItem(NICKNAME_KEY);
+  return true;
 }
 
 /** Aranan kullanıcı adları başkalarına ait olabileceği için yedeğe konmaz. */
 export function createBackup(now = new Date()): string {
-  let lang: string | null = null;
-  try {
-    lang = localStorage.getItem(LANG_KEY);
-  } catch {
-    /* depolama kapalı */
-  }
   return JSON.stringify(
     {
       app: 'chess-review',
@@ -53,7 +39,7 @@ export function createBackup(now = new Date()): string {
       nickname: loadNickname(),
       learn: { done: [...loadLearnProgress()] },
       puzzles: loadProgress(),
-      lang,
+      lang: getItem(LANG_KEY),
       muted: isSoundMuted(),
     },
     null,
@@ -71,23 +57,11 @@ export function restoreBackup(text: string): boolean {
   }
   if (!data || data.app !== 'chess-review' || data.version !== 1) return false;
   // Her alan, sitenin kendi okuyucusundan geçer: elle bozulmuş dosya ekranı çökertemez.
-  if (!saveNickname(cleanNickname(data.nickname))) return false;
+  // Yedek yüklemek "bu cihazda hatırla" demektir; pencere bunu onaydan önce söyler.
+  if (!setRemember(true) || !saveNickname(cleanNickname(data.nickname))) return false;
   saveLearnProgress(parseLearnProgress(JSON.stringify(data.learn ?? null)));
   saveProgress(parseProgress(JSON.stringify(data.puzzles ?? null)));
   setSoundMuted(data.muted === true);
-  if (isLang(data.lang)) localStorage.setItem(LANG_KEY, data.lang);
+  if (isLang(data.lang)) setItem(LANG_KEY, data.lang);
   return true;
-}
-
-/** Sitenin bu tarayıcıda tuttuğu her şeyi siler; başka uygulamaların kayıtlarına dokunmaz. */
-export function deleteLocalData(): boolean {
-  try {
-    for (const storage of [localStorage, sessionStorage]) {
-      const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
-      for (const key of keys) if (key && PREFIXES.some((p) => key.startsWith(p))) storage.removeItem(key);
-    }
-    return true;
-  } catch {
-    return false;
-  }
 }

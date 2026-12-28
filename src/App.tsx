@@ -14,10 +14,13 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { VersionFooter } from './components/common/VersionFooter';
 import { preloadEngineAssets } from './lib/stockfishService';
 import { resolveHistoryView, type AppView } from './lib/appView';
+import { getItem, getRemember, removeItem, useRemember } from './lib/deviceStorage';
+import { RememberPrompt } from './components/profile/RememberPrompt';
 import { t, useLang } from './i18n';
 
 function App() {
   useLang(); // Dil değişince bütün ekran yeniden çizilir
+  const remember = useRemember();
   const [currentPgn, setCurrentPgn] = useState<string | null>(null);
   const [gameMetadata, setGameMetadata] = useState<GameMetadata | null>(null);
   const [viewMode, setViewMode] = useState<AppView>('landing');
@@ -36,12 +39,8 @@ function App() {
 
   // Eski sürümlerin tarayıcıda bıraktığı geri bildirim kopyalarını (isim, e-posta) temizle
   useEffect(() => {
-    try {
-      localStorage.removeItem('chess_review_user_feedbacks');
-      localStorage.removeItem('chess_review_feedback_last_sent');
-    } catch {
-      // Ignore storage errors
-    }
+    removeItem('chess_review_user_feedbacks');
+    removeItem('chess_review_feedback_last_sent');
   }, []);
 
   // Analiz geçmiş kaydı, sayfa yenilendikten sonra da tarayıcıda kalır; ama maç bellekte değildir.
@@ -76,9 +75,8 @@ function App() {
   // Yükleme ekranı bittiğinde ilk olarak Hoş Geldiniz & Bilgilendirme modalı açılsın
   const handleSplashFinish = () => {
     setShowSplash(false);
-    const hasSeenWelcome =
-      sessionStorage.getItem('chess_review_welcomed') ?? localStorage.getItem('chess_review_welcomed');
-    if (!hasSeenWelcome) {
+    // "Hayır" diyen ziyaretçide tanıtımın görüldüğü saklanamaz; yanıtın kendisi yeni olmadığını gösterir
+    if (!getItem('chess_review_welcomed') && getRemember() !== 'no') {
       setTimeout(() => {
         setIsWelcomeOpen(true);
       }, 300);
@@ -195,6 +193,10 @@ function App() {
         isOpen={isWelcomeOpen}
         onClose={() => setIsWelcomeOpen(false)}
       />
+
+      {remember === null && viewMode === 'landing' && !showSplash && !isWelcomeOpen && !isProfileOpen && (
+        <RememberPrompt onOpenPrivacy={() => openFromLanding('privacy')} />
+      )}
 
       {isProfileOpen && (
         <ProfileModal

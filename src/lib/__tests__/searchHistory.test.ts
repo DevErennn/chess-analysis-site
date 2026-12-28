@@ -10,6 +10,7 @@ import {
   clearSearchHistory,
   getMatchingSuggestions,
 } from '../searchHistory';
+import { clearAll } from '../deviceStorage';
 
 function createMemoryStorage(): Storage {
   const store = new Map<string, string>();
@@ -45,6 +46,7 @@ describe('searchHistory', () => {
       configurable: true,
       writable: true,
     });
+    clearAll();
   });
 
   afterEach(() => {

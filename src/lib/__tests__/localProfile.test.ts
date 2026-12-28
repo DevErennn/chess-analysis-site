@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBackup, deleteLocalData, loadNickname, MAX_NICKNAME, restoreBackup, saveNickname } from '../localProfile';
+import { clearAll, getItem, getRemember, setItem, setRemember } from '../deviceStorage';
+import { createBackup, loadNickname, MAX_NICKNAME, restoreBackup, saveNickname } from '../localProfile';
 import { loadLearnProgress, saveLearnProgress } from '../learn';
 import { emptyProgress, loadProgress, saveProgress } from '../puzzles';
 import { addSearchHistory } from '../searchHistory';
@@ -17,14 +18,18 @@ class MemoryStorage {
 
 let local: MemoryStorage;
 let session: MemoryStorage;
-const useStorage = () => {
+const installStorage = () => {
   local = new MemoryStorage();
   session = new MemoryStorage();
   vi.stubGlobal('localStorage', local);
   vi.stubGlobal('sessionStorage', session);
   vi.stubGlobal('window', { localStorage: local, sessionStorage: session });
 };
-beforeEach(useStorage);
+beforeEach(() => {
+  installStorage();
+  clearAll();
+  setRemember(true);
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe('takma ad', () => {
@@ -34,7 +39,7 @@ describe('takma ad', () => {
     saveNickname('♞'.repeat(50));
     expect([...loadNickname()]).toHaveLength(MAX_NICKNAME);
     saveNickname('   ');
-    expect(local.map.size).toBe(0);
+    expect(local.getItem('chess_review_nickname')).toBeNull();
   });
 
   it('tarayıcı kayda izin vermezse çökmez, false döner', () => {
@@ -54,7 +59,7 @@ describe('yedek', () => {
     local.setItem('chess_analysis_sound_muted', 'true');
     const backup = createBackup();
 
-    useStorage();
+    installStorage();
     expect(restoreBackup(backup)).toBe(true);
     expect(loadNickname()).toBe('Ada');
     expect([...loadLearnProgress()]).toEqual(['a', 'b']);
@@ -96,8 +101,61 @@ describe('verilerimi sil', () => {
     local.setItem('chess_analysis_sound_muted', 'true');
     session.setItem('chess_review_welcomed', 'true');
     local.setItem('baska_uygulama', '1');
-    expect(deleteLocalData()).toBe(true);
+    expect(clearAll()).toBe(true);
     expect([...local.map.keys()]).toEqual(['baska_uygulama']);
     expect(session.map.size).toBe(0);
+  });
+});
+
+describe('hatırlama izni', () => {
+  const fresh = () => {
+    installStorage();
+    clearAll();
+  };
+
+  it('yanıt verilmeden tarayıcıya hiçbir şey yazılmaz, site yine çalışır', () => {
+    fresh();
+    saveNickname('Ada');
+    saveLearnProgress(new Set(['a']));
+    addSearchHistory('lichess', 'hikaru');
+    expect(getRemember()).toBeNull();
+    expect(local.map.size + session.map.size).toBe(0);
+    expect(loadNickname()).toBe('Ada');
+    expect(loadLearnProgress().size).toBe(1);
+  });
+
+  it('Evet: o ana kadarki ilerleme kaydedilir', () => {
+    fresh();
+    saveNickname('Ada');
+    expect(setRemember(true)).toBe(true);
+    expect(local.getItem('chess_review_nickname')).toBe('Ada');
+  });
+
+  it('Hayır: eski kayıtlar silinir, yalnızca yanıt kalır, sayfada ilerleme sürer', () => {
+    saveNickname('Ada');
+    local.setItem('baska_uygulama', '1');
+    setRemember(false);
+    setItem('chess_review_last_tab', 'learn');
+    expect([...local.map.entries()].sort()).toEqual([['baska_uygulama', '1'], ['chess_review_remember', 'no']]);
+    expect(loadNickname()).toBe('Ada');
+    expect(getItem('chess_review_last_tab')).toBe('learn');
+  });
+
+  it('depolama kapalıysa soru yinelenmez, site çökmez', () => {
+    fresh();
+    local.setItem = () => {
+      throw new Error('SecurityError');
+    };
+    expect(setRemember(true)).toBe(false);
+    expect(getRemember()).toBe('no');
+    expect(saveNickname('Ada')).toBe(true);
+    expect(loadNickname()).toBe('Ada');
+  });
+
+  it('yedek yüklemek hatırlamayı açar', () => {
+    const backup = createBackup();
+    setRemember(false);
+    expect(restoreBackup(backup)).toBe(true);
+    expect(getRemember()).toBe('yes');
   });
 });
