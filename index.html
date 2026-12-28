@@ -7,11 +7,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1a1916" />
     <meta name="color-scheme" content="dark" />
-    <title>Chess Review</title>
-    <meta name="description" content="Chess Review - Ücretsiz ve sınırsız satranç oyun analizi platformu." />
+    <title>Ücretsiz Satranç Analizi – Chess Review</title>
+    <meta name="description" content="Chess.com ve Lichess maçlarını ücretsiz, sınırsız analiz et. Stockfish tarayıcında çalışır, üyelik gerekmez. Bulmacalar, açılışlar ve sıfırdan satranç dersleri." />
+    <link rel="canonical" href="https://chess-analysis-site.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Chess Review" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:url" content="https://chess-analysis-site.vercel.app/" />
+    <meta property="og:title" content="Ücretsiz Satranç Analizi – Chess Review" />
+    <meta property="og:description" content="Chess.com ve Lichess maçlarını ücretsiz, sınırsız analiz et. Stockfish tarayıcında çalışır, üyelik gerekmez. Bulmacalar, açılışlar ve sıfırdan satranç dersleri." />
+    <meta property="og:image" content="https://chess-analysis-site.vercel.app/paylasim.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Chess Review ile analiz edilen bir satranç konumu" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      /* Uygulama inene kadar görünen yer tutucu; React çizince kendiliğinden kalkar */
+      body { background: #161512; }
+      .ilk { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; color: #fff; font: 800 24px system-ui, sans-serif; }
+      .ilk img { border-radius: 8px; }
+      .ilk b { color: #81b64c; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="ilk"><img src="/mini-logo.png" alt="" width="32" height="32" /><span>Chess<b>Review</b></span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -64,7 +64,7 @@ const PARTS: Array<{ title: string; sections: LegalSection[] }> = [
           msg('Tamamladığın dersler'),
           msg('Bulmaca puanın, istatistiklerin ve gördüğün bulmacalar'),
           msg('Chess.com ve Lichess aramalarında yazdığın son kullanıcı adları'),
-          msg('Dil, ses, son açık sekme ve karşılama penceresi tercihlerin'),
+          msg('Dil, ses ve son açık sekme tercihlerin'),
         ],
       },
       {

@@ -95,6 +95,6 @@
 }
 
 .animate-topple-king {
-  animation: toppleKing 1.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  animation: toppleKing 0.65s cubic-bezier(0.25, 1, 0.5, 1) forwards;
   transform-origin: 82% 96%;
 }

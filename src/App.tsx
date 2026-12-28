@@ -14,7 +14,7 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { VersionFooter } from './components/common/VersionFooter';
 import { preloadEngineAssets } from './lib/stockfishService';
 import { resolveHistoryView, type AppView } from './lib/appView';
-import { getItem, getRemember, removeItem, useRemember } from './lib/deviceStorage';
+import { removeItem, useRemember } from './lib/deviceStorage';
 import { RememberPrompt } from './components/profile/RememberPrompt';
 import { t, useLang } from './i18n';
 
@@ -37,10 +37,11 @@ function App() {
     return () => clearTimeout(t);
   }, []);
 
-  // Eski sürümlerin tarayıcıda bıraktığı geri bildirim kopyalarını (isim, e-posta) temizle
+  // Eski sürümlerin bıraktığı, artık kullanılmayan kayıtları (geri bildirimdeki isim ve e-posta dahil) temizle
   useEffect(() => {
     removeItem('chess_review_user_feedbacks');
     removeItem('chess_review_feedback_last_sent');
+    removeItem('chess_review_welcomed');
   }, []);
 
   // Analiz geçmiş kaydı, sayfa yenilendikten sonra da tarayıcıda kalır; ama maç bellekte değildir.
@@ -71,17 +72,6 @@ function App() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
-
-  // Yükleme ekranı bittiğinde ilk olarak Hoş Geldiniz & Bilgilendirme modalı açılsın
-  const handleSplashFinish = () => {
-    setShowSplash(false);
-    // "Hayır" diyen ziyaretçide tanıtımın görüldüğü saklanamaz; yanıtın kendisi yeni olmadığını gösterir
-    if (!getItem('chess_review_welcomed') && getRemember() !== 'no') {
-      setTimeout(() => {
-        setIsWelcomeOpen(true);
-      }, 300);
-    }
-  };
 
   // Check if maintenance mode is enabled via environment variable or (dev only) ?maintenance=1
   const isMaintenance =
@@ -135,7 +125,7 @@ function App() {
     <div className="min-h-dvh bg-chess-dark text-gray-100 selection:bg-chess-accent selection:text-chess-dark">
       {/* Açılış Yükleme Ekranı (Devrilen Beyaz Şah Animasyonu) */}
       {showSplash && (
-        <SplashScreen onFinish={handleSplashFinish} minDuration={2200} />
+        <SplashScreen onFinish={() => setShowSplash(false)} />
       )}
 
       {/* Keep LandingPage mounted so searched username, fetched games list, and scroll position are preserved */}
@@ -188,7 +178,7 @@ function App() {
         </ErrorBoundary>
       )}
 
-      {/* Hoş Geldiniz & Bilgilendirme Modalı */}
+      {/* "Nasıl Kullanılır?" penceresi: kendiliğinden açılmaz */}
       <WelcomeModal
         isOpen={isWelcomeOpen}
         onClose={() => setIsWelcomeOpen(false)}
