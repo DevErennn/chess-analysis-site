@@ -1,3 +1,4 @@
+import { getItem, setItem } from './deviceStorage';
 import { Chess, type Move, type Square } from 'chess.js';
 
 /** move: gidilebilir/iyi, target: alınan veya tehdit edilen, focus: dikkat edilecek, info: ikinci grup */
@@ -142,7 +143,7 @@ export function parseLearnProgress(raw: string | null): LearnProgress {
 
 export function loadLearnProgress(): LearnProgress {
   try {
-    return parseLearnProgress(window.localStorage.getItem(STORAGE_KEY));
+    return parseLearnProgress(getItem(STORAGE_KEY));
   } catch {
     return new Set();
   }
@@ -150,7 +151,7 @@ export function loadLearnProgress(): LearnProgress {
 
 export function saveLearnProgress(progress: LearnProgress): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ done: [...progress] }));
+    setItem(STORAGE_KEY, JSON.stringify({ done: [...progress] }));
   } catch {
     // Gizli sekme veya dolu depolama: ilerleme yalnızca bu oturumda tutulur.
   }

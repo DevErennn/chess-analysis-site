@@ -1,3 +1,5 @@
+import { getItem, removeItem, setItem } from './deviceStorage';
+
 export type ImporterPlatform = 'chesscom' | 'lichess';
 export type LandingTab = 'pgn' | 'chesscom' | 'lichess' | 'openings' | 'puzzles' | 'play' | 'learn';
 
@@ -9,35 +11,8 @@ const STORAGE_KEYS = {
   history: (platform: ImporterPlatform) => `chess_review_search_history_${platform}`,
 };
 
-function safeGetItem(key: string): string | null {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return null;
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function safeSetItem(key: string, value: string): void {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return;
-    window.localStorage.setItem(key, value);
-  } catch {
-    // Ignore storage quota or private browsing errors
-  }
-}
-
-function safeRemoveItem(key: string): void {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return;
-    window.localStorage.removeItem(key);
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 export function getLastActiveTab(): LandingTab {
-  const saved = safeGetItem(STORAGE_KEYS.LAST_TAB);
+  const saved = getItem(STORAGE_KEYS.LAST_TAB);
   if (
     saved === 'pgn' ||
     saved === 'chesscom' ||
@@ -53,11 +28,11 @@ export function getLastActiveTab(): LandingTab {
 }
 
 export function setLastActiveTab(tab: LandingTab): void {
-  safeSetItem(STORAGE_KEYS.LAST_TAB, tab);
+  setItem(STORAGE_KEYS.LAST_TAB, tab);
 }
 
 export function getLastSearchedUser(platform: ImporterPlatform): string | null {
-  const saved = safeGetItem(STORAGE_KEYS.lastUser(platform));
+  const saved = getItem(STORAGE_KEYS.lastUser(platform));
   const trimmed = saved?.trim();
   return trimmed ? trimmed : null;
 }
@@ -65,15 +40,15 @@ export function getLastSearchedUser(platform: ImporterPlatform): string | null {
 export function setLastSearchedUser(platform: ImporterPlatform, username: string): void {
   const trimmed = username.trim();
   if (!trimmed) return;
-  safeSetItem(STORAGE_KEYS.lastUser(platform), trimmed);
+  setItem(STORAGE_KEYS.lastUser(platform), trimmed);
 }
 
 export function clearLastSearchedUser(platform: ImporterPlatform): void {
-  safeRemoveItem(STORAGE_KEYS.lastUser(platform));
+  removeItem(STORAGE_KEYS.lastUser(platform));
 }
 
 export function getSearchHistory(platform: ImporterPlatform): string[] {
-  const raw = safeGetItem(STORAGE_KEYS.history(platform));
+  const raw = getItem(STORAGE_KEYS.history(platform));
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
@@ -96,7 +71,7 @@ export function addSearchHistory(platform: ImporterPlatform, username: string): 
   );
   const updated = [trimmed, ...existing].slice(0, MAX_HISTORY_ITEMS);
 
-  safeSetItem(STORAGE_KEYS.history(platform), JSON.stringify(updated));
+  setItem(STORAGE_KEYS.history(platform), JSON.stringify(updated));
   setLastSearchedUser(platform, trimmed);
   return updated;
 }
@@ -106,7 +81,7 @@ export function removeSearchHistory(platform: ImporterPlatform, username: string
   const updated = getSearchHistory(platform).filter(
     (item) => item.toLowerCase() !== normalized
   );
-  safeSetItem(STORAGE_KEYS.history(platform), JSON.stringify(updated));
+  setItem(STORAGE_KEYS.history(platform), JSON.stringify(updated));
 
   const lastUser = getLastSearchedUser(platform);
   if (lastUser && lastUser.toLowerCase() === normalized) {
@@ -116,7 +91,7 @@ export function removeSearchHistory(platform: ImporterPlatform, username: string
 }
 
 export function clearSearchHistory(platform: ImporterPlatform): void {
-  safeRemoveItem(STORAGE_KEYS.history(platform));
+  removeItem(STORAGE_KEYS.history(platform));
   clearLastSearchedUser(platform);
 }
 

@@ -3,6 +3,8 @@
  * Requires no external audio assets or downloads.
  */
 
+import { getItem, setItem } from './deviceStorage';
+
 let audioCtx: AudioContext | null = null;
 const STORAGE_KEY = 'chess_analysis_sound_muted';
 
@@ -21,21 +23,11 @@ function getAudioContext(): AudioContext | null {
 }
 
 export function isSoundMuted(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return localStorage.getItem(STORAGE_KEY) === 'true';
-  } catch {
-    return false;
-  }
+  return getItem(STORAGE_KEY) === 'true';
 }
 
 export function setSoundMuted(muted: boolean): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(STORAGE_KEY, muted ? 'true' : 'false');
-  } catch {
-    // Ignore storage errors
-  }
+  setItem(STORAGE_KEY, muted ? 'true' : 'false');
 }
 
 export function toggleSoundMuted(): boolean {

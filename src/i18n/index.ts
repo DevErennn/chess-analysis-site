@@ -1,3 +1,4 @@
+import { getItem, setItem } from '../lib/deviceStorage';
 import { createElement, Fragment, useSyncExternalStore, type ReactNode } from 'react';
 
 /**
@@ -17,8 +18,8 @@ export const LANGUAGES: Array<{ id: Lang; name: string; locale: string }> = [
   { id: 'fr', name: 'Français', locale: 'fr-FR' },
 ];
 
-const STORAGE_KEY = 'chess_review_lang';
-const isLang = (v: unknown): v is Lang => LANGUAGES.some((l) => l.id === v);
+export const LANG_KEY = 'chess_review_lang';
+export const isLang = (v: unknown): v is Lang => LANGUAGES.some((l) => l.id === v);
 
 const LOADERS: Record<Exclude<Lang, 'tr'>, () => Promise<Dict[]>> = {
   // Dersler şimdilik yalnızca İngilizceye çevrili; diğer dillerde İngilizcesi gösterilir.
@@ -93,14 +94,8 @@ async function apply(next: Lang): Promise<void> {
 
 /** Uygulama çizilmeden önce çağrılır; sözlük indirilemezse site Türkçe açılır. */
 export async function initLang(): Promise<void> {
-  let saved: string | null = null;
   try {
-    saved = localStorage.getItem(STORAGE_KEY);
-  } catch {
-    /* depolama kapalı */
-  }
-  try {
-    await apply(detectLang(saved, navigator.languages ?? [], Intl.DateTimeFormat().resolvedOptions().timeZone));
+    await apply(detectLang(getItem(LANG_KEY), navigator.languages ?? [], Intl.DateTimeFormat().resolvedOptions().timeZone));
   } catch {
     /* Türkçe devam */
   }
@@ -109,11 +104,7 @@ export async function initLang(): Promise<void> {
 /** Dili değiştirir ve seçimi saklar. Sözlük indirilemezse hata fırlatır, dil değişmez. */
 export async function setLang(next: Lang): Promise<void> {
   await apply(next);
-  try {
-    localStorage.setItem(STORAGE_KEY, next);
-  } catch {
-    /* depolama kapalı */
-  }
+  setItem(LANG_KEY, next);
 }
 
 const subscribe = (l: () => void) => {

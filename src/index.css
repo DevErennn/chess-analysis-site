@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Yazı tipleri kendi sunucumuzdan gelir: ziyaretçinin IP adresi Google'a gitmez. */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
 
 @tailwind base;
 @tailwind components;
@@ -58,7 +60,7 @@
 }
 
 .mono-font {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono Variable', monospace;
 }
 
 /* Devrilen Beyaz Şah Animasyonu */

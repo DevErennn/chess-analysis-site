@@ -11,6 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "chess.js": "^1.4.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.52.0",

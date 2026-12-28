@@ -12,36 +12,26 @@ import {
   UploadCloud, 
   ChevronRight
 } from 'lucide-react';
+import { setItem } from '../../lib/deviceStorage';
+import { ISSUES_URL } from '../../lib/siteInfo';
 import { t } from '../../i18n';
 
 interface WelcomeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onOpenFeedback: () => void;
 }
 
 export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   isOpen,
   onClose,
-  onOpenFeedback,
 }) => {
-  const handleSkip = () => {
-    sessionStorage.setItem('chess_review_welcomed', 'true');
-    onClose();
-  };
-  useEscapeToClose(isOpen, handleSkip);
+  useEscapeToClose(isOpen, onClose);
 
   if (!isOpen) return null;
 
   const handleNeverShow = () => {
-    localStorage.setItem('chess_review_welcomed', 'true');
-    handleSkip();
-  };
-
-  const handleSupportAndFeedback = () => {
-    sessionStorage.setItem('chess_review_welcomed', 'true');
+    setItem('chess_review_welcomed', 'true');
     onClose();
-    onOpenFeedback();
   };
 
   return (
@@ -59,7 +49,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
         <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 flex items-center gap-2 z-10">
           <button
             type="button"
-            onClick={handleSkip}
+            onClick={onClose}
             className="px-3 py-1.5 rounded-xl bg-chess-surface/80 hover:bg-chess-surface border border-chess-border/80 text-xs font-semibold text-gray-300 hover:text-white transition-all cursor-pointer flex items-center gap-1 shadow-sm"
             title={t('Tanıtımı atlayıp doğrudan uygulamaya geç')}
           >
@@ -68,7 +58,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
           </button>
           <button
             type="button"
-            onClick={handleSkip}
+            onClick={onClose}
             className="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-chess-surface transition-colors cursor-pointer"
             aria-label={t('Kapat')}
           >
@@ -166,17 +156,18 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                 <span>{t('Görüşünüz veya Öneriniz Var mı?')}</span>
               </div>
               <p className="text-gray-300 text-[11px] leading-relaxed">
-                {t('Platformu birlikte mükemmelleştirmek için geri bildirimleriniz doğrudan geliştiriciye ulaşıyor.')}
+                {t('Görüşler GitHub üzerinden alınır ve herkese açıktır; kişisel bilgi yazmayın.')}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleSupportAndFeedback}
+            <a
+              href={ISSUES_URL}
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-chess-accent hover:bg-chess-accent/90 text-chess-dark font-extrabold text-xs transition-transform active:scale-95 shadow-md shadow-chess-accent/20 cursor-pointer shrink-0"
             >
               <HeartHandshake className="w-3.5 h-3.5" />
-              <span>{t('Görüş & Destek Bildir')}</span>
-            </button>
+              <span>{t('GitHub’da görüş yaz')}</span>
+            </a>
           </div>
         </div>
 
@@ -193,7 +184,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleSkip}
+              onClick={onClose}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-chess-accent hover:bg-chess-accent/90 text-chess-dark font-black text-xs transition-all shadow-md shadow-chess-accent/20 cursor-pointer"
             >
               <span>{t('Uygulamayı Keşfet')}</span>

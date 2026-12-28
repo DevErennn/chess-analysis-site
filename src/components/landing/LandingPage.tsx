@@ -9,7 +9,7 @@ import {
   Sparkles,
   Award,
   Swords,
-  MessageSquareHeart,
+  UserRound,
   BookOpen,
   Gamepad2,
   Puzzle,
@@ -27,6 +27,7 @@ import { ENGINE_NAME } from '../../lib/engineInfo';
 import { PlayModesCard } from './PlayModesCard';
 import type { PlayMode } from '../play/PlayArenaView';
 import { LanguageSelect } from '../common/LanguageSelect';
+import { WelcomeBack } from '../profile/WelcomeBack';
 import { DevelopersSection } from '../common/DevelopersSection';
 import { getLastActiveTab, setLastActiveTab, type LandingTab } from '../../lib/searchHistory';
 import type { GameMetadata } from '../../types/chess';
@@ -49,7 +50,9 @@ interface LandingPageProps {
   onOpenLearn?: () => void;
   /** Sayfa başka bir ekranın arkasında gizliyken false olur. */
   isActive?: boolean;
-  onOpenFeedback?: () => void;
+  isProfileOpen?: boolean;
+  onOpenProfile: () => void;
+  onOpenPrivacy: () => void;
   onOpenWelcome?: () => void;
 }
 
@@ -59,7 +62,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onOpenPuzzles,
   onOpenLearn,
   isActive = true,
-  onOpenFeedback,
+  isProfileOpen = false,
+  onOpenProfile,
+  onOpenPrivacy,
   onOpenWelcome
 }) => {
   const [activeTab, setActiveTab] = useState<LandingTab>(() => getLastActiveTab());
@@ -122,17 +127,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </button>
             )}
 
-            {onOpenFeedback && (
-              <button
-                type="button"
-                onClick={onOpenFeedback}
-                className="min-h-10 min-w-10 justify-center px-2.5 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-chess-accent hover:text-white transition-colors flex items-center gap-1.5 font-medium cursor-pointer text-xs"
-                title={t('Görüş ve Önerileriniz')}
-              >
-                <MessageSquareHeart className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{t('Görüş & Öneri')}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="min-h-10 min-w-10 justify-center px-2.5 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-lg bg-chess-surface hover:bg-chess-card border border-chess-border text-chess-accent hover:text-white transition-colors flex items-center gap-1.5 font-medium cursor-pointer text-xs"
+              title={t('Profilim')}
+              aria-label={t('Profilim')}
+            >
+              <UserRound className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{t('Profilim')}</span>
+            </button>
 
             <a
               href="https://github.com/DevErennn/chess-analysis-site"
@@ -195,8 +199,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-gray-200">{t('Sıfır Sunucu Kaydı')}</div>
-                <div className="text-[11px] text-gray-400 leading-snug">{t('Gizli & İstemci Tabanlı')}</div>
+                <div className="text-xs font-bold text-gray-200">{t('Üyelik Yok')}</div>
+                <div className="text-[11px] text-gray-400 leading-snug">{t('İlerlemen sende kalır')}</div>
               </div>
             </div>
 
@@ -221,6 +225,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
         </section>
+
+        {/* Kapanıp açılınca kayıtları yeniden okur */}
+        {isActive && <WelcomeBack key={String(isProfileOpen)} onOpenProfile={onOpenProfile} />}
 
         {/* Tab Selection */}
         <section className="max-w-3xl mx-auto">
@@ -283,7 +290,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* Geliştiriciler & Footer */}
       <footer className="bg-chess-dark pb-8">
         <DevelopersSection 
-          onOpenFeedback={onOpenFeedback} 
+          onOpenPrivacy={onOpenPrivacy}
         />
       </footer>
     </div>

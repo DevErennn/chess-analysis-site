@@ -6,17 +6,21 @@ import { PlayArenaView, type PlayMode } from './components/play/PlayArenaView';
 import { PuzzleView } from './components/puzzles/PuzzleView';
 import { LearnView } from './components/learn/LearnView';
 import { MaintenancePage } from './components/maintenance/MaintenancePage';
-import { FeedbackModal } from './components/common/FeedbackModal';
+import { ProfileModal } from './components/profile/ProfileModal';
+import { PrivacyView } from './components/profile/PrivacyView';
 import { WelcomeModal } from './components/common/WelcomeModal';
 import { SplashScreen } from './components/common/SplashScreen';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { VersionFooter } from './components/common/VersionFooter';
 import { preloadEngineAssets } from './lib/stockfishService';
 import { resolveHistoryView, type AppView } from './lib/appView';
+import { getItem, getRemember, removeItem, useRemember } from './lib/deviceStorage';
+import { RememberPrompt } from './components/profile/RememberPrompt';
 import { t, useLang } from './i18n';
 
 function App() {
   useLang(); // Dil değişince bütün ekran yeniden çizilir
+  const remember = useRemember();
   const [currentPgn, setCurrentPgn] = useState<string | null>(null);
   const [gameMetadata, setGameMetadata] = useState<GameMetadata | null>(null);
   const [viewMode, setViewMode] = useState<AppView>('landing');
@@ -35,11 +39,8 @@ function App() {
 
   // Eski sürümlerin tarayıcıda bıraktığı geri bildirim kopyalarını (isim, e-posta) temizle
   useEffect(() => {
-    try {
-      localStorage.removeItem('chess_review_user_feedbacks');
-    } catch {
-      // Ignore storage errors
-    }
+    removeItem('chess_review_user_feedbacks');
+    removeItem('chess_review_feedback_last_sent');
   }, []);
 
   // Analiz geçmiş kaydı, sayfa yenilendikten sonra da tarayıcıda kalır; ama maç bellekte değildir.
@@ -67,16 +68,15 @@ function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
-  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
 
   // Yükleme ekranı bittiğinde ilk olarak Hoş Geldiniz & Bilgilendirme modalı açılsın
   const handleSplashFinish = () => {
     setShowSplash(false);
-    const hasSeenWelcome =
-      sessionStorage.getItem('chess_review_welcomed') ?? localStorage.getItem('chess_review_welcomed');
-    if (!hasSeenWelcome) {
+    // "Hayır" diyen ziyaretçide tanıtımın görüldüğü saklanamaz; yanıtın kendisi yeni olmadığını gösterir
+    if (!getItem('chess_review_welcomed') && getRemember() !== 'no') {
       setTimeout(() => {
         setIsWelcomeOpen(true);
       }, 300);
@@ -104,7 +104,7 @@ function App() {
   };
 
   const handleBackToLanding = () => {
-    if (['analysis', 'play', 'puzzles', 'learn'].includes(window.history.state?.viewMode)) {
+    if (['analysis', 'play', 'puzzles', 'learn', 'privacy'].includes(window.history.state?.viewMode)) {
       window.history.back();
       return;
     }
@@ -114,7 +114,7 @@ function App() {
     });
   };
 
-  const openFromLanding = (view: 'puzzles' | 'learn') => {
+  const openFromLanding = (view: 'puzzles' | 'learn' | 'privacy') => {
     landingScrollYRef.current = window.scrollY;
     setViewMode(view);
     window.history.pushState({ viewMode: view }, '');
@@ -146,7 +146,9 @@ function App() {
           onOpenPuzzles={() => openFromLanding('puzzles')}
           onOpenLearn={() => openFromLanding('learn')}
           isActive={viewMode === 'landing'}
-          onOpenFeedback={() => setIsFeedbackOpen(true)} 
+          isProfileOpen={isProfileOpen}
+          onOpenProfile={() => setIsProfileOpen(true)}
+          onOpenPrivacy={() => openFromLanding('privacy')}
           onOpenWelcome={() => setIsWelcomeOpen(true)}
         />
       </div>
@@ -167,6 +169,8 @@ function App() {
         </ErrorBoundary>
       )}
 
+      {viewMode === 'privacy' && <PrivacyView onBack={handleBackToLanding} />}
+
       {viewMode === 'learn' && (
         <ErrorBoundary onBack={handleBackToLanding} fallbackTitle={t('Ders ekranı yüklenemedi')}>
           <LearnView onBack={handleBackToLanding} />
@@ -180,7 +184,6 @@ function App() {
             pgn={currentPgn}
             metadata={gameMetadata}
             onBack={handleBackToLanding}
-            onOpenFeedback={() => setIsFeedbackOpen(true)}
           />
         </ErrorBoundary>
       )}
@@ -189,17 +192,21 @@ function App() {
       <WelcomeModal
         isOpen={isWelcomeOpen}
         onClose={() => setIsWelcomeOpen(false)}
-        onOpenFeedback={() => {
-          setIsWelcomeOpen(false);
-          setIsFeedbackOpen(true);
-        }}
       />
 
-      {/* Görüş ve Önerileriniz Penceresi */}
-      <FeedbackModal
-        isOpen={isFeedbackOpen}
-        onClose={() => setIsFeedbackOpen(false)}
-      />
+      {remember === null && viewMode === 'landing' && !showSplash && !isWelcomeOpen && !isProfileOpen && (
+        <RememberPrompt onOpenPrivacy={() => openFromLanding('privacy')} />
+      )}
+
+      {isProfileOpen && (
+        <ProfileModal
+          onClose={() => setIsProfileOpen(false)}
+          onOpenPrivacy={() => {
+            setIsProfileOpen(false);
+            openFromLanding('privacy');
+          }}
+        />
+      )}
 
       <VersionFooter />
     </div>
