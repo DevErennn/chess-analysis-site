@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { ISSUES_URL } from '../../lib/siteInfo';
+import { CONTACT_EMAIL, ISSUES_URL } from '../../lib/siteInfo';
 import { msg, t } from '../../i18n';
 
 interface PrivacyViewProps {
@@ -48,7 +48,7 @@ const SECTIONS: Array<{ title: string; body?: string; items?: string[] }> = [
   },
   {
     title: msg('Hakların'),
-    body: msg('KVKK’nın 11. maddesine göre verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini ya da silinmesini isteme ve işlemeye itiraz etme hakkın var. Tarayıcındaki kayıtları biz göremediğimiz için onları yalnızca sen silebilirsin. Diğer istekler için GitHub’da “KVKK başvurusu” başlıklı bir kayıt aç; orası herkese açık olduğundan kişisel bilgi yazma, görüşmek için sana özel bir yol bildirilir. Sonuç alamazsan Kişisel Verileri Koruma Kurulu’na şikâyette bulunabilirsin.'),
+    body: msg('KVKK’nın 11. maddesine göre verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini ya da silinmesini isteme ve işlemeye itiraz etme hakkın var. Tarayıcındaki kayıtları biz göremediğimiz için onları yalnızca sen silebilirsin. Diğer istekler için {email} adresine yazabilirsin; başvurun en geç 30 gün içinde yanıtlanır. Sonuç alamazsan Kişisel Verileri Koruma Kurulu’na şikâyette bulunabilirsin.'),
   },
 ];
 
@@ -66,7 +66,7 @@ export const PrivacyView: React.FC<PrivacyViewProps> = ({ onBack }) => (
     {SECTIONS.map((s) => (
       <section key={s.title} className="mt-7 space-y-2.5 text-sm text-gray-300 leading-relaxed">
         <h2 className="text-base font-bold text-white">{t(s.title)}</h2>
-        {s.body && <p>{t(s.body)}</p>}
+        {s.body && <p>{t(s.body, { email: CONTACT_EMAIL })}</p>}
         {s.items && (
           <ul className="list-disc pl-5 space-y-1.5 marker:text-chess-accent">
             {s.items.map((item) => (
@@ -76,7 +76,10 @@ export const PrivacyView: React.FC<PrivacyViewProps> = ({ onBack }) => (
         )}
       </section>
     ))}
-    <a href={ISSUES_URL} target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center min-h-11 text-sm text-chess-accent underline">
+    <a href={`mailto:${CONTACT_EMAIL}`} className="mt-6 flex items-center min-h-11 text-sm text-chess-accent underline break-all">
+      {CONTACT_EMAIL}
+    </a>
+    <a href={ISSUES_URL} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-11 text-sm text-chess-accent underline">
       {t('GitHub’da görüş yaz')}
     </a>
   </main>
