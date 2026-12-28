@@ -115,7 +115,7 @@ export const DevelopersSection: React.FC<DevelopersSectionProps> = ({
             <span>
               © 2026 Chess Review ·{' '}
               <button type="button" onClick={onOpenPrivacy} className="underline hover:text-gray-300 cursor-pointer min-h-11">
-                {t('Gizlilik ve aydınlatma metni')}
+                {t('Gizlilik ve kullanım koşulları')}
               </button>{' '}
               ·{' '}
               <a
