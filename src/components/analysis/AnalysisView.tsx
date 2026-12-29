@@ -49,8 +49,10 @@ import {
   isSoundMuted, 
   toggleSoundMuted, 
   playMoveAnalysisSound, 
-  playMoveSound 
+  playMoveSound,
+  primeAudio,
 } from '../../lib/soundEffects';
+import { announceAnalysisComplete } from '../../lib/analysisAlert';
 import { EvalBar } from './EvalBar';
 import { MoveScoreStrip } from './MoveScoreStrip';
 import { GameEndBanner } from './GameEndBanner';
@@ -107,6 +109,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const [sandboxActiveMove, setSandboxActiveMove] = useState<MoveAnalysis | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  // Ekrandan çıkıldıysa biten analiz için uyarı verilmez.
+  const isMountedRef = useRef(false);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
   const [sandboxSelected, setSandboxSelected] = useState<string | null>(null);
   const sandboxRequestIdRef = useRef<number>(0);
   // Her denenen hamleden ÖNCEKİ durum: "Geri Al" için (konum, motor değerlendirmesi, son hamle bilgisi).
@@ -236,6 +246,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const startFullAnalysis = useCallback(async () => {
     if (isAnalyzing || isRefining || fens.length === 0) return;
 
+    primeAudio();
     setIsAnalyzing(true);
     setAnalysisProgress(0);
     setRefineProgress({ done: 0, total: 0 });
@@ -320,6 +331,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       if (!controller.signal.aborted && evals.length === fens.length) {
         setAnalyzedMoves(buildMoves(evals, !profile.canAwardBrilliant));
         setAnalysisProgress(100);
+        if (isMountedRef.current) announceAnalysisComplete(metadata.white.name, metadata.black.name);
       }
     } catch (err) {
       console.error('Analysis error:', err);
@@ -327,7 +339,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       setIsAnalyzing(false);
       setIsRefining(false);
     }
-  }, [isAnalyzing, isRefining, fens, initialMoves, profileId]);
+  }, [isAnalyzing, isRefining, fens, initialMoves, profileId, metadata.white.name, metadata.black.name]);
 
   // Stop analysis
   const stopAnalysis = useCallback(() => {
@@ -1196,6 +1208,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               isRefining={isRefining}
               refineProgress={refineProgress}
               profileId={profileId}
+              isMuted={isMuted}
               onStartAnalysis={startFullAnalysis}
               onStopAnalysis={stopAnalysis}
               onChangeProfile={setProfileId}

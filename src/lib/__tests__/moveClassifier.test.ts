@@ -445,7 +445,7 @@ describe('Accuracy calculations (Lichess model)', () => {
     expect(res.classification).toBe('great');
   });
 
-  it('classifies a forced move (only 1 legal move) as best with 0 loss even if eval drops or bestMoveUci is empty', () => {
+  it('classifies a forced move (only 1 legal move) as forced with 0 loss even if eval drops or bestMoveUci is empty', () => {
     // White king on h1 in check from Black rook on h8, g1 and g2 covered by Black queen on f2 -> only Kh1-g1? Wait: let's construct an exact 1-legal-move FEN:
     // White: Kh1; Black: Ka3, Rb8 (not covering h), actually:
     // White: Ka1; Black: Kc2, Rb3 -> Ka1 has only Kb1? Wait: c2 covers b1!
@@ -466,7 +466,7 @@ describe('Accuracy calculations (Lichess model)', () => {
       []
     );
 
-    expect(res.classification).toBe('best');
+    expect(res.classification).toBe('forced');
     expect(res.winChanceLoss).toBe(0);
     expect(res.accuracy).toBe(100);
   });

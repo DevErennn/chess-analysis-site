@@ -1,6 +1,6 @@
 import React from 'react';
 import type { MoveClassification } from '../../types/chess';
-import { Sparkles, Star, CheckCircle, ThumbsUp, AlertTriangle, AlertCircle, XCircle, BookOpen } from 'lucide-react';
+import { Sparkles, Star, CheckCircle, ThumbsUp, AlertTriangle, AlertCircle, XCircle, BookOpen, ArrowRight } from 'lucide-react';
 import { msg } from '../../i18n';
 
 export const CLASSIFICATION_CONFIG: Record<
@@ -76,6 +76,16 @@ export const CLASSIFICATION_CONFIG: Record<
     textColor: 'text-amber-300',
     icon: BookOpen,
     image: '/book.png',
+  },
+  forced: {
+    label: msg('Zorunlu'),
+    symbol: '',
+    color: '#97af8b',
+    bgColor: 'bg-green-300/15',
+    borderColor: 'border-green-300/30',
+    textColor: 'text-green-200',
+    icon: ArrowRight,
+    image: '/forced.png',
   },
   inaccuracy: {
     label: msg('Şüpheli'),

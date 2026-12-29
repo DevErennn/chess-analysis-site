@@ -49,6 +49,7 @@ const ORDERED_KEYS: (keyof ClassificationCount)[] = [
   'excellent',
   'good',
   'book',
+  'forced',
   'inaccuracy',
   'mistake',
   'miss',

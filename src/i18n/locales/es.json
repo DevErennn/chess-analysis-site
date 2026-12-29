@@ -903,6 +903,15 @@
 "Başvuranın kim olduğunu doğrulayamazsak kişisel veri paylaşmayız; nedenini açıklarız.": "Si no podemos verificar quién lo solicita, no compartimos datos personales y explicamos el motivo.",
 "Bu kurallar gerçek bir başvurunun cevapsız bırakılacağı anlamına gelmez.": "Estas reglas no significan que una solicitud real quede sin respuesta.",
 "Chess Review nasıl kullanılır?": "Cómo usar Chess Review",
-"Dil, ses ve son açık sekme tercihlerin": "Tus preferencias de idioma, sonido y última pestaña",
-"Analize Başla": "Empezar a analizar"
+"Dil, ses, bildirim ve son açık sekme tercihlerin": "Tus preferencias de idioma, sonido, notificaciones y última pestaña",
+"Analize Başla": "Empezar a analizar",
+"Zorunlu": "Forzada",
+"ve rakip taşı alırsa {n} hamlede mat oluyor": "y capturar la pieza permite mate en {n}",
+"Analiz tamamlandığında bildirim gönder": "Avisarme cuando termine el análisis",
+"Analiz bitince ses çal": "Reproducir un sonido al terminar el análisis",
+"Bu tarayıcı masaüstü bildirimini desteklemiyor.": "Este navegador no admite notificaciones de escritorio.",
+"Bildirim izni kapalı; tarayıcının site ayarlarından açılabilir.": "Las notificaciones están bloqueadas; puedes permitirlas en los ajustes del sitio del navegador.",
+"Site sesi kapalı; uyarı sesi için sesi aç (M).": "El sonido del sitio está silenciado; actívalo (M) para oír el aviso.",
+"Analiz tamamlandı": "Análisis completado",
+"{white} – {black}: sonuçlar hazır.": "{white} – {black}: los resultados están listos."
 }

@@ -22,6 +22,11 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
+/** Kullanıcı tıklamasında çağrılır ki sekme arka plandayken de ses çalınabilsin. */
+export function primeAudio(): void {
+  getAudioContext();
+}
+
 export function isSoundMuted(): boolean {
   return getItem(STORAGE_KEY) === 'true';
 }
@@ -226,6 +231,32 @@ export function playBrilliantSound(): void {
     osc.start(startTime);
     osc.stop(startTime + 0.5);
   });
+}
+
+/**
+ * 7. Analysis complete: two soft bell notes, repeated once so it is noticed from another tab
+ */
+export function playAnalysisCompleteSound(): void {
+  if (isSoundMuted()) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const bells: Array<[number, number]> = [[0, 783.99], [0.16, 1174.66], [0.7, 783.99], [0.86, 1174.66]]; // G5, D6
+
+  for (const [delay, freq] of bells) {
+    const start = now + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.3, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.6);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.65);
+  }
 }
 
 /**

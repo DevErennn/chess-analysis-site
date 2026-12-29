@@ -47,7 +47,7 @@ export interface ExplainInput {
   /** Rakibin önceki hamlesinin kaybettirdiği win% (Kaçırma tespiti için) */
   prevOpponentLoss?: number;
   /** Brilliant için: feda edilen taş bilgisi */
-  sacrifice?: { pieceName?: string; square?: string };
+  sacrifice?: { pieceName?: string; square?: string; mateIfAccepted?: number };
 }
 
 // ---------------------------------------------------------------------------
@@ -319,7 +319,11 @@ export function explainMove(input: ExplainInput): string {
         : t('{piece} feda ediliyor', { piece: t(sacrifice.pieceName.toLowerCase()) })
       : t('malzeme feda ediliyor');
     const mateNote =
-      mateAfterForMover > 0 ? ' ' + t('ve {n} hamlede mata giden bir yol açılıyor', { n: mateAfterForMover }) : '';
+      mateAfterForMover > 0
+        ? ' ' + t('ve {n} hamlede mata giden bir yol açılıyor', { n: mateAfterForMover })
+        : sacrifice?.mateIfAccepted
+        ? ' ' + t('ve rakip taşı alırsa {n} hamlede mat oluyor', { n: sacrifice.mateIfAccepted })
+        : '';
     return t('Göz alıcı hamle! {what}; ama bu fedanın karşılığı fazlasıyla alınıyor{mateNote}. Dışarıdan zararlı görünen hamle aslında pozisyonu koruyor veya büyütüyor {swing}.', { what: capitalize(what), mateNote, swing });
   }
 

@@ -19,6 +19,7 @@ const CLASSIFICATION_IMAGES: Record<string, string> = {
   mistake: '/mistake.png',
   blunder: '/blunder.png',
   book: '/book.png',
+  forced: '/forced.png',
   miss: '/miss.png',
 };
 

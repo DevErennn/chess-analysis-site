@@ -8,6 +8,7 @@ import {
   formatEstimate,
 } from '../../lib/engineProfiles';
 import type { EngineProfile } from '../../lib/engineProfiles';
+import { AnalysisAlertOptions } from './AnalysisAlertOptions';
 import { t, pct } from '../../i18n';
 
 interface AnalysisControlsProps {
@@ -18,6 +19,8 @@ interface AnalysisControlsProps {
   isRefining?: boolean;
   refineProgress?: { done: number; total: number };
   profileId?: EngineProfileId;
+  /** Sitenin genel ses düğmesi kapalı mı? */
+  isMuted?: boolean;
   onStartAnalysis: () => void;
   onStopAnalysis: () => void;
   onChangeProfile?: (profileId: EngineProfileId) => void;
@@ -30,6 +33,7 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
   isRefining = false,
   refineProgress = { done: 0, total: 0 },
   profileId = DEFAULT_PROFILE_ID,
+  isMuted = false,
   onStartAnalysis,
   onStopAnalysis,
   onChangeProfile,
@@ -101,6 +105,8 @@ export const AnalysisControls: React.FC<AnalysisControlsProps> = ({
             {t('Süreler {n} hamlelik bu oyun için tahminidir; cihazınıza göre değişir.', { n: totalSteps })}
           </p>
         </div>
+
+        <AnalysisAlertOptions isMuted={isMuted} />
 
         {/* Action Button */}
         <div>

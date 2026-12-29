@@ -7,6 +7,7 @@ export type MoveClassification =
   | 'excellent'   // ✅
   | 'good'        // 👍
   | 'book'        // 📖
+  | 'forced'      // ➡ (tek yasal hamle)
   | 'inaccuracy'  // ?!
   | 'mistake'     // ?
   | 'miss'        // ❌
@@ -114,6 +115,7 @@ export interface ClassificationCount {
   excellent: number;
   good: number;
   book: number;
+  forced: number;
   inaccuracy: number;
   mistake: number;
   miss: number;

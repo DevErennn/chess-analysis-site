@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import type { Move } from 'chess.js';
 import type {
   MoveAnalysis,
   MoveClassification,
@@ -36,6 +37,9 @@ export const CLASSIFICATION_THRESHOLDS = {
   BRILLIANT_MAX_LOSS: 5.0,           // A brilliant sacrifice must still be at least "Good" (chess.com: <=0.05 expected points lost)
   BRILLIANT_MAX_WIN_BEFORE: 90.0,    // Position must not be trivially won before
   BRILLIANT_MAX_MATE_IN: 6,          // A sacrifice leading to forced mate within N moves stays brilliant even if already winning
+  // A sacrifice that cannot be accepted because of a forced mate: allowed in clearly better positions
+  // too (above this the game is already decided and mate traps are everywhere).
+  BRILLIANT_MATE_TRAP_MAX_WIN_BEFORE: 95.0,
   BRILLIANT_MIN_WIN_AFTER: 50.0,     // Must maintain at least equal standing after
   BRILLIANT_MIN_MATERIAL_SACRIFICE: 2, // Must sacrifice at least 2 pawn units
 
@@ -216,12 +220,98 @@ export interface SacrificeInfo {
   netLoss: number;
   pieceName?: string;
   square?: string;
+  /** Set when taking the offered piece allows a forced mate in this many moves. */
+  mateIfAccepted?: number;
+}
+
+/** Best result (pawn units) for the side to move when both sides only recapture on `square`. */
+function exchangeOnSquare(chess: Chess, square: string): number {
+  const captures = chess.moves({ verbose: true }).filter((m) => m.to === square && m.captured);
+  if (captures.length === 0) return 0;
+  const m = captures.reduce((a, b) => ((PIECE_VALUE[b.piece] ?? 0) < (PIECE_VALUE[a.piece] ?? 0) ? b : a));
+  chess.move(m);
+  const reply = exchangeOnSquare(chess, square);
+  chess.undo();
+  return Math.max(0, (PIECE_VALUE[m.captured as string] ?? 0) - reply);
+}
+
+/** Shortest mate (<= maxMoves) for the side to move using checks only; 0 when none is found. */
+function forcedMateByChecks(chess: Chess, maxMoves: number, budget: { nodes: number }): number {
+  if (budget.nodes-- <= 0) return 0;
+  const sans = chess.moves();
+  if (sans.some((s) => s.endsWith('#'))) return 1;
+  if (maxMoves <= 1) return 0;
+  let best = 0;
+  for (const san of sans) {
+    if (!san.endsWith('+')) continue;
+    chess.move(san);
+    let longest = 0;
+    for (const reply of chess.moves()) {
+      chess.move(reply);
+      const n = forcedMateByChecks(chess, (best || maxMoves + 1) - 2, budget);
+      chess.undo();
+      if (n === 0) {
+        longest = 0;
+        break;
+      }
+      longest = Math.max(longest, n);
+    }
+    chess.undo();
+    if (longest > 0) best = longest + 1;
+    if (best === 2) break;
+  }
+  return best;
+}
+
+const MATE_TRAP_MAX_MOVES = 3;
+
+/**
+ * Finds an offered piece that cannot be taken because every capture of it runs into a forced mate.
+ * The capture search alone misses these: it books the mating capture (24.cxb6 dxe4 25.Qxc7#) or a
+ * later pawn grab as "material won back", so the offered piece no longer looks sacrificed.
+ * `chess` is the position after the move; `gained` is what the move itself captured.
+ */
+function findMateTrap(
+  chess: Chess,
+  replies: Move[],
+  gained: number
+): { type: string; square: string; netLoss: number; mateIn: number } | null {
+  const budget = { nodes: 150 };
+  let trap: { type: string; square: string; netLoss: number; mateIn: number } | null = null;
+  for (const square of new Set(replies.map((r) => r.to))) {
+    let netLoss = 0;
+    let mateIn = 0;
+    let type = '';
+    for (const r of replies) {
+      if (r.to !== square) continue;
+      const value = PIECE_VALUE[r.captured as string] ?? 0;
+      chess.move(r);
+      const loss = value - exchangeOnSquare(chess, square) - gained;
+      const mate =
+        loss >= CLASSIFICATION_THRESHOLDS.BRILLIANT_MIN_MATERIAL_SACRIFICE
+          ? forcedMateByChecks(chess, MATE_TRAP_MAX_MOVES, budget)
+          : -1; // not a real gain for the opponent: this capture is no acceptance
+      chess.undo();
+      if (mate === 0) {
+        mateIn = 0; // the piece can be taken safely
+        break;
+      }
+      if (mate > 0) {
+        netLoss = Math.max(netLoss, loss);
+        mateIn = Math.max(mateIn, mate);
+        type = r.captured as string;
+      }
+    }
+    if (mateIn > 0 && netLoss > (trap?.netLoss ?? 0)) trap = { type, square, netLoss, mateIn };
+  }
+  return trap;
 }
 
 /**
  * A move is a sacrifice when, after the opponent's best capture sequence and our recaptures,
  * we are at least `BRILLIANT_MIN_MATERIAL_SACRIFICE` pawn units down compared with before the move.
  * (Bxf4 exf4: bishop for pawn = 2 -> sacrifice.  Rxa7 Rxa7 Rxa7: plain trade = 0 -> not.)
+ * A piece that cannot be taken because of a forced mate is a sacrifice too (see findMateTrap).
  */
 export function detectSacrifice(fenBefore: string, from: string, to: string): SacrificeInfo {
   try {
@@ -252,6 +342,16 @@ export function detectSacrifice(fenBefore: string, from: string, to: string): Sa
     }
     const netLoss = before - worst;
     const isSacrifice = netLoss >= CLASSIFICATION_THRESHOLDS.BRILLIANT_MIN_MATERIAL_SACRIFICE;
+    const trap = findMateTrap(chess, replies, afterMove - before);
+    if (trap && (!isSacrifice || trap.square === victim?.square)) {
+      return {
+        isSacrifice: true,
+        netLoss: Math.max(netLoss, trap.netLoss),
+        pieceName: PIECE_NAME_TR[trap.type],
+        square: trap.square,
+        mateIfAccepted: trap.mateIn,
+      };
+    }
     return {
       isSacrifice,
       netLoss,
@@ -517,7 +617,7 @@ function classifyMoveCore(
 
   if (isForcedMove) {
     return {
-      classification: 'best',
+      classification: 'forced',
       winChanceBefore: winBefore,
       winChanceAfter: winAfter,
       winChanceLoss: 0,
@@ -614,12 +714,15 @@ function classifyMoveCore(
 
   if (
     rawWinLoss <= CLASSIFICATION_THRESHOLDS.BRILLIANT_MAX_LOSS &&
-    (winBefore < CLASSIFICATION_THRESHOLDS.BRILLIANT_MAX_WIN_BEFORE || matingSacrifice) &&
+    (winBefore < CLASSIFICATION_THRESHOLDS.BRILLIANT_MATE_TRAP_MAX_WIN_BEFORE || matingSacrifice) &&
     winAfter >= CLASSIFICATION_THRESHOLDS.BRILLIANT_MIN_WIN_AFTER
   ) {
     const sac = detectSacrifice(fenBefore, from, to);
 
-    if (sac.isSacrifice) {
+    if (
+      sac.isSacrifice &&
+      (winBefore < CLASSIFICATION_THRESHOLDS.BRILLIANT_MAX_WIN_BEFORE || matingSacrifice || sac.mateIfAccepted)
+    ) {
       classification = 'brilliant';
       const pieceName = sac.pieceName || 'Taş';
       const square = sac.square || to;
@@ -806,7 +909,7 @@ export function classifyMove(
       isForced,
       isBook: result.isBook,
       prevOpponentLoss: context?.prevOpponentLoss ?? 0,
-      sacrifice: sac ? { pieceName: sac.pieceName, square: sac.square } : undefined,
+      sacrifice: sac ? { pieceName: sac.pieceName, square: sac.square, mateIfAccepted: sac.mateIfAccepted } : undefined,
     });
 
     if (explanation) return { ...result, comment: explanation };
@@ -885,6 +988,7 @@ export function countClassifications(moves: MoveAnalysis[]): {
     excellent: 0,
     good: 0,
     book: 0,
+    forced: 0,
     inaccuracy: 0,
     mistake: 0,
     miss: 0,
@@ -963,7 +1067,7 @@ export function detectMissedWins(moves: MoveAnalysis[]): MissedWin[] {
   for (const m of moves) {
     const winBefore = m.winChanceBefore ?? 50;
     const winAfter = m.winChanceAfter ?? 50;
-    if (winBefore >= 80 && winAfter <= 55 && m.classification !== 'best') {
+    if (winBefore >= 80 && winAfter <= 55 && m.classification !== 'best' && m.classification !== 'forced') {
       missed.push({
         moveIndex: m.moveIndex,
         moveNumber: m.moveNumber,

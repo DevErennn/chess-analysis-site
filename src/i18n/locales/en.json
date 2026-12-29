@@ -903,6 +903,15 @@
 "Başvuranın kim olduğunu doğrulayamazsak kişisel veri paylaşmayız; nedenini açıklarız.": "If we cannot verify who is asking, we do not share personal data, and we explain why.",
 "Bu kurallar gerçek bir başvurunun cevapsız bırakılacağı anlamına gelmez.": "These rules do not mean that a genuine request will go unanswered.",
 "Chess Review nasıl kullanılır?": "How to use Chess Review",
-"Dil, ses ve son açık sekme tercihlerin": "Your language, sound and last open tab preferences",
-"Analize Başla": "Start analysing"
+"Dil, ses, bildirim ve son açık sekme tercihlerin": "Your language, sound, notification and last open tab preferences",
+"Analize Başla": "Start analysing",
+"Zorunlu": "Forced",
+"ve rakip taşı alırsa {n} hamlede mat oluyor": "and taking the piece allows mate in {n}",
+"Analiz tamamlandığında bildirim gönder": "Notify me when the analysis is done",
+"Analiz bitince ses çal": "Play a sound when the analysis is done",
+"Bu tarayıcı masaüstü bildirimini desteklemiyor.": "This browser does not support desktop notifications.",
+"Bildirim izni kapalı; tarayıcının site ayarlarından açılabilir.": "Notifications are blocked; you can allow them in the browser’s site settings.",
+"Site sesi kapalı; uyarı sesi için sesi aç (M).": "Site sound is muted; unmute it (M) to hear the alert.",
+"Analiz tamamlandı": "Analysis complete",
+"{white} – {black}: sonuçlar hazır.": "{white} – {black}: the results are ready."
 }
