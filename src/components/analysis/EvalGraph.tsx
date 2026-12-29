@@ -94,7 +94,7 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
           </span>
         ) : (
           <span className="font-mono text-gray-300 text-[11px]">
-            {t('Hamle')} {currentStep === 0 ? 0 : moves[currentStep - 1]?.moveNumber ?? Math.ceil(currentStep / 2)} / {Math.ceil(moves.length / 2)}
+            {t('Hamle')} {currentStep === 0 ? 0 : moves[currentStep - 1]?.moveNumber ?? Math.ceil(currentStep / 2)} / {moves[moves.length - 1]?.moveNumber ?? 0}
           </span>
         )}
       </div>

@@ -9,6 +9,7 @@ import {
   Clock,
   RotateCw,
   Undo2,
+  Redo2,
   Flag,
   Cpu,
   Play,
@@ -27,6 +28,21 @@ import {
 } from '../../lib/botProfiles';
 import { getStockfishService } from '../../lib/stockfishService';
 import type { GameMetadata, MultiPvCandidate } from '../../types/chess';
+import { parsePgnMetadata } from '../../lib/chessUtils';
+import {
+  START_FEN,
+  buildStudyPgn,
+  engineSupports,
+  moveNumberLabel,
+  replayGame,
+  setupFromFen,
+  setupToFen,
+  type BoardSetup,
+  type LoadedGame,
+  type PieceCode,
+} from '../../lib/boardSetup';
+import { BoardEditorPanel, type EditorTool } from './BoardEditorPanel';
+import { StudyGamePanel } from './StudyGamePanel';
 import { t, rich } from '../../i18n';
 
 export type PlayMode = 'vs_stockfish' | 'otb' | 'solo_study';
@@ -91,15 +107,31 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
   const [studyLines, setStudyLines] = useState<MultiPvCandidate[]>([]);
   const [isStudyEvaluating, setIsStudyEvaluating] = useState<boolean>(false);
   const [showSuggestionArrows, setShowSuggestionArrows] = useState<boolean>(true);
+
+  // Çalışma modu: başlangıç konumu, yüklenen maç, geri alınmış hamleler ve tahta düzenleyici
+  const [startFen, setStartFen] = useState<string>(START_FEN);
+  const [importedGame, setImportedGame] = useState<LoadedGame | null>(null);
+  const [redoMoves, setRedoMoves] = useState<string[]>([]);
+  const [editor, setEditor] = useState<BoardSetup | null>(null);
+  const [editorTool, setEditorTool] = useState<EditorTool>('wQ');
   const boardId = `play-board-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const isTimedMode = mode !== 'solo_study' && activeTimeControl.initialSeconds > 0;
   const currentTurn = chessRef.current.turn(); // 'w' | 'b'
   const isGameOver = Boolean(gameResultText) || chessRef.current.isGameOver();
+  const engineAvailable = engineSupports(fen);
+  const allMoves = [...moveHistory, ...redoMoves];
+  const canAnalyze = !editor && allMoves.length > 0 && engineSupports(startFen);
 
   // Evaluate position in Solo Study mode whenever FEN changes
   useEffect(() => {
     if (mode !== 'solo_study') return;
+
+    if (!engineSupports(fen)) {
+      setStudyLines([]);
+      setIsStudyEvaluating(false);
+      return;
+    }
 
     let cancelled = false;
     setIsStudyEvaluating(true);
@@ -195,6 +227,10 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
       setGameResultText(null);
       setIsBotThinking(false);
       setStudyLines([]);
+      setStartFen(START_FEN);
+      setImportedGame(null);
+      setRedoMoves([]);
+      setEditor(null);
 
       const tc =
         TIME_CONTROL_OPTIONS.find((t) => t.id === selectedTimeId) ?? TIME_CONTROL_OPTIONS[0];
@@ -219,6 +255,60 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
     },
     [mode, selectedTimeId, humanColorPref]
   );
+
+  /** Çalışma tahtasını verilen konum ve hamlelerle açar; `ply` kadar hamle oynanmış olur. */
+  const openStudyGame = (from: string, sans: string[], ply = sans.length) => {
+    const game = replayGame(from, sans.slice(0, ply));
+    const last = game.history({ verbose: true }).at(-1);
+    chessRef.current = game;
+    setStartFen(from);
+    setFen(game.fen());
+    setMoveHistory(game.history());
+    setRedoMoves(sans.slice(ply));
+    setLastMoveSquares(last ? { from: last.from, to: last.to } : null);
+    setSelectedSquare(null);
+    setGameResultText(null);
+    setStudyLines([]);
+    evaluateGameEnd(game);
+  };
+
+  const handleLoadGame = (game: LoadedGame) => {
+    setImportedGame(game);
+    openStudyGame(game.startFen, game.sans);
+  };
+
+  const handleStartFromEditor = () => {
+    if (!editor) return;
+    setImportedGame(null);
+    openStudyGame(setupToFen(editor), []);
+    setEditor(null);
+  };
+
+  const placeEditorPiece = (square: string, piece: PieceCode | null, from?: string) => {
+    setEditor((prev) => {
+      if (!prev) return prev;
+      const board = { ...prev.board };
+      if (from) delete board[from];
+      if (piece) board[square] = piece;
+      else delete board[square];
+      return { ...prev, board, enPassant: '-' };
+    });
+  };
+
+  const handleEditorSquareClick = (square: string) => {
+    if (!editor) return;
+    if (editorTool === 'move') {
+      const piece = selectedSquare && editor.board[selectedSquare];
+      if (piece && selectedSquare !== square) {
+        placeEditorPiece(square, piece, selectedSquare);
+        setSelectedSquare(null);
+      } else {
+        setSelectedSquare(editor.board[square] && selectedSquare !== square ? (square as Square) : null);
+      }
+      return;
+    }
+    placeEditorPiece(square, editorTool === 'erase' || editor.board[square] === editorTool ? null : editorTool);
+  };
 
   // Switch mode cleanly
   const handleModeChange = (nextMode: PlayMode) => {
@@ -311,6 +401,8 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
         setMoveHistory(game.history());
         setLastMoveSquares({ from: move.from, to: move.to });
         setSelectedSquare(null);
+        // Geri alınan hamlenin aynısı oynanırsa devamı korunur, başka hamle yeni bir yol açar.
+        setRedoMoves((prev) => (prev[0] === move.san ? prev.slice(1) : []));
 
         if (isTimedMode) {
           setClockRunning(true);
@@ -373,6 +465,11 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
     const game = chessRef.current;
     if (game.history().length === 0) return;
 
+    if (mode === 'solo_study') {
+      openStudyGame(startFen, allMoves, moveHistory.length - 1);
+      return;
+    }
+
     if (mode === 'vs_stockfish') {
       // Undo both bot's reply and human's last move
       if (game.turn() === humanColor && game.history().length >= 2) {
@@ -411,6 +508,12 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
   };
 
   const handleLaunchAnalysis = () => {
+    if (mode === 'solo_study') {
+      if (!canAnalyze) return;
+      const studyPgn = buildStudyPgn(startFen, allMoves, importedGame);
+      onAnalyzeGame(studyPgn, parsePgnMetadata(studyPgn));
+      return;
+    }
     const game = chessRef.current;
     const history = game.history();
     if (history.length === 0) return;
@@ -420,18 +523,14 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
         ? humanColor === 'w'
           ? t('Siz')
           : `Stockfish (${botElo} ELO)`
-        : mode === 'otb'
-        ? whiteName.trim() || t('Beyaz Oyuncu')
-        : t('Beyaz (Çalışma)');
+        : whiteName.trim() || t('Beyaz Oyuncu');
 
     const bName =
       mode === 'vs_stockfish'
         ? humanColor === 'b'
           ? t('Siz')
           : `Stockfish (${botElo} ELO)`
-        : mode === 'otb'
-        ? blackName.trim() || t('Siyah Oyuncu')
-        : t('Siyah (Çalışma)');
+        : blackName.trim() || t('Siyah Oyuncu');
 
     const pgn = game.pgn();
     const metadata: GameMetadata = {
@@ -440,9 +539,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
       event:
         mode === 'vs_stockfish'
           ? t('Stockfish ({botElo} ELO) Karşısında Maç', { botElo })
-          : mode === 'otb'
-          ? t('Yüz Yüze Maç')
-          : t('Tek Başına Çalışma'),
+          : t('Yüz Yüze Maç'),
       result: '*',
       pgn,
     };
@@ -451,13 +548,13 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
 
   // Build square styles (last move, selected piece, legal targets)
   const squareStyles: Record<string, React.CSSProperties> = {};
-  if (lastMoveSquares) {
+  if (lastMoveSquares && !editor) {
     squareStyles[lastMoveSquares.from] = { backgroundColor: 'rgba(250, 204, 21, 0.25)' };
     squareStyles[lastMoveSquares.to] = { backgroundColor: 'rgba(250, 204, 21, 0.42)' };
   }
   if (selectedSquare) {
     squareStyles[selectedSquare] = { backgroundColor: 'rgba(56, 189, 248, 0.45)' };
-    const legalMoves = chessRef.current.moves({ square: selectedSquare, verbose: true });
+    const legalMoves = editor ? [] : chessRef.current.moves({ square: selectedSquare, verbose: true });
     for (const m of legalMoves) {
       squareStyles[m.to] = {
         background: m.captured
@@ -472,6 +569,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
   if (
     mode === 'solo_study' &&
     showSuggestionArrows &&
+    !editor &&
     studyLines[0]?.bestMoveUci &&
     studyLines[0].bestMoveUci.length >= 4
   ) {
@@ -584,7 +682,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
           <button
             type="button"
             onClick={handleLaunchAnalysis}
-            disabled={moveHistory.length === 0}
+            disabled={!canAnalyze}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
           >
             <Cpu className="w-3.5 h-3.5" />
@@ -634,14 +732,22 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
             <Chessboard
               options={{
                 id: boardId,
-                position: fen,
+                position: editor ? setupToFen(editor) : fen,
                 boardOrientation: orientation,
                 allowDragging:
-                  !isGameOver &&
-                  (mode !== 'vs_stockfish' || (!isBotThinking && currentTurn === humanColor)),
-                onPieceDrop: ({ sourceSquare, targetSquare }) =>
-                  targetSquare ? makeHumanMove(sourceSquare, targetSquare) : false,
-                onSquareClick: handleSquareClick,
+                  Boolean(editor) ||
+                  (!isGameOver && (mode !== 'vs_stockfish' || (!isBotThinking && currentTurn === humanColor))),
+                onPieceDrop: ({ piece, sourceSquare, targetSquare }) => {
+                  if (editor) {
+                    if (targetSquare === sourceSquare) return false;
+                    setSelectedSquare(null);
+                    if (targetSquare) placeEditorPiece(targetSquare, piece.pieceType as PieceCode, sourceSquare);
+                    else placeEditorPiece(sourceSquare, null);
+                    return true;
+                  }
+                  return targetSquare ? makeHumanMove(sourceSquare, targetSquare) : false;
+                },
+                onSquareClick: editor ? ({ square }) => handleEditorSquareClick(square) : handleSquareClick,
                 arrows: studyArrows,
                 squareStyles,
                 darkSquareStyle: { backgroundColor: '#769656' },
@@ -650,7 +756,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               }}
             />
 
-            {gameResultText && (
+            {gameResultText && !editor && (
               <div className="absolute inset-x-4 bottom-4 z-20 p-4 rounded-xl bg-chess-dark/95 border border-chess-accent/60 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 text-sm font-bold text-white">
                   <Trophy className="w-5 h-5 text-chess-accent shrink-0" />
@@ -660,8 +766,8 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                   <button
                     type="button"
                     onClick={handleLaunchAnalysis}
-                    disabled={moveHistory.length === 0}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer"
+                    disabled={!canAnalyze}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-40"
                   >
                     {t('Analiz Et')}
                   </button>
@@ -713,12 +819,24 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
             <button
               type="button"
               onClick={handleUndo}
-              disabled={moveHistory.length === 0 || isBotThinking}
+              disabled={moveHistory.length === 0 || isBotThinking || Boolean(editor)}
               className="px-3.5 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>{t('Geri Al')}</span>
             </button>
+
+            {mode === 'solo_study' && (
+              <button
+                type="button"
+                onClick={() => openStudyGame(startFen, allMoves, moveHistory.length + 1)}
+                disabled={redoMoves.length === 0 || Boolean(editor)}
+                className="px-3.5 py-2 rounded-xl bg-chess-surface hover:bg-chess-card border border-chess-border text-xs font-semibold text-gray-200 disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+              >
+                <Redo2 className="w-3.5 h-3.5" />
+                <span>{t('İleri Al')}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -939,7 +1057,36 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
           )}
 
           {/* SOLO STUDY LIVE ENGINE GUIDANCE */}
-          {mode === 'solo_study' && (
+          {mode === 'solo_study' && editor && (
+            <BoardEditorPanel
+              setup={editor}
+              onChange={setEditor}
+              tool={editorTool}
+              onToolChange={(tool) => {
+                setEditorTool(tool);
+                setSelectedSquare(null);
+              }}
+              onStart={handleStartFromEditor}
+              onCancel={() => {
+                setEditor(null);
+                setSelectedSquare(null);
+              }}
+            />
+          )}
+
+          {mode === 'solo_study' && !editor && (
+            <StudyGamePanel
+              fen={fen}
+              getPgn={() => buildStudyPgn(startFen, allMoves, importedGame)}
+              onLoad={handleLoadGame}
+              onEdit={() => {
+                setSelectedSquare(null);
+                setEditor(setupFromFen(fen));
+              }}
+            />
+          )}
+
+          {mode === 'solo_study' && !editor && (
             <div className="p-5 rounded-2xl bg-chess-card border border-emerald-500/40 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-white flex items-center gap-2">
@@ -970,7 +1117,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                     )}
                   </button>
                   <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold">
-                    {isStudyEvaluating ? '...' : formatEvalScore(studyLines[0])}
+                    {!engineAvailable ? '–' : isStudyEvaluating ? '...' : formatEvalScore(studyLines[0])}
                   </span>
                 </div>
               </div>
@@ -985,7 +1132,11 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               <div className="space-y-2">
                 {studyLines.length === 0 ? (
                   <div className="p-3 rounded-xl bg-chess-surface/60 border border-chess-border text-xs text-gray-400">
-                    {isStudyEvaluating ? t('Stockfish pozisyonu analiz ediyor...') : t('Hazır')}
+                    {!engineAvailable
+                      ? t('Motor bu konumda kapalı: Stockfish taraf başına en fazla 16 taş ve 8 piyon destekler. Hamleler elle oynanabilir.')
+                      : isStudyEvaluating
+                      ? t('Stockfish pozisyonu analiz ediyor...')
+                      : t('Hazır')}
                   </div>
                 ) : (
                   studyLines.map((line, idx) => (
@@ -1032,21 +1183,52 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                 {t('Sıra:')} <strong className="text-white">{currentTurn === 'w' ? t('Beyaz') : t('Siyah')}</strong>
               </span>
             </div>
-            {moveHistory.length === 0 ? (
+            {allMoves.length === 0 ? (
               <p className="text-xs text-gray-500 py-3 text-center">
                 {t('Başlamak için tahtada bir hamle yapın.')}
               </p>
             ) : (
               <div className="max-h-48 overflow-y-auto flex flex-wrap gap-1.5 text-xs font-mono">
-                {moveHistory.map((san, idx) => (
-                  <span
-                    key={`${san}-${idx}`}
-                    className="px-2 py-0.5 rounded bg-chess-surface border border-chess-border/70 text-gray-200"
+                {mode === 'solo_study' && (
+                  <button
+                    type="button"
+                    disabled={Boolean(editor)}
+                    onClick={() => openStudyGame(startFen, allMoves, 0)}
+                    className="px-2 py-0.5 rounded bg-chess-surface border border-chess-border/70 text-gray-400 hover:text-white cursor-pointer"
                   >
-                    {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
-                    {san}
-                  </span>
-                ))}
+                    {t('Başlangıç')}
+                  </button>
+                )}
+                {allMoves.map((san, idx) => {
+                  const label = `${moveNumberLabel(startFen, idx)}${san}`;
+                  if (mode !== 'solo_study') {
+                    return (
+                      <span
+                        key={`${san}-${idx}`}
+                        className="px-2 py-0.5 rounded bg-chess-surface border border-chess-border/70 text-gray-200"
+                      >
+                        {label}
+                      </span>
+                    );
+                  }
+                  return (
+                    <button
+                      key={`${san}-${idx}`}
+                      type="button"
+                      disabled={Boolean(editor)}
+                      onClick={() => openStudyGame(startFen, allMoves, idx + 1)}
+                      className={`px-2 py-0.5 rounded border cursor-pointer hover:text-white ${
+                        idx === moveHistory.length - 1
+                          ? 'bg-emerald-500/25 border-emerald-400/60 text-white'
+                          : idx >= moveHistory.length
+                          ? 'bg-transparent border-chess-border/50 text-gray-500'
+                          : 'bg-chess-surface border-chess-border/70 text-gray-200'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

@@ -56,6 +56,7 @@ import { announceAnalysisComplete } from '../../lib/analysisAlert';
 import { EvalBar } from './EvalBar';
 import { MoveScoreStrip } from './MoveScoreStrip';
 import { GameEndBanner } from './GameEndBanner';
+import { START_FEN } from '../../lib/boardSetup';
 import { detectGameEnd, endBadgesFor } from '../../lib/gameEnd';
 import { normalizeScore } from '../../lib/evalDisplay';
 import { BoardWithArrows } from './BoardWithArrows';
@@ -125,13 +126,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   >([]);
 
   // 1. Parse base moves and FEN sequence from PGN
-  const { initialMoves, fens } = useMemo(() => {
+  const { initialMoves, fens, isCustomStart } = useMemo(() => {
     try {
       const chess = new Chess();
       chess.loadPgn(pgn);
       const history = chess.history({ verbose: true });
 
-      const replay = new Chess();
+      // Kurulmuş bir konumdan başlayan maçta ([FEN] etiketi) tahta o konumla açılır.
+      const startFen = history[0]?.before ?? chess.fen();
+      const replay = new Chess(startFen);
       const fenList: string[] = [replay.fen()];
       const moveList: MoveAnalysis[] = [];
 
@@ -143,7 +146,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         fenList.push(fenAfter);
 
         moveList.push({
-          moveNumber: Math.floor(i / 2) + 1,
+          moveNumber: Number(fenBefore.split(' ')[5]) || Math.floor(i / 2) + 1,
           moveIndex: i,
           color: m.color,
           san: m.san,
@@ -154,9 +157,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         });
       }
 
-      return { initialMoves: moveList, fens: fenList };
+      return { initialMoves: moveList, fens: fenList, isCustomStart: startFen !== START_FEN };
     } catch {
-      return { initialMoves: [], fens: ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'] };
+      return { initialMoves: [], fens: ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'], isCustomStart: false };
     }
   }, [pgn]);
 
@@ -196,9 +199,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
   // Detect Opening
   const openingInfo = useMemo(() => {
-    const sans = analyzedMoves.map((m) => m.san);
+    const sans = isCustomStart ? [] : analyzedMoves.map((m) => m.san);
     return detectOpening(sans, metadata);
-  }, [analyzedMoves, metadata]);
+  }, [analyzedMoves, metadata, isCustomStart]);
 
   // Turning Point, Missed Wins & Phase Advice
   const turningPoint = useMemo(() => detectTurningPoint(analyzedMoves), [analyzedMoves]);
@@ -256,7 +259,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
     const profile = ENGINE_PROFILES[profileId] ?? ENGINE_PROFILES[DEFAULT_PROFILE_ID];
     const stockfish = getStockfishService();
-    const allSans = initialMoves.map((item) => item.san);
+    // Açılış kitabı yalnızca standart başlangıç dizilişi için geçerlidir.
+    const allSans = isCustomStart ? [] : initialMoves.map((item) => item.san);
 
     // Turns the engine evaluations into classified moves. `provisional` = first (shallow) pass:
     // a Brilliant needs the deep verification, so it is shown as Best until the deep pass confirms it.
@@ -339,7 +343,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       setIsAnalyzing(false);
       setIsRefining(false);
     }
-  }, [isAnalyzing, isRefining, fens, initialMoves, profileId, metadata.white.name, metadata.black.name]);
+  }, [isAnalyzing, isRefining, fens, initialMoves, isCustomStart, profileId, metadata.white.name, metadata.black.name]);
 
   // Stop analysis
   const stopAnalysis = useCallback(() => {

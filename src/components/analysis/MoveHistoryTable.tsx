@@ -58,21 +58,19 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
     moveNumber: number;
     white?: MoveAnalysis;
     black?: MoveAnalysis;
-    whiteStep: number;
+    whiteStep?: number;
     blackStep?: number;
   }[] = [];
 
-  for (let i = 0; i < moves.length; i += 2) {
-    const white = moves[i];
-    const black = moves[i + 1];
-    movePairs.push({
-      moveNumber: white.moveNumber,
-      white,
-      black,
-      whiteStep: i + 1,
-      blackStep: black ? i + 2 : undefined,
-    });
-  }
+  // Kurulmuş konumda ilk hamle siyahın olabilir; o satırın beyaz sütunu boş kalır.
+  moves.forEach((move, i) => {
+    if (move.color === 'w' || movePairs.length === 0) {
+      movePairs.push({ moveNumber: move.moveNumber });
+    }
+    const pair = movePairs[movePairs.length - 1];
+    if (move.color === 'w') Object.assign(pair, { white: move, whiteStep: i + 1 });
+    else Object.assign(pair, { black: move, blackStep: i + 1 });
+  });
 
   return (
     <div className="w-full bg-chess-card border border-chess-border rounded-xl shadow-md overflow-hidden flex flex-col h-[340px] sm:h-[320px]">
@@ -105,7 +103,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
                 {pair.white && (
                   <button
                     type="button"
-                    onClick={() => onSelectStep(pair.whiteStep)}
+                    onClick={() => onSelectStep(pair.whiteStep!)}
                     className={`w-full min-h-11 sm:min-h-0 justify-center flex items-center gap-1.5 px-2 py-1 rounded-md transition-all cursor-pointer font-mono font-medium ${
                       isWhiteActive
                         ? 'bg-chess-accent text-chess-dark font-extrabold shadow'

@@ -85,7 +85,7 @@ export const PlayModesCard: React.FC<PlayModesCardProps> = ({ onOpenPlayMode }) 
               {t('Tek Başına Çalış')}
             </h3>
             <p className="text-xs text-gray-400 leading-relaxed">
-              {t('Kendi hamlelerini oyna; her hamleden sonra Stockfish canlı analiziyle yapman gereken en iyi hamleyi ok üzerinde gör.')}
+              {t('İstediğin konumu kur ya da PGN yükleyip kaldığın yerden devam et; Stockfish her hamleden sonra en iyi hamleyi okla göstersin.')}
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">

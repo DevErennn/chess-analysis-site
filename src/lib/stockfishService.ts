@@ -1,3 +1,4 @@
+import { engineSupports, sanitizeCastling } from './boardSetup';
 import { ENGINE_NAME, ENGINE_FALLBACK_NAME } from './engineInfo';
 import { Chess } from 'chess.js';
 import type { EngineEvaluation, MultiPvCandidate, EngineScore } from '../types/chess';
@@ -544,6 +545,10 @@ export class StockfishService {
    * Pre-checks terminal game states (checkmate, draw).
    */
   private checkTerminalState(fen: string): EngineEvaluation | null {
+    // Motorun desteklemediği kalabalık konumlar (bkz. engineSupports) motora hiç gönderilmez.
+    if (!engineSupports(fen)) {
+      return { cp: 0, mate: null, score: { type: 'cp', cp: 0 }, depth: 99, bestMoveUci: '', bestMoveSan: '', lines: [] };
+    }
     try {
       const testChess = new Chess(fen);
       if (testChess.isCheckmate()) {
@@ -781,7 +786,7 @@ export class StockfishService {
 
       client.worker.addEventListener('message', onMessage);
       client.worker.postMessage(`setoption name MultiPV value ${multiPv}`);
-      client.worker.postMessage(`position fen ${fen}`);
+      client.worker.postMessage(`position fen ${sanitizeCastling(fen)}`);
       // maxMs = hard time cap per position (whichever comes first, depth or time) so a slow device
       // can never spend minutes on a single deep position
       client.worker.postMessage(maxMs ? `go depth ${depth} movetime ${maxMs}` : `go depth ${depth}`);
