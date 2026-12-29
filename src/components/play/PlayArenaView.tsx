@@ -43,6 +43,8 @@ import {
 } from '../../lib/boardSetup';
 import { BoardEditorPanel, type EditorTool } from './BoardEditorPanel';
 import { StudyGamePanel } from './StudyGamePanel';
+import { PromotionPicker } from '../common/PromotionPicker';
+import { isPromotionMove } from '../../lib/puzzles';
 import { t, rich } from '../../i18n';
 
 export type PlayMode = 'vs_stockfish' | 'otb' | 'solo_study';
@@ -94,6 +96,8 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
   const [gameResultText, setGameResultText] = useState<string | null>(null);
+  // Son yataya varan piyon için taş seçimi bekleniyor (yalnızca bu konumda geçerli)
+  const [promotion, setPromotion] = useState<{ from: string; to: string; fen: string } | null>(null);
   const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
 
   // Clock state (in seconds)
@@ -227,6 +231,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
       setGameResultText(null);
       setIsBotThinking(false);
       setStudyLines([]);
+      setPromotion(null);
       setStartFen(START_FEN);
       setImportedGame(null);
       setRedoMoves([]);
@@ -269,6 +274,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
     setSelectedSquare(null);
     setGameResultText(null);
     setStudyLines([]);
+    setPromotion(null);
     evaluateGameEnd(game);
   };
 
@@ -381,7 +387,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
 
   // Execute a human move on the board
   const makeHumanMove = useCallback(
-    (sourceSquare: string, targetSquare: string): boolean => {
+    (sourceSquare: string, targetSquare: string, promotionPiece?: string): boolean => {
       if (isGameOver) return false;
       if (mode === 'vs_stockfish' && (isBotThinking || chessRef.current.turn() !== humanColor)) {
         return false;
@@ -389,11 +395,17 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
 
       const game = chessRef.current;
       const moverTurn = game.turn();
+      if (!promotionPiece && isPromotionMove(game.fen(), sourceSquare, targetSquare)) {
+        setSelectedSquare(null);
+        setPromotion({ from: sourceSquare, to: targetSquare, fen: game.fen() });
+        return false;
+      }
+      setPromotion(null);
       try {
         const move = game.move({
           from: sourceSquare,
           to: targetSquare,
-          promotion: 'q',
+          promotion: promotionPiece ?? 'q',
         });
         if (!move) return false;
 
@@ -504,7 +516,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
   const handlePlayBestStudyMove = () => {
     const best = studyLines[0]?.bestMoveUci;
     if (!best || best.length < 4) return;
-    makeHumanMove(best.slice(0, 2), best.slice(2, 4));
+    makeHumanMove(best.slice(0, 2), best.slice(2, 4), best[4]);
   };
 
   const handleLaunchAnalysis = () => {
@@ -755,6 +767,14 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
                 animationDurationInMs: 150,
               }}
             />
+
+            {promotion && promotion.fen === fen && !isGameOver && !editor && (
+              <PromotionPicker
+                color={currentTurn}
+                onPick={(piece) => makeHumanMove(promotion.from, promotion.to, piece)}
+                onCancel={() => setPromotion(null)}
+              />
+            )}
 
             {gameResultText && !editor && (
               <div className="absolute inset-x-4 bottom-4 z-20 p-4 rounded-xl bg-chess-dark/95 border border-chess-accent/60 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -1081,6 +1101,7 @@ export const PlayArenaView: React.FC<PlayArenaViewProps> = ({
               onLoad={handleLoadGame}
               onEdit={() => {
                 setSelectedSquare(null);
+                setPromotion(null);
                 setEditor(setupFromFen(fen));
               }}
             />
